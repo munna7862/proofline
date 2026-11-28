@@ -656,8 +656,8 @@ export function proofAgent(opts: AgentOptions): void {
   // changed are recorded under the new view only once they are still there HOLD_MS later (the
   // end-of-test flush waits for that too). Shared layout (nav, header, footer) survives; leftovers
   // do not. When the test leaves a view before its hold ends, the held controls still visible at
-  // departure are recorded for that view once the next view settles, or when a full page load
-  // starts first, if the same nodes are still visible in the same place: header or navigation
+  // departure are recorded for that view once the next view settles, or when a navigation to
+  // another document starts first, if the same nodes are still visible in the same place: header or navigation
   // landmark, otherwise the same parent.
   const HOLD_MS = 600;
   const SHELL_SELECTOR = 'header,nav,[role=banner],[role=navigation]';
@@ -1097,7 +1097,11 @@ export function proofAgent(opts: AgentOptions): void {
         /* never break navigation */
       }
       const result = (original as any).apply(this, args);
-      onUrlChange(departure);
+      try {
+        onUrlChange(departure);
+      } catch {
+        /* never break navigation */
+      }
       return result;
     } as any;
   };
