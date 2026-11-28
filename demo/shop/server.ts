@@ -383,6 +383,31 @@ document.getElementById('begin').addEventListener('click', () => {
 </script>
 </body></html>`;
 
+// Two fast views, then a load of another document in the same task as the second view, so
+// that view never settles and only the departure check at navigation start can record the
+// footer control, which persists from the first view into the second.
+const HOP_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Hop</title></head><body>
+<main><button id="hop">Begin hop</button></main>
+<div class="footer"><button id="theme">Theme</button></div>
+<script>
+const main = document.querySelector('main');
+document.getElementById('hop').addEventListener('click', () => {
+  history.pushState(null, '', '/hop/one');
+  main.innerHTML = '<button id="next">Next hop</button>';
+  document.getElementById('next').addEventListener('click', () => {
+    main.textContent = 'Hop two';
+    history.pushState(null, '', '/hop/two');
+    location.assign('/hop/end');
+  });
+});
+</script>
+</body></html>`;
+
+const HOP_END_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Hop end</title></head><body>
+<main>Hop end</main>
+<div class="footer"><button id="theme">Theme</button></div>
+</body></html>`;
+
 const BOOTSTRAP_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Bootstrap</title></head><body>
 <header><div id="draft" role="button">Working</div></header>
 <script>
@@ -565,6 +590,8 @@ export function startShop(port = Number(process.env.PORT ?? 4173)): Promise<Serv
     if (url.pathname === '/flow/start') return res.end(FLOW_PAGE);
     if (url.pathname === '/flow/auto') return res.end(AUTO_FLOW_PAGE);
     if (url.pathname === '/quick/start') return res.end(QUICK_PAGE);
+    if (url.pathname === '/hop/start') return res.end(HOP_PAGE);
+    if (url.pathname === '/hop/end') return res.end(HOP_END_PAGE);
     if (url.pathname === '/bootstrap/start') return res.end(BOOTSTRAP_PAGE);
     if (url.pathname === '/embedded') return res.end(embeddedPage(port));
     if (url.pathname === '/embedded/settings') return res.end(`<!doctype html><title>Frame settings</title>${SETTINGS_FRAME}`);

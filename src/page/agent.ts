@@ -656,8 +656,9 @@ export function proofAgent(opts: AgentOptions): void {
   // changed are recorded under the new view only once they are still there HOLD_MS later (the
   // end-of-test flush waits for that too). Shared layout (nav, header, footer) survives; leftovers
   // do not. When the test leaves a view before its hold ends, the held controls still visible at
-  // departure are recorded for that view once the next view settles, if the same nodes are still
-  // visible in the same place: header or navigation landmark, otherwise the same parent.
+  // departure are recorded for that view once the next view settles, or when a full page load
+  // starts first, if the same nodes are still visible in the same place: header or navigation
+  // landmark, otherwise the same parent.
   const HOLD_MS = 600;
   const SHELL_SELECTOR = 'header,nav,[role=banner],[role=navigation]';
   type Departure = {
@@ -724,11 +725,25 @@ export function proofAgent(opts: AgentOptions): void {
     return anchor;
   };
 
+  // A navigation to another document (page.goto, a reload, a link) can end the page before any
+  // later view settles, so pending departures are also checked when it starts. Not at pagehide:
+  // by then Playwright drops binding calls from the page. There is no wait here, so a leftover
+  // still visible when the navigation starts is kept. The listener exists only while departures
+  // are pending and never cancels the navigation or asks the user to confirm it.
+  const onBeforeUnload = () => {
+    try {
+      if (started) confirmDeparture(true);
+    } catch {
+      /* never break the app */
+    }
+  };
+
   const confirmDeparture = (settled = Date.now() - changedAt >= HOLD_MS) => {
     if (!pendingDepartures.length || !settled) return;
     // Several fast views in a row each wait here until a view finally settles.
     const departures = pendingDepartures;
     pendingDepartures = [];
+    window.removeEventListener('beforeunload', onBeforeUnload);
     const positionOf = positionsInSnapshot();
     for (const { view: departed, controls } of departures) {
       const restored = controls.flatMap(({ node, anchor, element }) => {
@@ -766,7 +781,10 @@ export function proofAgent(opts: AgentOptions): void {
     if (!frameChain.length) emit({ type: 'view', view });
     else if (inVisibleFrame()) visitFrameView(view);
     if (view !== currentView) {
-      if (departure) pendingDepartures.push(departure);
+      if (departure) {
+        pendingDepartures.push(departure);
+        window.addEventListener('beforeunload', onBeforeUnload);
+      }
       currentView = view;
       carried = new WeakSet();
       try {
