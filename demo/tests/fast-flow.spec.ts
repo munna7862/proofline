@@ -26,3 +26,11 @@ test('submits a quick form on the first keystroke', async ({ page }) => {
   await expect(page.getByText('Quick form done')).toBeVisible();
   await expect(page).toHaveURL(/\/quick\/done$/);
 });
+
+test('loads a new page straight after two fast views', async ({ page }) => {
+  await page.goto('/hop/start');
+  await page.getByRole('button', { name: 'Begin hop' }).click();
+  await page.getByRole('button', { name: 'Next hop' }).click();
+  await expect(page.getByText('Hop end')).toBeVisible();
+  await expect(page).toHaveURL(/\/hop\/end$/);
+});

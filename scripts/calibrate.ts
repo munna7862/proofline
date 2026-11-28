@@ -216,6 +216,16 @@ const tests: DemoTest[] = [
       await eventually(async () => new URL(page.url()).pathname === '/quick/done', 'quick form final view');
     },
   },
+  {
+    testId: 'hop', title: 'loads a new page straight after two fast views',
+    file: 'demo/tests/fast-flow.spec.ts', line: 30, start: '/hop/start',
+    body: async (page) => {
+      await page.getByRole('button', { name: 'Begin hop' }).click({ timeout: 2000 });
+      await page.getByRole('button', { name: 'Next hop' }).click({ timeout: 2000 });
+      await eventually(async () => (await textOf(page, 'main')) === 'Hop end', 'hop end');
+      await eventually(async () => new URL(page.url()).pathname === '/hop/end', 'hop final view');
+    },
+  },
   // demo/tests/embedded.spec.ts: routed and inline same-origin frames.
   {
     testId: 'embedded', title: 'uses same-origin embedded controls',
