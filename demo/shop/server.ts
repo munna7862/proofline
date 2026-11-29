@@ -410,8 +410,8 @@ const HOP_END_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"
 
 // Logging out re-renders the header with new controls a moment before the app leaves the
 // view, sooner than the agent's debounced scan. Those controls were on the cart view. The
-// route class and scroll reset written with the URL change say nothing about which controls
-// changed, so they do not keep the header out.
+// route class, scroll reset, framework comment anchor and stray text node written with the
+// URL change say nothing about which controls changed, so they do not keep the header out.
 const EXIT_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Exit cart</title></head><body>
 <header><button id="logout">Logout</button></header>
 <main>Your cart</main>
@@ -424,6 +424,8 @@ document.getElementById('logout').addEventListener('click', () => {
     setTimeout(() => {
       document.documentElement.className = 'route-login';
       document.body.style.overflow = 'auto';
+      document.body.insertBefore(document.createComment('v-if'), main);
+      document.body.insertBefore(document.createTextNode(' '), main);
       history.pushState(null, '', '/exit/login');
       main.textContent = 'Please log in';
     }, 15);

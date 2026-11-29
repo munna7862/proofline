@@ -883,11 +883,16 @@ export function proofAgent(opts: AgentOptions): void {
     // The controls each changed node belongs to or labels.
     const changed = new Set<Element>();
     for (const node of taskChanges) {
-      let element = node.nodeType === Node.ELEMENT_NODE ? node as Element : node.parentNode;
+      // Comments are framework anchors (Vue's v-if), not content.
+      if (node.nodeType === Node.COMMENT_NODE) continue;
+      const isElement = node.nodeType === Node.ELEMENT_NODE;
+      let element = isElement ? node as Element : node.parentNode;
       if (element && element.nodeType === Node.DOCUMENT_FRAGMENT_NODE) element = (element as ShadowRoot).host ?? null;
       if (!element || element.nodeType !== Node.ELEMENT_NODE || !(element as Element).isConnected) continue;
       const el = element as Element;
-      changed.add(el);
+      // Changed text relabels only the control or label it sits in, not every control in its
+      // container.
+      if (isElement) changed.add(el);
       const control = closestInTree(el, opts.interactiveSelector);
       if (control) changed.add(control);
       const label = closestInTree(el, 'label') as HTMLLabelElement | null;
