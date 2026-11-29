@@ -95,7 +95,7 @@ function cmdMerge(): void {
   }
   for (const s of result.perSource) console.log(`   ${displayPath(resolve(s.given))}: ${plural(s.records, 'record')}`);
   const notes = [
-    ...(result.identical ? [`${plural(result.identical, 'identical copy')} counted once`.replace('copys', 'copies')] : []),
+    ...(result.identical ? [`${result.identical} identical ${result.identical === 1 ? 'copy' : 'copies'} counted once`] : []),
     ...(result.replaced ? [`replaced ${plural(result.replaced, 'earlier record')}`] : []),
   ];
   console.log(`Merged ${plural(result.copied, 'coverage record')} into ${displayPath(paths.coverage)}${notes.length ? ` (${notes.join('; ')})` : ''}. Fault checks are not merged: run "npx proofline scan" in one job.`);

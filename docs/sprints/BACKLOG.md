@@ -28,6 +28,7 @@ Planned in [SPRINT_05.md](SPRINT_05.md).
 - Agent overhead measurement on a 100-test suite (optimize scan debounce if > 5%); second public suite trial
 
 ## Sprint 7: Report and CI polish (week 7)
+- `proofline report` with no raw coverage records keeps the previous coverage summary on show; say so or clear it
 - Say in the HTML report and Markdown when a summary was ignored (ADR-007), instead of only dropping its section (needs report approval)
 - Per-test strength table in the report
 - Shared header/nav on 3+ views as one "Shared" view; S3-7 "Destination reached another way" copy (both need report approval)

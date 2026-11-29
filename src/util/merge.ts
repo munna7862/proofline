@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { displayPath, ensureDir, resetDir } from './store.ts';
+import { displayPath, resetDir } from './store.ts';
 
 /**
  * `proofline merge`: combine the coverage records of several CI jobs (Playwright shards) into one
@@ -85,6 +85,10 @@ export function mergeCoverage(sources: MergeSource[], targetCoverage: string, op
     // A shard that recorded nothing usually crashed; merging without it would hide its tests.
     throw new MergeError(`${stopped} No records in: ${empty.join(', ')}. If those shards ran no Proofline tests, pass --allow-empty.`);
   }
+  if (!plan.size && !invalid.length) {
+    // Nothing to merge at all: replacing the target with nothing would leave its old summary on show.
+    throw new MergeError(`${stopped} No shard has any coverage records.`);
+  }
   if (invalid.length) {
     throw new MergeError(`${stopped} Not valid JSON (a worker may have been killed while writing):\n- ${invalid.join('\n- ')}`);
   }
@@ -93,7 +97,6 @@ export function mergeCoverage(sources: MergeSource[], targetCoverage: string, op
   }
   const replaced = existsSync(targetCoverage) ? recordsIn(targetCoverage).length : 0;
   resetDir(targetCoverage);
-  ensureDir(targetCoverage);
   for (const [name, file] of plan) copyFileSync(file, join(targetCoverage, name));
   return { copied: plan.size, identical, replaced, perSource };
 }

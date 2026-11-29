@@ -66,6 +66,8 @@ test('merge stops before writing when shards conflict, a record is invalid, or a
     assert.throws(() => mergeCoverage([resolveSource(a), resolveSource(empty)], target), /No records in: .*empty.*--allow-empty/);
     untouched();
     assert.equal(mergeCoverage([resolveSource(a), resolveSource(empty)], target, { allowEmpty: true }).copied, 1);
+    assert.throws(() => mergeCoverage([resolveSource(empty)], target, { allowEmpty: true }), /No shard has any coverage records/);
+    assert.deepEqual(readdirSync(target), ['t1.json']);
 
     assert.throws(() => resolveSource(join(root, 'missing')), /Not a folder/);
     mkdirSync(join(root, 'plain'));
