@@ -202,7 +202,7 @@ export function renderReport(input: ReportInput): string {
           <p class="score-value">${p.killed + p.survived ? pct(p.score) : 'n/a'}</p>
           ${meter(p.score, 'proof')}
           <p class="muted">${p.killed} of ${p.killed + p.survived} injected faults caught${p.unstable ? `, ${p.unstable} unstable (flaky test)` : ''}${p.notReached ? `, ${p.notReached} not reached` : ''}${p.notApplicable ? `, ${p.notApplicable} not applicable` : ''}</p>
-          ${p.flakyInBaseline?.length ? `<p class="muted">${p.flakyInBaseline.length} ${p.flakyInBaseline.length === 1 ? 'test was' : 'tests were'} flaky in the baseline and judged no fault: ${p.flakyInBaseline.map((t) => esc(t.title)).join(', ')}</p>` : ''}
+          ${p.flakyInBaseline?.length ? `<p class="muted">${p.flakyInBaseline.length} ${p.flakyInBaseline.length === 1 ? 'test was' : 'tests were'} flaky in the baseline and judged no fault: ${p.flakyInBaseline.slice(0, 10).map((t) => esc(t.title)).join(', ')}${p.flakyInBaseline.length > 10 ? ` and ${p.flakyInBaseline.length - 10} more` : ''}</p>` : ''}
         </div>`
       : '',
   ].join('');

@@ -105,6 +105,19 @@ function cmdMerge(): void {
   cmdReport();
 }
 
+/** Up to 10 quoted titles, then how many more. */
+function listTitles(tests: TestRef[]): string {
+  const shown = tests.slice(0, 10).map((t) => `"${t.title}"`).join(', ');
+  return tests.length > 10 ? `${shown} and ${tests.length - 10} more` : shown;
+}
+
+/** Endpoints that only flaky tests call get no fault; say which, so the fault check's reach stays visible. */
+function onlyFlakyNote(baseline: TestNetworkRecord[]): string {
+  const stable = new Set(baseline.filter((r) => r.status === 'passed').flatMap((r) => r.endpoints.map((e) => e.key)));
+  const only = [...new Set(baseline.filter((r) => r.status === 'flaky').flatMap((r) => r.endpoints).filter((e) => !stable.has(e.key)).map((e) => `${e.method} ${pathOf(e.pattern)}`))].sort();
+  return only.length ? `. ${only.length} ${only.length === 1 ? 'endpoint only they call gets' : 'endpoints only they call get'} no fault: ${only.join(', ')}` : '';
+}
+
 function cmdScan(): void {
   const { values } = parseArgs({
     args: rest,
@@ -139,12 +152,18 @@ function cmdScan(): void {
     console.log(`1/3 Baseline run${baselineRuns > 1 ? ` ${run} of ${baselineRuns}` : ''}: recording which APIs each test depends on…`);
     resetDir(paths.network);
     runPlaywright(['--reporter=dot', '--retries=0', `--workers=${values.workers}`, ...passThrough], { PROOFLINE_MODE: 'record' });
-    runs.push(readJsonDir<TestNetworkRecord>(paths.network));
+    const records = readJsonDir<TestNetworkRecord>(paths.network);
+    if (!records.length) {
+      // An empty run (web server did not start, crash) would make every test look flaky.
+      console.error(`Baseline run ${run} recorded no tests. Check that the app starts and that tests import { test } from "proofline/playwright".`);
+      process.exit(2);
+    }
+    runs.push(records);
   }
   const flaky = flakyInBaseline(runs);
   const baseline = stableBaseline(runs, flaky);
   if (flaky.length) {
-    console.log(`   ${flaky.length} ${flaky.length === 1 ? 'test was' : 'tests were'} flaky in the baseline and will not judge any fault: ${flaky.map((t) => `"${t.title}"`).join(', ')}`);
+    console.log(`   ${flaky.length} ${flaky.length === 1 ? 'test was' : 'tests were'} flaky in the baseline and will not judge any fault: ${listTitles(flaky)}${onlyFlakyNote(baseline)}`);
   }
   const passing = baseline.filter((b) => b.status === 'passed');
   if (!passing.length) {
@@ -152,10 +171,15 @@ function cmdScan(): void {
     process.exit(2);
   }
 
+  const maxMutants = Number(values['max-mutants']);
+  if (!Number.isInteger(maxMutants) || maxMutants < 1) {
+    console.error(`--max-mutants must be a whole number of at least 1, got "${values['max-mutants']}".`);
+    process.exit(2);
+  }
   const exclude = scanExcludes(values.exclude, ignoreEndpoints);
   const mutants = planMutants(baseline, {
     operators,
-    maxMutants: Number(values['max-mutants']),
+    maxMutants,
     include: values.include,
     exclude,
   });

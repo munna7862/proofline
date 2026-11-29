@@ -42,8 +42,9 @@ test('tests whose baseline result differs between runs are flaky and plan no fau
   const ep = { key: 'GET http://h/api/banner', method: 'GET', pattern: 'http://h/api/banner', json: true };
   const run = (statuses: Record<string, string>): TestNetworkRecord[] =>
     Object.entries(statuses).map(([id, status]) => ({ ...ref(id), status, endpoints: id === 'flaky' ? [ep] : baseline[0]!.endpoints }));
-  const runs = [run({ steady: 'passed', flaky: 'passed', broken: 'failed', gone: 'passed' }), run({ steady: 'passed', flaky: 'failed', broken: 'failed' })];
-  // "gone" did not record in the second run: it counts as flaky too. A test failing both times is not flaky.
+  const runs = [run({ steady: 'passed', flaky: 'passed', broken: 'failed', gone: 'passed' }), run({ steady: 'passed', flaky: 'failed', broken: 'timedOut' })];
+  // "gone" did not record in the second run: it counts as flaky too. A test failing both times is not
+  // flaky, even when it fails differently (failed, then timedOut).
   assert.deepEqual(flakyInBaseline(runs).map((t) => t.testId), ['flaky', 'gone']);
   assert.deepEqual(flakyInBaseline([runs[0]!]), []);
   const stable = stableBaseline(runs);
@@ -67,15 +68,32 @@ test('a capped plan spreads faults over endpoints, most-depended-on first, deter
   ]);
   // The same input in another order gives the same faults.
   assert.deepEqual(label(planMutants([...records].reverse(), { maxMutants: 4 })), label(planMutants(records, { maxMutants: 4 })));
+  // Equal dependents: pattern order, then method.
+  const tie = [rec('u1', ['/api/y', '/api/x'])];
+  assert.deepEqual(label(planMutants(tie, { maxMutants: 2 })), ['/api/x http-500', '/api/y http-500']);
   // A cap above the total returns everything; operators follow the requested order.
   assert.equal(planMutants(records, { maxMutants: 99 }).length, 15);
   assert.deepEqual(label(planMutants(records, { maxMutants: 2, operators: ['blank-strings', 'http-500'] })), ['/api/b blank-strings', '/api/c blank-strings']);
+  // An endpoint that always fails in the baseline gets a runnable fault first, not a not-applicable one.
+  const failing: TestNetworkRecord = { ...ref('t4'), status: 'passed', endpoints: [{ ...ep('/api/z'), statuses: [401] }] };
+  assert.deepEqual(label(planMutants([failing], { maxMutants: 1 })), ['/api/z empty-json']);
 });
 
 test('planMutants skips body operators for non-JSON endpoints and respects the cap', () => {
   const m = planMutants([{ ...baseline[0], endpoints: [{ ...baseline[0].endpoints[0], json: false }] }], { maxMutants: 1 });
   assert.equal(m.length, 1);
   assert.ok(['http-500', 'network-fail'].includes(m[0].operator));
+});
+
+test('only the tests a fault was planned for judge it', () => {
+  const m = planMutants(baseline)[0]!;
+  const hit = (id: string, status: string): MutantHitRecord => ({ ...ref(id), mutantId: m.id, hit: true, changed: true, status });
+  // t9 ran at the same file:line (another project, a loop) and failed: it must not count as a catch.
+  const r = judgeMutant(m, [hit('t1', 'passed'), hit('t9', 'failed')], 0);
+  assert.equal(r.outcome, 'survived');
+  assert.deepEqual(r.killers, []);
+  assert.deepEqual(r.survivors.map((t) => t.testId), ['t1']);
+  assert.equal(judgeMutant(m, [hit('t9', 'failed')], 0).outcome, 'error');
 });
 
 test('judgeMutant outcomes', () => {
@@ -157,7 +175,7 @@ test('report and Markdown show the reason next to the n/a fault and n/a instead 
 });
 
 const caughtBy = (...ids: string[]) => {
-  const m = planMutants(baseline)[0]!;
+  const m = { ...planMutants(baseline)[0]!, tests: [...ids, 'green'].map(ref) };
   const hits = ids.map((id): MutantHitRecord => ({ ...ref(id), mutantId: m.id, hit: true, changed: true, status: 'failed' }));
   return judgeMutant(m, [...hits, { ...ref('green'), mutantId: m.id, hit: true, changed: true, status: 'passed' }], 0);
 };

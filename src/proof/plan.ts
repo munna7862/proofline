@@ -13,7 +13,7 @@ import type {
 
 export interface PlanOptions {
   operators?: OperatorId[];
-  /** Hard cap on mutants. Selection is deterministic (sorted by id), never random. */
+  /** Hard cap on mutants. Selection is deterministic (see capMutants), never random. */
   maxMutants?: number;
   /** Only endpoints whose pattern includes one of these substrings */
   include?: string[];
@@ -89,15 +89,19 @@ export function flakyInBaseline(runs: TestNetworkRecord[][]): TestRef[] {
   runs.forEach((run, i) => {
     for (const rec of run) {
       const entry = byTest.get(rec.testId) ?? { ref: { testId: rec.testId, title: rec.title, file: rec.file, line: rec.line }, statuses: Array(runs.length).fill('missing') };
-      entry.statuses[i] = rec.status;
+      // Failing the same way or another way is still failing: only pass/fail/skip differences count.
+      entry.statuses[i] = rec.status === 'passed' || rec.status === 'skipped' ? rec.status : 'failed';
       byTest.set(rec.testId, entry);
     }
   });
   return [...byTest.values()]
     .filter(({ statuses }) => new Set(statuses).size > 1)
     .map(({ ref }) => ref)
-    .sort((a, b) => a.title.localeCompare(b.title) || a.testId.localeCompare(b.testId));
+    .sort((a, b) => byCodePoint(a.title, b.title) || byCodePoint(a.testId, b.testId));
 }
+
+/** Locale-independent order, so the same suite plans the same faults on every machine. */
+const byCodePoint = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** The first baseline run with flaky tests marked, so planning and judging skip them. */
 export function stableBaseline(runs: TestNetworkRecord[][], flaky: TestRef[] = flakyInBaseline(runs)): TestNetworkRecord[] {
@@ -175,8 +179,8 @@ export function planMutants(baseline: TestNetworkRecord[], opts: PlanOptions = {
 
 /**
  * The faults a capped scan runs (S6-T3): endpoints that more tests depend on first (then by
- * method and pattern), one operator per endpoint per round in the given operator order, until
- * the cap. Deterministic, and every endpoint gets a fault before any gets a second one.
+ * pattern and method), one operator per endpoint per round in the given operator order, with
+ * faults already known to be not applicable last, until the cap. Deterministic, and every endpoint gets a fault before any gets a second one.
  */
 export function capMutants(mutants: Mutant[], max: number, operators: OperatorId[] = DEFAULT_OPERATORS): Mutant[] {
   const byEndpoint = new Map<string, Mutant[]>();
@@ -186,8 +190,9 @@ export function capMutants(mutants: Mutant[], max: number, operators: OperatorId
   }
   const rank = (op: OperatorId) => (operators.indexOf(op) + operators.length + 1) % (operators.length + 1);
   const queues = [...byEndpoint.values()]
-    .map((list) => [...list].sort((a, b) => rank(a.operator) - rank(b.operator) || a.operator.localeCompare(b.operator)))
-    .sort((a, b) => b[0]!.tests.length - a[0]!.tests.length || a[0]!.pattern.localeCompare(b[0]!.pattern) || a[0]!.method.localeCompare(b[0]!.method));
+    // Faults already known to be not applicable cost nothing but would take a slot: they come last.
+    .map((list) => [...list].sort((a, b) => Number(!!a.notApplicable) - Number(!!b.notApplicable) || rank(a.operator) - rank(b.operator) || byCodePoint(a.operator, b.operator)))
+    .sort((a, b) => b[0]!.tests.length - a[0]!.tests.length || byCodePoint(a[0]!.pattern, b[0]!.pattern) || byCodePoint(a[0]!.method, b[0]!.method));
   const chosen: Mutant[] = [];
   for (let round = 0; chosen.length < max; round++) {
     let added = false;
@@ -205,7 +210,11 @@ export function capMutants(mutants: Mutant[], max: number, operators: OperatorId
 }
 
 /** Decide the outcome of one mutant from the per-test hit records. */
-export function judgeMutant(mutant: Mutant, hits: MutantHitRecord[], durationMs: number): MutantResult {
+export function judgeMutant(mutant: Mutant, allHits: MutantHitRecord[], durationMs: number): MutantResult {
+  // A fault run targets file:line, which can also run other tests (another Playwright project,
+  // tests generated in a loop). Only the planned tests judge: a flaky or failing-baseline test never does.
+  const planned = new Set(mutant.tests.map((t) => t.testId));
+  const hits = allHits.filter((h) => planned.has(h.testId));
   const relevant = hits.filter((h) => h.hit);
   if (hits.length === 0) {
     return { mutant, outcome: 'error', survivors: [], killers: [], durationMs };

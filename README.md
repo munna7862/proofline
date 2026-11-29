@@ -94,8 +94,8 @@ The Playwright reporter, `npx proofline report` and `npx proofline scan` read `p
 
 `npx proofline scan [options] [-- playwright args]`:
 
-- `--baseline-runs N` (default 2): runs the baseline N times. A test whose result differs between runs is flaky before any fault; it judges no fault and the report lists it.
-- `--max-mutants N` (default 60): keeps N faults, starting with the endpoints most tests depend on and giving every endpoint one fault before any gets a second. The same suite always gets the same faults.
+- `--baseline-runs N` (default 2): runs the baseline N times, so the default adds one full run of the suite to every scan. A test whose result differs between runs (passed, failed or skipped) is flaky before any fault: it judges no fault, the report lists it, and endpoints only flaky tests call get no fault. A test that fails on a cold server and passes once it is warm counts as flaky too. Use `--baseline-runs 1` to skip the check.
+- `--max-mutants N` (default 60): keeps N faults, starting with the endpoints most tests depend on and giving every endpoint one fault before any gets a second. The same baseline always gets the same faults.
 - `--operators http-500,network-fail,...`, `--include <substring>`, `--exclude <substring>` (repeatable), `--workers N` (default 2), `--min-proof N` (exit 1 below N%).
 
 ### Sharded CI

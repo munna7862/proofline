@@ -97,7 +97,7 @@ One line per finished task: date, task id, result, the verify summary line.
 | SPA handled | Route-transition hold, fast intermediate views, departure scan, unload confirmation, learned `:param` views, hash routers; each with demo ground truth in demo/expected.json. |
 | Same-origin iframes handled | URL-backed and inline frames with their own views (`/embedded*` demo views). |
 | Repeated lists handled | 3+ list items with different names count once, "in list (N seen)" (`/community`), and per-test names (`/users/links`). |
-| Shard merge works | `proofline merge` (S5-T2); `npm run demo:merge` runs the real demo suite as two shards and the merged coverage matches demo/expected.json (58 of 150 from 32 tests). |
+| Shard merge works | `proofline merge` (S5-T2); `npm run demo:merge` runs the real demo suite as two shards and the merged coverage matches demo/expected.json (58 of 150 from 32 tests; 33 since S6-T2 added the baseline-flaky banner test). |
 
 Also closed in Phase 1: open shadow roots, `proofline.config.json` (views, elements, endpoints), infrastructure endpoint excludes, versioned summaries (ADR-007), every reported view has a visitor. Still open from the Phase 1 list: virtualized lists and controls that appear only on hover have no demo case; they move to the Phase 2 backlog.
 

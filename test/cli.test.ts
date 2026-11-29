@@ -24,7 +24,7 @@ test('scan survives a Playwright run that prints more than 1 MB (chatty webServe
     delete env.PROOFLINE_DIR;
     const res = spawnSync(process.execPath, [CLI, 'scan'], { cwd: dir, encoding: 'utf8', env });
     assert.doesNotMatch(res.stderr, /ENOBUFS/);
-    assert.match(res.stderr, /No passing tests recorded/);
+    assert.match(res.stderr, /Baseline run 1 recorded no tests/);
     assert.equal(res.status, 2);
   } finally {
     rmSync(dir, { recursive: true, force: true });

@@ -15,7 +15,7 @@ export function renderMarkdown(c?: CoverageSummary, p?: ProofSummary): string {
     const na = (p.unstable ? `, ${p.unstable} unstable (flaky test)` : '') + (p.notApplicable ? `, ${p.notApplicable} not applicable` : '');
     lines.push(`**Fault check ${judged ? `${Math.round(p.score)}%` : 'n/a'}** · ${p.killed} of ${judged} injected faults caught${na}`);
     if (p.flakyInBaseline?.length) {
-      lines.push('', `${p.flakyInBaseline.length} ${p.flakyInBaseline.length === 1 ? 'test was' : 'tests were'} flaky in the baseline and judged no fault: ${p.flakyInBaseline.map((t) => t.title).join(', ')}.`);
+      lines.push('', `${p.flakyInBaseline.length} ${p.flakyInBaseline.length === 1 ? 'test was' : 'tests were'} flaky in the baseline and judged no fault: ${p.flakyInBaseline.slice(0, 10).map((t) => t.title).join(', ')}${p.flakyInBaseline.length > 10 ? ` and ${p.flakyInBaseline.length - 10} more` : ''}.`);
     }
   }
   lines.push('');

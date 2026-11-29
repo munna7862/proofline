@@ -222,7 +222,7 @@ export function compareWithGroundTruth(
     {
       const got = (proof.flakyInBaseline ?? []).map((t) => t.title).sort();
       const want = [...(expected.flakyInBaseline ?? [])].sort();
-      if (got.join(',') !== want.join(',')) failures.push(`proof: flaky in baseline expected [${want.join(', ')}], got [${got.join(', ')}]`);
+      if (JSON.stringify(got) !== JSON.stringify(want)) failures.push(`proof: flaky in baseline expected [${want.join(', ')}], got [${got.join(', ')}]`);
     }
     if (proof.weakestTests[0]?.test.title !== expected.weakestTest) {
       failures.push(`proof: weakest test expected "${expected.weakestTest}", got "${proof.weakestTests[0]?.test.title}"`);

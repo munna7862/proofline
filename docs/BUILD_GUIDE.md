@@ -430,7 +430,7 @@ proofline/
 |---|---|
 | `proofline init` | Prints the two setup changes |
 | `proofline report` | Rebuilds the HTML report from `.proofline/raw` |
-| `proofline scan [--max-mutants 60] [--operators http-500,empty-json] [--include /api/] [--exclude /health] [--workers 2] [--min-proof 70] [-- <playwright args>]` | Fault check |
+| `proofline scan [--baseline-runs 2] [--max-mutants 60] [--operators http-500,empty-json] [--include /api/] [--exclude /health] [--workers 2] [--min-proof 70] [-- <playwright args>]` | Fault check |
 | `proofline replay <id> [-- <playwright args>]` | Re-runs one fault headed |
 | `proofline check [--min-coverage N] [--min-proof N]` | CI gate, exit 1 below thresholds |
 
