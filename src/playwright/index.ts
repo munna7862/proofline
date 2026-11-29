@@ -14,7 +14,7 @@
 import { test as base, expect } from '@playwright/test';
 import { relative } from 'node:path';
 import { attachCoverage, CoverageRecorder, flushCoverage } from '../coverage/collector.ts';
-import { injectMutant, NetworkRecorder } from '../proof/inject.ts';
+import { injectMutant, NetworkRecorder, receiversStillShown, visibleTextHash } from '../proof/inject.ts';
 import { paths, writeJson } from '../util/store.ts';
 import type { Mutant, MutantHitRecord, TestNetworkRecord } from '../types.ts';
 
@@ -63,7 +63,8 @@ export const test = base.extend<{ _proofline: void }>({
         const net = new NetworkRecorder();
         net.attach(context);
         await use();
-        const rec: TestNetworkRecord = { ...ref, status: testInfo.status, endpoints: net.endpoints() };
+        const textHash = await visibleTextHash(context);
+        const rec: TestNetworkRecord = { ...ref, status: testInfo.status, endpoints: net.endpoints(), ...(textHash ? { textHash } : {}) };
         writeJson(paths.network, ref.testId, rec);
         return;
       }
@@ -73,12 +74,15 @@ export const test = base.extend<{ _proofline: void }>({
       if (!mutant) throw new Error('PROOFLINE_MODE=mutant but PROOFLINE_MUTANT is not set');
       const state = await injectMutant(context, mutant);
       await use();
+      // Afterwards hooks have run too: a logout or close there leaves nothing to compare.
+      const textHash = receiversStillShown(state) ? await visibleTextHash(context) : undefined;
       const hit: MutantHitRecord = {
         ...ref,
         mutantId: mutant.id,
         hit: state.hit,
         changed: state.changed,
         status: testInfo.status ?? 'unknown',
+        ...(textHash ? { textHash } : {}),
       };
       writeJson(paths.mutant(mutant.id), ref.testId, hit);
     },

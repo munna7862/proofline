@@ -64,8 +64,9 @@
 - Only the tests a fault was planned for judge it: a fault run targets `file:line`, which can also run other tests (another project, tests generated in a loop), and their results are ignored.
 - Killed = at least one of those tests failed while the fault was active.
 - Survived = the fault changed a response and every test that received it passed.
+- No visible effect = it would have survived, but every test that received the changed response ended on exactly the visible page text it ended on in the baseline. Each baseline and fault run stores a 16-character SHA-256 prefix of what every open page shows at test end (after afterEach hooks): the visible text of every frame plus form field values and checkbox state, never the text itself. A fault run is not hashed when a frame that received the changed response has since navigated or closed (the test, or a logout in afterEach, left the page). A test whose end hash differs between baseline runs, is empty, or is missing is never triaged. Not covered: changes visible only in canvas, images, attributes or styles, or rendered after the test ends; those can be triaged as no visible effect, so the report lists the receiving tests to check. Outside the score, listed in the report.
 - Unstable = killed by only 1 or 2 tests, and at least one of them passed when re-run once with the same fault (retries 0): a flaky failure, not a catch. Faults killed by 3+ tests are not re-run.
-- Not reached / not applicable / unstable / error are shown but excluded from the score.
+- Not reached / not applicable / no visible effect / unstable / error are shown but excluded from the score.
 - Score = killed / (killed + survived).
 
 ## Summary files

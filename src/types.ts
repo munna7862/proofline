@@ -97,6 +97,8 @@ export interface TestRef {
 export interface TestNetworkRecord extends TestRef {
   status?: string;
   endpoints: EndpointUse[];
+  /** Hash of the visible page text when the test ended (S6-T1). Only the hash, never the text. */
+  textHash?: string;
 }
 
 export type OperatorId = 'http-500' | 'network-fail' | 'empty-json' | 'shift-numbers' | 'blank-strings';
@@ -112,7 +114,7 @@ export interface Mutant {
   notApplicable?: string;
 }
 
-export type MutantOutcome = 'killed' | 'survived' | 'unstable' | 'not-reached' | 'not-applicable' | 'error';
+export type MutantOutcome = 'killed' | 'survived' | 'no-visible-effect' | 'unstable' | 'not-reached' | 'not-applicable' | 'error';
 
 export interface MutantResult {
   mutant: Mutant;
@@ -130,6 +132,8 @@ export interface MutantHitRecord extends TestRef {
   mutantId: string;
   hit: boolean;
   changed: boolean;
+  /** Hash of the visible page text when the test ended, as in TestNetworkRecord. */
+  textHash?: string;
   status: string;
 }
 
@@ -141,6 +145,8 @@ export interface ProofSummary {
   survived: number;
   /** Caught only by a test that passed when re-run with the same fault: flaky, outside the score. */
   unstable: number;
+  /** Changed a response, every receiving test passed, and none ended on different page text (S6-T1). Outside the score. Absent in older summaries. */
+  noVisibleEffect?: number;
   notReached: number;
   notApplicable: number;
   errors: number;

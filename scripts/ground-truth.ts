@@ -209,11 +209,12 @@ export function compareWithGroundTruth(
       killed,
       survived,
       unstable: count('unstable'),
+      noVisibleEffect: count('no-visible-effect'),
       notReached: count('not-reached'),
       notApplicable: count('not-applicable'),
       errors: count('error'),
       score: judged ? Math.round((killed / judged) * 1000) / 10 : 0,
-    }, proof);
+    }, { ...proof, noVisibleEffect: proof.noVisibleEffect ?? 0 });
     if (expected.alreadyFailing) {
       const got = proof.results.filter((r) => r.reason?.startsWith('already failing in baseline')).map(faultLabel).sort();
       const want = Object.entries(expected.alreadyFailing).flatMap(([ep, ops]) => ops.map((op) => `${ep} ${op}`)).sort();

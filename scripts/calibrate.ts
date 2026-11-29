@@ -12,8 +12,8 @@ import { chromium, type BrowserContext, type Page } from 'playwright-core';
 import { attachCoverage, CoverageRecorder, flushCoverage } from '../src/coverage/collector.ts';
 import { aggregateCoverage } from '../src/coverage/aggregate.ts';
 import { parseCoverageConfig } from '../src/config.ts';
-import { injectMutant, NetworkRecorder } from '../src/proof/inject.ts';
-import { applyRecheck, flakyInBaseline, judgeMutant, plannedResult, planMutants, recheckTargets, stableBaseline, summarizeProof } from '../src/proof/plan.ts';
+import { injectMutant, NetworkRecorder, receiversStillShown, visibleTextHash } from '../src/proof/inject.ts';
+import { applyRecheck, baselineTextHashes, flakyInBaseline, judgeMutant, plannedResult, planMutants, recheckTargets, stableBaseline, summarizeProof } from '../src/proof/plan.ts';
 import { renderReport } from '../src/report/html.ts';
 import { renderMarkdown } from '../src/report/markdown.ts';
 import { startShop } from '../demo/shop/server.ts';
@@ -407,6 +407,22 @@ const tests: DemoTest[] = [
       if (n === 2) throw new Error('flaky: fails on its second invocation only (demo)');
     },
   },
+  // demo/tests/visible.spec.ts: real gaps that must not be triaged as "no visible effect"
+  {
+    testId: 'v1', title: 'preferences page opens', file: 'demo/tests/visible.spec.ts', line: 9, start: '/prefs',
+    body: async (page) => {
+      await eventually(async () => (await page.locator('body').getAttribute('data-ready')) === 'yes', 'prefs loaded');
+      await page.getByRole('heading', { name: 'Preferences' }).waitFor({ timeout: 2000 });
+    },
+  },
+  {
+    testId: 'v2', title: 'welcome leads on', file: 'demo/tests/visible.spec.ts', line: 15, start: '/welcome',
+    body: async (page) => {
+      await eventually(async () => (await page.locator('body').getAttribute('data-ready')) === 'yes', 'greeting loaded');
+      await page.getByRole('link', { name: 'Continue' }).click({ timeout: 2000 });
+      await page.getByText('All set').waitFor({ timeout: 2000 });
+    },
+  },
   // demo/tests/banner.spec.ts: flaky in the baseline (fails on every second baseline run)
   {
     testId: 'b1', title: 'sale banner shows', file: 'demo/tests/banner.spec.ts', line: 28, start: '/banner',
@@ -455,11 +471,12 @@ async function main() {
       net.attach(ctx);
       const status = await runTest(ctx, t);
       await flushCoverage(ctx);
+      const textHash = await visibleTextHash(ctx);
       await ctx.close();
       const { testId, title, file, line } = t;
       const ref = { testId, title, file, line };
       coverageRecords.push(cov.toRecord({ ...ref, status }));
-      baseline.push({ ...ref, status, endpoints: net.endpoints() });
+      baseline.push({ ...ref, status, endpoints: net.endpoints(), ...(textHash ? { textHash } : {}) });
       if (status !== 'passed' && !t.expectFail) failures.push(`baseline: "${t.title}" should pass but ${status}`);
     }
     const coverage = aggregateCoverage(coverageRecords);
@@ -472,12 +489,14 @@ async function main() {
       const net = new NetworkRecorder();
       net.attach(ctx);
       const status = await runTest(ctx, t);
+      const textHash = await visibleTextHash(ctx);
       await ctx.close();
       const { testId, title, file, line } = t;
-      secondRun.push({ testId, title, file, line, status, endpoints: net.endpoints() });
+      secondRun.push({ testId, title, file, line, status, endpoints: net.endpoints(), ...(textHash ? { textHash } : {}) });
     }
     const flaky = flakyInBaseline([baseline, secondRun]);
     const stable = stableBaseline([baseline, secondRun], flaky);
+    const baselineText = baselineTextHashes([baseline, secondRun]);
 
     // ---- Phase B: fault check ----
     const mutants = planMutants(stable);
@@ -496,12 +515,13 @@ async function main() {
           const ctx = await browser.newContext();
           const state = await injectMutant(ctx, m);
           const status = await runTest(ctx, t);
+          const textHash = receiversStillShown(state) ? await visibleTextHash(ctx) : undefined;
           await ctx.close();
-          hits.push({ ...ref, mutantId: m.id, hit: state.hit, changed: state.changed, status });
+          hits.push({ ...ref, mutantId: m.id, hit: state.hit, changed: state.changed, status, ...(textHash ? { textHash } : {}) });
         }
         return hits;
       };
-      let result = judgeMutant(m, await runFault(m.tests), 0);
+      let result = judgeMutant(m, await runFault(m.tests), 0, baselineText);
       const recheck = recheckTargets(result);
       if (recheck.length) result = applyRecheck(result, await runFault(recheck));
       results.push({ ...result, durationMs: Date.now() - started });
@@ -542,7 +562,7 @@ async function main() {
       'raw coverage records': JSON.stringify(coverageRecords),
     }));
 
-    console.log(`UI coverage ${coverage.score}% (${coverage.tested}/${coverage.total}) | Fault check ${proof.score}% (${proof.killed} caught, ${proof.survived} slipped, ${proof.unstable ? `${proof.unstable} unstable, ` : ''}${proof.notApplicable} n/a)`);
+    console.log(`UI coverage ${coverage.score}% (${coverage.tested}/${coverage.total}) | Fault check ${proof.score}% (${proof.killed} caught, ${proof.survived} slipped, ${proof.noVisibleEffect ? `${proof.noVisibleEffect} no visible effect, ` : ''}${proof.unstable ? `${proof.unstable} unstable, ` : ''}${proof.notApplicable} n/a)`);
     console.log(`Report: ${OUT}/report/index.html`);
   } finally {
     await browser.close();

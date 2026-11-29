@@ -17,7 +17,7 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { aggregateCoverage } from './coverage/aggregate.ts';
 import { loadConfig, loadCoverageConfig, scanExcludes } from './config.ts';
-import { applyRecheck, flakyInBaseline, judgeMutant, stableBaseline, plannedResult, planMutants, proofHeadline, recheckTargets, pathOf, skippedEndpoints, skippedNote, summarizeProof } from './proof/plan.ts';
+import { applyRecheck, baselineTextHashes, flakyInBaseline, judgeMutant, stableBaseline, plannedResult, planMutants, proofHeadline, recheckTargets, pathOf, skippedEndpoints, skippedNote, summarizeProof } from './proof/plan.ts';
 import { DEFAULT_OPERATORS, OPERATORS } from './proof/operators.ts';
 import { loadSummaries, writeReport } from './report/write.ts';
 import { displayPath, paths, readJsonDir, resetDir } from './util/store.ts';
@@ -162,6 +162,7 @@ function cmdScan(): void {
   }
   const flaky = flakyInBaseline(runs);
   const baseline = stableBaseline(runs, flaky);
+  const baselineText = baselineTextHashes(runs);
   if (flaky.length) {
     console.log(`   ${flaky.length} ${flaky.length === 1 ? 'test was' : 'tests were'} flaky in the baseline and will not judge any fault: ${listTitles(flaky)}${onlyFlakyNote(baseline)}`);
   }
@@ -205,13 +206,13 @@ function cmdScan(): void {
       });
       return readJsonDir<MutantHitRecord>(paths.mutant(m.id));
     };
-    let result = judgeMutant(m, runFault(m.tests), 0);
+    let result = judgeMutant(m, runFault(m.tests), 0, baselineText);
     // A catch by 1 or 2 tests is re-run once with the same fault: a flaky failure is not a catch.
     const recheck = recheckTargets(result);
     if (recheck.length) result = applyRecheck(result, runFault(recheck));
     result = { ...result, durationMs: Date.now() - started };
     results.push(result);
-    console.log(`   [${i + 1}/${mutants.length}] ${m.method} ${path} ${OPERATORS[m.operator].label}: ${result.outcome}${result.outcome === 'unstable' ? ` (${result.reason})` : ''}`);
+    console.log(`   [${i + 1}/${mutants.length}] ${m.method} ${path} ${OPERATORS[m.operator].label}: ${result.outcome}${result.outcome === 'unstable' || result.outcome === 'no-visible-effect' ? ` (${result.reason})` : ''}`);
   });
 
   const proof = summarizeProof(results, { flakyInBaseline: flaky });
