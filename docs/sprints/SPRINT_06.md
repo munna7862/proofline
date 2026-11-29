@@ -39,7 +39,7 @@
   - `planMutants` with `maxMutants` orders endpoints by dependent tests, then pattern, and takes operators round-robin.
   - Unit test.
 
-- [ ] **S6-T4 Scan budget and progress estimate (2 h)**
+- [x] **S6-T4 Scan budget and progress estimate (2 h)**
   Accept:
   - `--budget <minutes>`; unrun faults are `not-run`, counted and listed, outside the score.
   - Progress line `[i/n] ... about M min left`.

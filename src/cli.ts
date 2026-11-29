@@ -17,7 +17,7 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { aggregateCoverage } from './coverage/aggregate.ts';
 import { loadConfig, loadCoverageConfig, scanExcludes } from './config.ts';
-import { applyRecheck, baselineTextHashes, flakyInBaseline, judgeMutant, stableBaseline, plannedResult, planMutants, proofHeadline, recheckTargets, pathOf, skippedEndpoints, skippedNote, summarizeProof } from './proof/plan.ts';
+import { applyRecheck, baselineTextHashes, flakyInBaseline, notRunResult, timeLeftNote, withinBudget, judgeMutant, stableBaseline, plannedResult, planMutants, proofHeadline, recheckTargets, pathOf, skippedEndpoints, skippedNote, summarizeProof } from './proof/plan.ts';
 import { DEFAULT_OPERATORS, OPERATORS } from './proof/operators.ts';
 import { loadSummaries, writeReport } from './report/write.ts';
 import { displayPath, paths, readJsonDir, resetDir } from './util/store.ts';
@@ -128,6 +128,7 @@ function cmdScan(): void {
       exclude: { type: 'string', multiple: true },
       workers: { type: 'string', default: '2' },
       'baseline-runs': { type: 'string', default: '2' },
+      budget: { type: 'string' },
       'min-proof': { type: 'string' },
     },
   });
@@ -141,6 +142,18 @@ function cmdScan(): void {
     process.exit(2);
   }
 
+  // Every numeric option is checked before the baseline, which can take many minutes.
+  const maxMutants = Number(values['max-mutants']);
+  if (!Number.isInteger(maxMutants) || maxMutants < 1) {
+    console.error(`--max-mutants must be a whole number of at least 1, got "${values['max-mutants']}".`);
+    process.exit(2);
+  }
+  const budget = values.budget === undefined ? undefined : Number(values.budget);
+  if (budget !== undefined && !(budget > 0)) {
+    console.error(`--budget must be a number of minutes above 0, got "${values.budget}".`);
+    process.exit(2);
+  }
+  const scanStarted = Date.now();
   const baselineRuns = Number(values['baseline-runs']);
   if (!Number.isInteger(baselineRuns) || baselineRuns < 1) {
     console.error(`--baseline-runs must be a whole number of at least 1, got "${values['baseline-runs']}".`);
@@ -172,11 +185,6 @@ function cmdScan(): void {
     process.exit(2);
   }
 
-  const maxMutants = Number(values['max-mutants']);
-  if (!Number.isInteger(maxMutants) || maxMutants < 1) {
-    console.error(`--max-mutants must be a whole number of at least 1, got "${values['max-mutants']}".`);
-    process.exit(2);
-  }
   const exclude = scanExcludes(values.exclude, ignoreEndpoints);
   const mutants = planMutants(baseline, {
     operators,
@@ -188,9 +196,18 @@ function cmdScan(): void {
   console.log(`2/3 Planned ${mutants.length} faults across ${new Set(mutants.map((m) => m.pattern)).size} endpoints for ${passing.length} passing tests.${skipped}`);
 
   const results: MutantResult[] = [];
+  // The budget counts from the start of the scan, baseline runs included.
+  const faultsStarted = Date.now();
+  let faultsRun = 0;
+  const toRun = mutants.filter((m) => !plannedResult(m)).length;
   mutants.forEach((m, i) => {
     const path = pathOf(m.pattern);
     const planned = plannedResult(m);
+    if (!planned && !withinBudget(scanStarted, budget)) {
+      results.push(notRunResult(m, budget!));
+      console.log(`   [${i + 1}/${mutants.length}] ${m.method} ${path} ${OPERATORS[m.operator].label}: not run, scan budget of ${budget} min used up`);
+      return;
+    }
     if (planned) {
       results.push(planned);
       console.log(`   [${i + 1}/${mutants.length}] ${m.method} ${path} ${OPERATORS[m.operator].label}: not applicable, ${planned.reason}`);
@@ -212,7 +229,9 @@ function cmdScan(): void {
     if (recheck.length) result = applyRecheck(result, runFault(recheck));
     result = { ...result, durationMs: Date.now() - started };
     results.push(result);
-    console.log(`   [${i + 1}/${mutants.length}] ${m.method} ${path} ${OPERATORS[m.operator].label}: ${result.outcome}${result.outcome === 'unstable' || result.outcome === 'no-visible-effect' ? ` (${result.reason})` : ''}`);
+    faultsRun++;
+    const left = timeLeftNote(faultsRun, toRun, Date.now() - faultsStarted, budget === undefined ? undefined : budget * 60_000 - (Date.now() - scanStarted));
+    console.log(`   [${i + 1}/${mutants.length}] ${m.method} ${path} ${OPERATORS[m.operator].label}: ${result.outcome}${result.outcome === 'unstable' || result.outcome === 'no-visible-effect' ? ` (${result.reason})` : ''}${left}`);
   });
 
   const proof = summarizeProof(results, { flakyInBaseline: flaky });

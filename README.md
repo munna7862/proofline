@@ -94,7 +94,7 @@ The Playwright reporter, `npx proofline report` and `npx proofline scan` read `p
 
 - **Caught**: at least one test failed while the API was broken. **Slipped through**: the response changed and every test that received it passed. Score = caught / (caught + slipped through).
 - **No visible effect**: the response changed, every test passed, and every one ended on exactly the page text and form values it ended on without the fault, still on the page that received the change. The app may not show that data at all, so it is outside the score. Changes shown only in images, charts (canvas), attributes or styles are not seen, so the report lists the tests that received each of these faults for you to check. Only a hash of the page is kept.
-- **Unstable**, **not applicable** and **not reached** are listed and outside the score too.
+- **Unstable**, **not applicable**, **not reached** and **not run** (scan budget used up) are listed and outside the score too.
 
 ### Fault check options
 
@@ -102,6 +102,7 @@ The Playwright reporter, `npx proofline report` and `npx proofline scan` read `p
 
 - `--baseline-runs N` (default 2): runs the baseline N times, so the default adds one full run of the suite to every scan. A test whose result differs between runs (passed, failed or skipped) is flaky before any fault: it judges no fault, the report lists it, and endpoints only flaky tests call get no fault. A test that fails on a cold server and passes once it is warm counts as flaky too. Use `--baseline-runs 1` to skip the check.
 - `--max-mutants N` (default 60): keeps N faults, starting with the endpoints most tests depend on and giving every endpoint one fault before any gets a second. The same baseline always gets the same faults.
+- `--budget <minutes>`: stops starting new faults once the scan has run this long (baseline included). Faults it did not start are "not run", counted and outside the score. Each progress line estimates the minutes left.
 - `--operators http-500,network-fail,...`, `--include <substring>`, `--exclude <substring>` (repeatable), `--workers N` (default 2), `--min-proof N` (exit 1 below N%).
 
 ### Sharded CI
