@@ -16,7 +16,7 @@
 | Phase | Weeks | Goal | Exit criteria |
 |---|---|---|---|
 | 0. Foundations and validation | 1 | Starter runs on your machine; 10+ QA leads have seen a sample report | `npm run verify` green locally; 10 DMs sent; waitlist live |
-| 1. UI coverage, real world | 1–3 | Coverage works on real suites, not just the demo | Runs on 2 public Playwright repos; SPA, iframes and repeated lists handled; shard merge works |
+| 1. UI coverage, real world | 1–3 | Coverage works on real suites, not just the demo | Runs on 2 public Playwright repos; SPA, iframes and repeated lists handled; shard merge works. **Met 2026-11-29** (STATUS.md, "Phase 1 exit") |
 | 2. Fault check, real world | 3–5 | `proofline scan` gives trustworthy results on real suites | Scan finishes under 20 min on a 100-test suite with defaults; "no visible effect" triage cuts noise; replay works |
 | 3. Launch 0.1 | 6 | Public, installable, findable | npm package published; README + docs site on GitHub Pages; launch post with real findings from a public repo |
 | 4. VS Code Lens | 7–8 | Findings show up where people write tests | Extension on VS Code Marketplace and Open VSX; lens shows "caught X of Y faults" with replay |

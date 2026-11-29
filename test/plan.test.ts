@@ -38,6 +38,22 @@ test('planMutants never targets infrastructure transports, and exclude drops sui
   assert.equal(isInfrastructureEndpoint('http://h/api/products'), false);
 });
 
+test('a capped plan spreads faults over endpoints, most-depended-on first, deterministically', () => {
+  const ep = (path: string, method = 'GET') => ({ key: `${method} http://h${path}`, method, pattern: `http://h${path}`, json: true });
+  const rec = (id: string, paths: string[]): TestNetworkRecord => ({ ...ref(id), status: 'passed', endpoints: paths.map((p) => ep(p)) });
+  // /api/b is used by three tests, /api/c by two, /api/a by one.
+  const records = [rec('t1', ['/api/a', '/api/b', '/api/c']), rec('t2', ['/api/b', '/api/c']), rec('t3', ['/api/b'])];
+  const label = (ms: ReturnType<typeof planMutants>) => ms.map((m) => `${new URL(m.pattern).pathname} ${m.operator}`);
+  assert.deepEqual(label(planMutants(records, { maxMutants: 4 })), [
+    '/api/a http-500', '/api/b http-500', '/api/b network-fail', '/api/c http-500',
+  ]);
+  // The same input in another order gives the same faults.
+  assert.deepEqual(label(planMutants([...records].reverse(), { maxMutants: 4 })), label(planMutants(records, { maxMutants: 4 })));
+  // A cap above the total returns everything; operators follow the requested order.
+  assert.equal(planMutants(records, { maxMutants: 99 }).length, 15);
+  assert.deepEqual(label(planMutants(records, { maxMutants: 2, operators: ['blank-strings', 'http-500'] })), ['/api/b blank-strings', '/api/c blank-strings']);
+});
+
 test('planMutants skips body operators for non-JSON endpoints and respects the cap', () => {
   const m = planMutants([{ ...baseline[0], endpoints: [{ ...baseline[0].endpoints[0], json: false }] }], { maxMutants: 1 });
   assert.equal(m.length, 1);

@@ -143,8 +143,39 @@ export function planMutants(baseline: TestNetworkRecord[], opts: PlanOptions = {
       mutants.push(mutant);
     }
   }
-  mutants.sort((a, b) => a.pattern.localeCompare(b.pattern) || a.operator.localeCompare(b.operator));
-  return opts.maxMutants ? mutants.slice(0, opts.maxMutants) : mutants;
+  const chosen = opts.maxMutants ? capMutants(mutants, opts.maxMutants, operators) : mutants;
+  return chosen.sort((a, b) => a.pattern.localeCompare(b.pattern) || a.operator.localeCompare(b.operator));
+}
+
+/**
+ * The faults a capped scan runs (S6-T3): endpoints that more tests depend on first (then by
+ * method and pattern), one operator per endpoint per round in the given operator order, until
+ * the cap. Deterministic, and every endpoint gets a fault before any gets a second one.
+ */
+export function capMutants(mutants: Mutant[], max: number, operators: OperatorId[] = DEFAULT_OPERATORS): Mutant[] {
+  const byEndpoint = new Map<string, Mutant[]>();
+  for (const m of mutants) {
+    const key = `${m.method} ${m.pattern}`;
+    byEndpoint.set(key, [...(byEndpoint.get(key) ?? []), m]);
+  }
+  const rank = (op: OperatorId) => (operators.indexOf(op) + operators.length + 1) % (operators.length + 1);
+  const queues = [...byEndpoint.values()]
+    .map((list) => [...list].sort((a, b) => rank(a.operator) - rank(b.operator) || a.operator.localeCompare(b.operator)))
+    .sort((a, b) => b[0]!.tests.length - a[0]!.tests.length || a[0]!.pattern.localeCompare(b[0]!.pattern) || a[0]!.method.localeCompare(b[0]!.method));
+  const chosen: Mutant[] = [];
+  for (let round = 0; chosen.length < max; round++) {
+    let added = false;
+    for (const queue of queues) {
+      if (chosen.length >= max) break;
+      const m = queue[round];
+      if (m) {
+        chosen.push(m);
+        added = true;
+      }
+    }
+    if (!added) break;
+  }
+  return chosen;
 }
 
 /** Decide the outcome of one mutant from the per-test hit records. */
