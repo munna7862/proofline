@@ -408,6 +408,100 @@ const HOP_END_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"
 <div class="footer"><button id="theme">Theme</button></div>
 </body></html>`;
 
+// Logging out re-renders the header with new controls a moment before the app leaves the
+// view, sooner than the agent's debounced scan. Those controls were on the cart view. The
+// route class, scroll reset, framework comment anchor and stray text node written with the
+// URL change say nothing about which controls changed, so they do not keep the header out.
+const EXIT_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Exit cart</title></head><body>
+<header><button id="logout">Logout</button></header>
+<main>Your cart</main>
+<script>
+const header = document.querySelector('header');
+const main = document.querySelector('main');
+document.getElementById('logout').addEventListener('click', () => {
+  setTimeout(() => {
+    header.innerHTML = '<button>Log in</button><button>Sign up</button>';
+    setTimeout(() => {
+      document.documentElement.className = 'route-login';
+      document.body.style.overflow = 'auto';
+      document.body.insertBefore(document.createComment('v-if'), main);
+      document.body.insertBefore(document.createTextNode(' '), main);
+      history.pushState(null, '', '/exit/login');
+      main.textContent = 'Please log in';
+    }, 15);
+  }, 50);
+});
+</script>
+</body></html>`;
+
+// The router renders the next view, awaits, then pushes its URL, all in one task.
+const LATER_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Later list</title></head><body>
+<main><button id="open">Open summary</button></main>
+<script>
+const main = document.querySelector('main');
+document.getElementById('open').addEventListener('click', () => {
+  main.textContent = 'Loading summary';
+  setTimeout(async () => {
+    main.innerHTML = '<button>Summary action</button>';
+    await Promise.resolve();
+    history.pushState(null, '', '/later/summary');
+  }, 30);
+});
+</script>
+</body></html>`;
+
+// A wizard reuses its field and button for the next step and relabels both in the same task
+// as the URL change. The start view never showed "Code" or "Verify code".
+const RELABEL_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Relabel</title></head><body>
+<main><label for="entry">Email</label> <input id="entry"> <button id="next"><span>Continue</span></button><p id="note"></p></main>
+<script>
+document.getElementById('next').addEventListener('click', () => {
+  document.getElementById('note').textContent = 'Checking';
+  setTimeout(() => {
+    document.querySelector('label').textContent = 'Code';
+    document.querySelector('#next span').textContent = 'Verify code';
+    history.pushState(null, '', '/relabel/code');
+    document.getElementById('note').textContent = 'Enter the code';
+  }, 30);
+});
+</script>
+</body></html>`;
+
+// An old panel lingers into the next view, which the app leaves by timer after its hold but
+// before its settle scan. The panel then unmounts, so it never belonged to the middle view.
+const LINGER_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Linger</title></head><body>
+<main><button id="go">Go to middle</button></main>
+<aside><button>Old panel</button></aside>
+<script>
+const main = document.querySelector('main');
+document.getElementById('go').addEventListener('click', () => {
+  history.pushState(null, '', '/linger/middle');
+  main.innerHTML = '<button>Middle action</button>';
+  setTimeout(() => {
+    main.textContent = 'Linger done';
+    history.pushState(null, '', '/linger/end');
+  }, 725);
+  setTimeout(() => document.querySelector('aside').remove(), 800);
+});
+</script>
+</body></html>`;
+
+// A router that renders the next view and pushes its URL in the same task. The new view's
+// control was never on the list view.
+const EARLY_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Early list</title></head><body>
+<main><button id="open">Open details</button></main>
+<script>
+const main = document.querySelector('main');
+document.getElementById('open').addEventListener('click', () => {
+  main.textContent = 'Loading details';
+  setTimeout(() => {
+    main.innerHTML = '<button>Detail action</button>';
+    history.pushState(null, '', '/early/details');
+  }, 30);
+});
+</script>
+</body></html>`;
+
 const BOOTSTRAP_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Bootstrap</title></head><body>
 <header><div id="draft" role="button">Working</div></header>
 <script>
@@ -592,6 +686,11 @@ export function startShop(port = Number(process.env.PORT ?? 4173)): Promise<Serv
     if (url.pathname === '/quick/start') return res.end(QUICK_PAGE);
     if (url.pathname === '/hop/start') return res.end(HOP_PAGE);
     if (url.pathname === '/hop/end') return res.end(HOP_END_PAGE);
+    if (url.pathname === '/exit/cart') return res.end(EXIT_PAGE);
+    if (url.pathname === '/early/list') return res.end(EARLY_PAGE);
+    if (url.pathname === '/later/list') return res.end(LATER_PAGE);
+    if (url.pathname === '/relabel/start') return res.end(RELABEL_PAGE);
+    if (url.pathname === '/linger/start') return res.end(LINGER_PAGE);
     if (url.pathname === '/bootstrap/start') return res.end(BOOTSTRAP_PAGE);
     if (url.pathname === '/embedded') return res.end(embeddedPage(port));
     if (url.pathname === '/embedded/settings') return res.end(`<!doctype html><title>Frame settings</title>${SETTINGS_FRAME}`);
