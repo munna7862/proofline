@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -130,6 +130,56 @@ test('summaries from another schema version are ignored: report rebuilds, check 
     const truncated = run(['report']);
     assert.equal(truncated.status, 0, truncated.stderr);
     assert.match(truncated.stderr, /Ignored \.proofline\/report\/proof-summary\.json: not valid JSON\. Run "npx proofline scan" to rebuild it\./);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the report names missing data at the top instead of showing stale numbers', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proofline-notice-'));
+  try {
+    const env = { ...process.env };
+    delete env.PROOFLINE_DIR;
+    const run = (args: string[]) => spawnSync(process.execPath, [CLI, ...args], { cwd: dir, env, encoding: 'utf8' });
+    const reportDir = join(dir, '.proofline', 'report');
+    mkdirSync(reportDir, { recursive: true });
+    // A current-version coverage summary from an earlier run, but no raw records any more.
+    writeFileSync(join(reportDir, 'coverage-summary.json'), JSON.stringify({
+      schemaVersion: 1, generatedAt: 'x', tests: 1, testsExcluded: 0, score: 77, tested: 7, total: 9, neverEnabled: 0, views: [],
+    }));
+    writeFileSync(join(reportDir, 'proof-summary.json'), JSON.stringify({ generatedAt: 'x', score: 95, killed: 19, survived: 1, results: [] }));
+    const report = run(['report']);
+    assert.equal(report.status, 0, report.stderr);
+    assert.match(report.stderr, /No coverage records in \.proofline\/raw\/coverage/);
+    assert.equal(existsSync(join(reportDir, 'coverage-summary.json')), false, 'stale coverage summary removed');
+    const html = readFileSync(join(reportDir, 'index.html'), 'utf8');
+    assert.match(html, /<div class="notices" role="note"><p>No coverage records in \.proofline\/raw\/coverage, so this report shows no UI coverage/);
+    assert.match(html, /<p>Ignored \.proofline\/report\/proof-summary\.json: schema version missing/);
+    assert.doesNotMatch(html, /77%|95%/);
+    assert.match(readFileSync(join(reportDir, 'summary.md'), 'utf8'), /> No coverage records in/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a coverage run that records nothing clears the earlier coverage summary and says so', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proofline-empty-run-'));
+  try {
+    const env: NodeJS.ProcessEnv = { ...process.env, PROOFLINE_MODE: 'coverage' };
+    delete env.PROOFLINE_DIR;
+    const reportDir = join(dir, '.proofline', 'report');
+    mkdirSync(reportDir, { recursive: true });
+    writeFileSync(join(reportDir, 'coverage-summary.json'), JSON.stringify({
+      schemaVersion: 1, generatedAt: 'x', tests: 1, testsExcluded: 0, score: 77, tested: 7, total: 9, neverEnabled: 0, views: [],
+    }));
+    const run = spawnSync(process.execPath, [
+      '--input-type=module', '--eval',
+      `const { default: Reporter } = await import(${JSON.stringify(REPORTER)}); const r = new Reporter(); r.onBegin(); await r.onEnd();`,
+    ], { cwd: dir, env, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /No coverage recorded in this run/);
+    assert.equal(existsSync(join(reportDir, 'coverage-summary.json')), false);
+    assert.match(readFileSync(join(reportDir, 'index.html'), 'utf8'), /<div class="notices" role="note"><p>No coverage recorded in this run/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

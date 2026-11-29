@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alreadyFailing, applyRecheck, baselineTextHashes, flakyInBaseline, notRunResult, timeLeftNote, withinBudget, isInfrastructureEndpoint, stableBaseline, pathOf, skippedEndpoints, skippedNote, judgeMutant, plannedResult, planMutants, proofHeadline, recheckTargets, summarizeProof } from '../src/proof/plan.ts';
+import { alreadyFailing, applyRecheck, replayTargets, weakestFirst, baselineTextHashes, flakyInBaseline, notRunResult, timeLeftNote, withinBudget, isInfrastructureEndpoint, stableBaseline, pathOf, skippedEndpoints, skippedNote, judgeMutant, plannedResult, planMutants, proofHeadline, recheckTargets, summarizeProof } from '../src/proof/plan.ts';
 import { renderReport } from '../src/report/html.ts';
 import { receiversStillShown } from '../src/proof/inject.ts';
 import { renderMarkdown } from '../src/report/markdown.ts';
@@ -278,4 +278,38 @@ test('a scan budget stops new faults once used up, and the estimate counts the f
   assert.equal(proofHeadline(s), 'Fault check 100%: 1 caught, 0 slipped through, 1 not run (budget).');
   assert.match(renderMarkdown(undefined, s), /1 not run \(scan budget used up\)/);
   assert.match(renderReport({ project: 'p', proof: s }), /1 not run \(scan budget used up\)/);
+});
+
+test('replay runs the tests that stayed green, or every planned test with --all', () => {
+  const m = { ...planMutants(baseline)[0]!, tests: ['t1', 't2'].map(ref) };
+  const hit = (id: string, status: string): MutantHitRecord => ({ ...ref(id), mutantId: m.id, hit: true, changed: true, status });
+  const slipped = judgeMutant(m, [hit('t1', 'passed'), hit('t2', 'failed')], 0);
+  assert.deepEqual(replayTargets(slipped).map((t) => t.testId), ['t1']);
+  assert.deepEqual(replayTargets(slipped, true).map((t) => t.testId), ['t1', 't2']);
+  const caught = judgeMutant(m, [hit('t1', 'failed'), hit('t2', 'failed')], 0);
+  assert.deepEqual(replayTargets(caught).map((t) => t.testId), ['t1', 't2'], 'nothing stayed green: run all');
+});
+
+test('the report lists every test\'s strength, weakest first', () => {
+  const m = { ...planMutants(baseline)[0]!, tests: ['strong', 'weak'].map(ref) };
+  const hit = (id: string, status: string): MutantHitRecord => ({ ...ref(id), mutantId: m.id, hit: true, changed: true, status });
+  const s = summarizeProof([judgeMutant(m, [hit('strong', 'failed'), hit('weak', 'passed')], 0), judgeMutant({ ...m, id: 'm2' }, [hit('strong', 'failed'), hit('weak', 'passed')], 0)]);
+  const html = renderReport({ project: 'p', proof: s });
+  assert.match(html, /<h3>Test strength<\/h3>/);
+  assert.ok(html.indexOf('>weak <') < html.indexOf('>strong <'), 'weakest first');
+  assert.match(html, /<td data-label="Faults received">2<\/td><td data-label="Caught">0<\/td><td data-label="Slipped through">2<\/td>/);
+  const md = renderMarkdown(undefined, s);
+  assert.match(md, /### Weakest tests/);
+  assert.match(md, /\| weak \| 2 \| 0 \| 2 \|\n\| strong \| 2 \| 2 \| 0 \|/);
+});
+
+test('weakest-first order breaks every tie deterministically, and table cells escape pipes', () => {
+  const s = (title: string, file: string, line: number, faults: number, caught: number) =>
+    ({ test: { testId: `${title}${file}${line}`, title, file, line }, faults, caught });
+  const list = [s('loads', 'b.spec.ts', 1, 2, 1), s('loads', 'a.spec.ts', 9, 2, 1), s('loads', 'a.spec.ts', 3, 2, 1), s('cart | checkout', 'c.spec.ts', 1, 4, 0)];
+  assert.deepEqual([...list].sort(weakestFirst).map((t) => `${t.test.title}@${t.test.file}:${t.test.line}`),
+    ['cart | checkout@c.spec.ts:1', 'loads@a.spec.ts:3', 'loads@a.spec.ts:9', 'loads@b.spec.ts:1']);
+  const m = { ...planMutants(baseline)[0]!, tests: [ref('x')].map((t) => ({ ...t, title: 'cart | checkout' })) };
+  const md = renderMarkdown(undefined, summarizeProof([judgeMutant(m, [{ ...m.tests[0]!, mutantId: m.id, hit: true, changed: true, status: 'passed' }], 0)]));
+  assert.match(md, /\| cart \\| checkout \| 1 \| 0 \| 1 \|/);
 });

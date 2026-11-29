@@ -1,5 +1,6 @@
 import type { CoverageSummary, MutantResult, ProofSummary } from '../types.ts';
 import { OPERATORS } from '../proof/operators.ts';
+import { weakestFirst } from '../proof/plan.ts';
 
 /**
  * Renders ONE self-contained HTML file. Rules:
@@ -12,6 +13,8 @@ export interface ReportInput {
   project: string;
   coverage?: CoverageSummary;
   proof?: ProofSummary;
+  /** Data that is missing from this report and why (an ignored summary, no records). Shown at the top. */
+  notices?: string[];
 }
 
 const esc = (s: unknown) =>
@@ -167,7 +170,24 @@ function proofSection(p: ProofSummary): string {
     </table></div>
     ${skipped ? `<p class="muted note">${skipped} more faults were skipped: the response had no data of that kind, or no test reached the endpoint.</p>` : ''}
     ${ruledOutList}
+    ${strengthTable(p)}
   </section>`;
+}
+
+/** Every test that received a caught or slipped fault, weakest first (S7-T1). */
+function strengthTable(p: ProofSummary): string {
+  const tests = [...(p.testStrength ?? [])].filter((t) => t.faults > 0);
+  if (!tests.length) return '';
+  const rows = tests
+    .sort(weakestFirst)
+    .map((t) => `<tr><td data-label="Test">${esc(t.test.title)} <span class="muted">${esc(t.test.file)}:${t.test.line}</span></td><td data-label="Faults received">${t.faults}</td><td data-label="Caught">${t.caught}</td><td data-label="Slipped through">${t.faults - t.caught}</td></tr>`)
+    .join('');
+  return `<h3>Test strength</h3>
+    <p class="muted">Every test that received a caught or slipped fault, weakest first. A test that lets most faults through passes even when its data is broken.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Test</th><th>Faults received</th><th>Caught</th><th>Slipped through</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
 }
 
 function fixFirst(c?: CoverageSummary, p?: ProofSummary): string {
@@ -270,6 +290,7 @@ tr:last-child td{border-bottom:0}
 .badge{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;white-space:nowrap}
 .badge-killed{background:var(--good-bg);color:var(--good)}
 .badge-survived{background:var(--bad-bg);color:var(--bad)}
+.notices{border-left:4px solid var(--warn);background:var(--warn-bg);padding:.5rem 1rem;margin:1rem 0}.notices p{margin:.25rem 0}
 .badge-no-visible-effect,.badge-unstable,.badge-not-reached,.badge-not-applicable,.badge-error{background:var(--warn-bg);color:var(--warn)}
 .copy{border:1px dashed var(--line);background:transparent;color:var(--ink);border-radius:6px;padding:3px 8px;cursor:pointer}
 .copy.done{border-style:solid;border-color:var(--good);color:var(--good)}
@@ -293,6 +314,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
     <p class="brand">Proof<span>line</span></p>
     <p class="muted">${esc(input.project)}, generated ${esc(generated)}</p>
   </div>
+  ${input.notices?.length ? `<div class="notices" role="note">${input.notices.map((n) => `<p>${esc(n)}</p>`).join('')}</div>` : ''}
   <div class="scores">${scoreCards}</div>
   ${fixFirst(c, p)}
   ${p ? proofSection(p) : ''}

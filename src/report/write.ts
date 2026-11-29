@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { displayPath, ensureDir, paths } from '../util/store.ts';
 import { renderReport } from './html.ts';
@@ -55,20 +55,33 @@ export function loadSummaries(warn: (line: string) => void = (line) => console.e
   };
 }
 
-/** Save whichever summary changed, then re-render the combined report from both. */
-export function writeReport(update: { coverage?: CoverageSummary; proof?: ProofSummary }, project = basename(process.cwd())): string {
+/**
+ * Save whichever summary changed, then re-render the combined report from both. `clearCoverage`
+ * removes a coverage summary left from an earlier run (a rebuild found no records). Every summary
+ * that is missing for a reason is named at the top of the report, not only on stderr.
+ */
+export function writeReport(
+  update: { coverage?: CoverageSummary; proof?: ProofSummary; clearCoverage?: boolean },
+  project = basename(process.cwd()),
+  notices: string[] = [],
+): string {
   ensureDir(paths.report);
+  if (update.clearCoverage) rmSync(COVERAGE_FILE(), { force: true });
   // aggregateCoverage and summarizeProof set the version too; stamping here keeps every written file current.
   const versioned = <T extends object>(summary: T) => JSON.stringify({ ...summary, schemaVersion: SUMMARY_SCHEMA_VERSION }, null, 2);
   if (update.coverage) writeFileSync(COVERAGE_FILE(), versioned(update.coverage));
   if (update.proof) writeFileSync(PROOF_FILE(), versioned(update.proof));
-  const { coverage, proof } = loadSummaries();
+  const shown = [...notices];
+  const { coverage, proof } = loadSummaries((line) => {
+    console.error(line);
+    shown.push(line.replace(/^\[proofline\] /, ''));
+  });
   const htmlPath = join(paths.report, 'index.html');
-  writeFileSync(htmlPath, renderReport({ project, coverage, proof }));
-  writeFileSync(join(paths.report, 'summary.md'), renderMarkdown(coverage, proof));
+  writeFileSync(htmlPath, renderReport({ project, coverage, proof, notices: shown }));
+  writeFileSync(join(paths.report, 'summary.md'), renderMarkdown(coverage, proof, shown));
   if (process.env.GITHUB_STEP_SUMMARY) {
     try {
-      writeFileSync(process.env.GITHUB_STEP_SUMMARY, renderMarkdown(coverage, proof), { flag: 'a' });
+      writeFileSync(process.env.GITHUB_STEP_SUMMARY, renderMarkdown(coverage, proof, shown), { flag: 'a' });
     } catch {
       /* not fatal */
     }
