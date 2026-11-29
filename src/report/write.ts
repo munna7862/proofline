@@ -76,6 +76,9 @@ export function writeReport(
     console.error(line);
     shown.push(line.replace(/^\[proofline\] /, ''));
   });
+  if (proof && !coverage && !shown.some((n) => /coverage/i.test(n))) {
+    shown.push('No UI coverage summary yet: run your Playwright tests with the Proofline reporter to add it.');
+  }
   const htmlPath = join(paths.report, 'index.html');
   writeFileSync(htmlPath, renderReport({ project, coverage, proof, notices: shown }));
   writeFileSync(join(paths.report, 'summary.md'), renderMarkdown(coverage, proof, shown));

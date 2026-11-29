@@ -184,3 +184,21 @@ test('a coverage run that records nothing clears the earlier coverage summary an
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a report with a fault check but no coverage says why the coverage section is missing', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proofline-nocov-'));
+  try {
+    const env: NodeJS.ProcessEnv = { ...process.env };
+    delete env.PROOFLINE_DIR;
+    const WRITE = pathToFileURL(resolve('src/report/write.ts')).href;
+    const PLAN = pathToFileURL(resolve('src/proof/plan.ts')).href;
+    const run = spawnSync(process.execPath, [
+      '--input-type=module', '--eval',
+      `const { writeReport } = await import(${JSON.stringify(WRITE)}); const { summarizeProof } = await import(${JSON.stringify(PLAN)}); writeReport({ proof: summarizeProof([]) });`,
+    ], { cwd: dir, env, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(readFileSync(join(dir, '.proofline', 'report', 'index.html'), 'utf8'), /No UI coverage summary yet/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
