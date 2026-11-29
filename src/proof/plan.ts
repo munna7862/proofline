@@ -54,14 +54,14 @@ export function isInfrastructureEndpoint(pattern: string): boolean {
  * infrastructure transports, and endpoints matching an exclude substring. Shown on the scan line
  * so the fault check's reach stays visible.
  */
-export function skippedEndpoints(baseline: TestNetworkRecord[], exclude: string[] = []): { infrastructure: string[]; excluded: string[] } {
+export function skippedEndpoints(baseline: TestNetworkRecord[], exclude: string[] = [], include: string[] = []): { infrastructure: string[]; excluded: string[] } {
   const infrastructure = new Set<string>();
   const excluded = new Set<string>();
   for (const rec of baseline) {
     if (rec.status && rec.status !== 'passed') continue;
     for (const ep of rec.endpoints) {
       if (isInfrastructureEndpoint(ep.pattern)) infrastructure.add(ep.pattern);
-      else if (exclude.some((s) => ep.pattern.includes(s))) excluded.add(ep.pattern);
+      else if ((!include.length || include.some((s) => ep.pattern.includes(s))) && exclude.some((s) => ep.pattern.includes(s))) excluded.add(ep.pattern);
     }
   }
   return { infrastructure: [...infrastructure].sort(), excluded: [...excluded].sort() };

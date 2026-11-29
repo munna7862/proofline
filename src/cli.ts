@@ -106,7 +106,7 @@ function cmdScan(): void {
     include: values.include,
     exclude,
   });
-  const skipped = skippedNote(skippedEndpoints(baseline, exclude));
+  const skipped = skippedNote(skippedEndpoints(baseline, exclude, values.include));
   console.log(`2/3 Planned ${mutants.length} faults across ${new Set(mutants.map((m) => m.pattern)).size} endpoints for ${passing.length} passing tests.${skipped}`);
 
   const results: MutantResult[] = [];

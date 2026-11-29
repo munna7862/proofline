@@ -14,7 +14,7 @@
 
 | Task | Decision | Recommendation |
 |---|---|---|
-| S5-T1 | Endpoints whose path matches a known development or realtime transport are skipped by the planner: `/socket.io/`, `/sockjs-node`, `/__vite`, `/@vite/`, `/__webpack_hmr`, `/_next/webpack-hmr`, `.hot-update.`. `proofline.config.json` gains `ignoreEndpoints` (substrings), merged with `--exclude`. Changes which faults are planned. | Yes. Breaking a hot-reload or socket transport tests nothing the user wrote, and S1 trials showed it adds noise. |
+| S5-T1 | Endpoints whose path matches a known development or realtime transport are skipped by the planner: `/socket.io`, `/sockjs-node`, `/__webpack_hmr` and `/_next/webpack-hmr` path segments, paths containing `/__vite` or `/@vite/`, and `.hot-update.` files. `proofline.config.json` gains `ignoreEndpoints` (substrings), merged with `--exclude`. Changes which faults are planned. | Yes. Breaking a hot-reload or socket transport tests nothing the user wrote, and S1 trials showed it adds noise. |
 | S5-T2 | `proofline merge <dir>...` copies each directory's `raw/` records into the working `.proofline/raw/`, refuses two different records with the same name, and rebuilds the report. No new scoring. | Yes. Raw records are already one file per test, so merging is a copy. |
 | S5-T3 | A test that recorded inventory on a view counts as a visitor of that view. Changes `visitedBy` only, never the score. | Yes. A view without visitors in the report is a contradiction a user would notice. |
 | S5-T4 | Both summaries gain `schemaVersion: 1`. `loadSummaries` ignores a summary with a missing or different version and prints which file it skipped. Data contract change (architect). | Yes. It turns the S2-T5 crash class into a message. |
@@ -53,7 +53,7 @@
 
 **Total: 10 h**
 
-**Order:** S5-T4 first (contract change before new writers), then S5-T1, S5-T3, S5-T2, S5-T5.
+**Order:** S5-T1 (done first, no contract change), then S5-T4 (contract change before new writers), S5-T3, S5-T2, S5-T5.
 
 ## Risks this sprint
 - **Merging hides a shard that failed.** A missing directory or one with no records is reported by name, never skipped silently.

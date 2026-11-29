@@ -29,6 +29,7 @@ test('planMutants never targets infrastructure transports, and exclude drops sui
   const skipped = skippedEndpoints([rec], ['/api/test/']);
   assert.deepEqual(skipped.infrastructure.map(pathOf), ['/__vite_ping', '/main.abc.hot-update.json', '/socket.io', '/sockjs-node/info']);
   assert.deepEqual(skipped.excluded.map(pathOf), ['/api/test/reset']);
+  assert.deepEqual(skippedEndpoints([rec], ['/api/test/'], ['/api/socket']).excluded, []);
   assert.deepEqual(skippedEndpoints([{ ...rec, status: 'failed' }], ['/api/test/']), { infrastructure: [], excluded: [] });
   assert.equal(skippedNote({ infrastructure: ['http://h/socket.io'], excluded: ['http://h/api/test/reset', 'http://h/api/test/seed'] }),
     ' Skipped infrastructure: 1 endpoint (/socket.io). Excluded by --exclude or ignoreEndpoints: 2 endpoints (/api/test/reset, /api/test/seed).');
