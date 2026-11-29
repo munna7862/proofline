@@ -114,7 +114,7 @@ export interface Mutant {
   notApplicable?: string;
 }
 
-export type MutantOutcome = 'killed' | 'survived' | 'no-visible-effect' | 'unstable' | 'not-reached' | 'not-applicable' | 'error';
+export type MutantOutcome = 'killed' | 'survived' | 'no-visible-effect' | 'unstable' | 'not-reached' | 'not-applicable' | 'not-run' | 'error';
 
 export interface MutantResult {
   mutant: Mutant;
@@ -147,6 +147,8 @@ export interface ProofSummary {
   unstable: number;
   /** Changed a response, every receiving test passed, and none ended on different page text (S6-T1). Outside the score. Absent in older summaries. */
   noVisibleEffect?: number;
+  /** Planned but not started because the scan budget ran out (S6-T4). Outside the score. Absent in older summaries. */
+  notRun?: number;
   notReached: number;
   notApplicable: number;
   errors: number;

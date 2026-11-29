@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alreadyFailing, applyRecheck, baselineTextHashes, flakyInBaseline, isInfrastructureEndpoint, stableBaseline, pathOf, skippedEndpoints, skippedNote, judgeMutant, plannedResult, planMutants, proofHeadline, recheckTargets, summarizeProof } from '../src/proof/plan.ts';
+import { alreadyFailing, applyRecheck, baselineTextHashes, flakyInBaseline, notRunResult, timeLeftNote, withinBudget, isInfrastructureEndpoint, stableBaseline, pathOf, skippedEndpoints, skippedNote, judgeMutant, plannedResult, planMutants, proofHeadline, recheckTargets, summarizeProof } from '../src/proof/plan.ts';
 import { renderReport } from '../src/report/html.ts';
 import { receiversStillShown } from '../src/proof/inject.ts';
 import { renderMarkdown } from '../src/report/markdown.ts';
@@ -255,4 +255,26 @@ test('a fault run is compared only while the frames that received the change sti
   assert.equal(receiversStillShown(state([{ frame: frame('http://h/b'), url: 'http://h/a' }])), false, 'navigated away');
   assert.equal(receiversStillShown(state([{ frame: frame('http://h/a', true), url: 'http://h/a' }])), false, 'page closed');
   assert.equal(receiversStillShown({ hit: false, changed: false }), true, 'nothing received');
+});
+
+test('a scan budget stops new faults once used up, and the estimate counts the faults left', () => {
+  assert.equal(withinBudget(0, undefined, 10 * 60_000), true, 'no budget');
+  assert.equal(withinBudget(0, 15, 14 * 60_000), true);
+  assert.equal(withinBudget(0, 15, 15 * 60_000), false);
+  assert.equal(timeLeftNote(0, 10, 0), '');
+  assert.equal(timeLeftNote(2, 10, 60_000), ', about 4 min left');
+  assert.equal(timeLeftNote(9, 10, 9 * 1000), ', about 1 min left');
+  assert.equal(timeLeftNote(10, 10, 60_000), '', 'nothing left');
+
+  const m = planMutants(baseline)[0]!;
+  const notRun = notRunResult(m, 15);
+  assert.equal(notRun.outcome, 'not-run');
+  assert.equal(notRun.reason, 'scan budget of 15 min used up');
+  const caught = judgeMutant(m, [{ ...ref('t1'), mutantId: m.id, hit: true, changed: true, status: 'failed' }], 0);
+  const s = summarizeProof([caught, notRun]);
+  assert.equal(s.notRun, 1);
+  assert.equal(s.score, 100, 'not run is outside the score');
+  assert.equal(proofHeadline(s), 'Fault check 100%: 1 caught, 0 slipped through, 1 not run (budget).');
+  assert.match(renderMarkdown(undefined, s), /1 not run \(scan budget used up\)/);
+  assert.match(renderReport({ project: 'p', proof: s }), /1 not run \(scan budget used up\)/);
 });

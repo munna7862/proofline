@@ -298,9 +298,29 @@ export function applyRecheck(result: MutantResult, rerun: MutantHitRecord[]): Mu
   return { ...result, outcome: 'unstable', reason: `flaky test: ${names} passed on re-run` };
 }
 
+/** The result for a planned fault the scan did not start because its time budget ran out (S6-T4). */
+export function notRunResult(mutant: Mutant, budgetMinutes: number): MutantResult {
+  return { mutant, outcome: 'not-run', reason: `scan budget of ${budgetMinutes} min used up`, survivors: [], killers: [], durationMs: 0 };
+}
+
+/** True when the next fault may start: no budget, or time left in it. */
+export function withinBudget(startedAt: number, budgetMinutes: number | undefined, now = Date.now()): boolean {
+  return budgetMinutes === undefined || now - startedAt < budgetMinutes * 60_000;
+}
+
+/**
+ * The progress estimate after `done` of `total` faults: the average time per fault run so far
+ * times the faults left, rounded up to whole minutes. Empty until one fault has run.
+ */
+export function timeLeftNote(done: number, total: number, elapsedMs: number): string {
+  if (done <= 0 || done >= total || elapsedMs <= 0) return '';
+  const minutes = Math.ceil(((elapsedMs / done) * (total - done)) / 60_000);
+  return `, about ${minutes} min left`;
+}
+
 /** One-line CLI result. A score over zero judged faults is meaningless, so it reads "n/a" instead of 0%. */
 export function proofHeadline(p: ProofSummary): string {
-  const na = (p.noVisibleEffect ? `, ${p.noVisibleEffect} no visible effect` : '') + (p.unstable ? `, ${p.unstable} unstable` : '') + (p.notApplicable ? `, ${p.notApplicable} not applicable` : '');
+  const na = (p.noVisibleEffect ? `, ${p.noVisibleEffect} no visible effect` : '') + (p.notRun ? `, ${p.notRun} not run (budget)` : '') + (p.unstable ? `, ${p.unstable} unstable` : '') + (p.notApplicable ? `, ${p.notApplicable} not applicable` : '');
   if (p.killed + p.survived === 0) return `Fault check n/a (0 judged)${na}.`;
   return `Fault check ${Math.round(p.score)}%: ${p.killed} caught, ${p.survived} slipped through${na}.`;
 }
@@ -345,6 +365,7 @@ export function summarizeProof(results: MutantResult[], extra: { flakyInBaseline
     survived,
     unstable: count('unstable'),
     noVisibleEffect: count('no-visible-effect'),
+    notRun: count('not-run'),
     notReached: count('not-reached'),
     notApplicable: count('not-applicable'),
     errors: count('error'),
