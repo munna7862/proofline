@@ -18,7 +18,7 @@
            └──────► .proofline/raw/*.json ◄──────┘   (one file per test; works across workers and shards)
                             │
                             ▼
-                  report/ (HTML, Markdown, JSON)  ◄── cli.ts (report | scan | replay | check | init)
+                  report/ (HTML, Markdown, JSON)  ◄── cli.ts (report | merge | scan | replay | check | init)
 ```
 
 ## Modes (PROOFLINE_MODE)

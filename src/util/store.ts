@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 /**
  * Proofline talks between processes through files, not sockets:
@@ -42,7 +42,12 @@ export function readJsonDir<T>(dir: string): T[] {
     .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')) as T);
 }
 
-/** Path relative to cwd with forward slashes, for console output on every OS. */
+/**
+ * Path relative to cwd with forward slashes, for console output on every OS. A path outside cwd
+ * (another drive, a temp folder) is shown absolute instead of as a chain of `../`.
+ */
 export function displayPath(file: string, cwd: string = process.cwd()): string {
-  return relative(cwd, file).replace(/\\/g, '/');
+  const rel = relative(cwd, file);
+  const shown = rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel) ? resolve(file) : rel;
+  return shown.replace(/\\/g, '/');
 }

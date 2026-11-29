@@ -28,7 +28,7 @@
   - Demo: the shop home page polls `/socket.io/?EIO=4&transport=polling`; ground truth has no fault for it.
   - Unit tests in `test/plan.test.ts` and `test/config.test.ts`; README documents `ignoreEndpoints`.
 
-- [ ] **S5-T2 `proofline merge` for CI shards (3 h)**
+- [x] **S5-T2 `proofline merge` for CI shards (3 h)**
   Accept:
   - `proofline merge <dir>...` accepts `.proofline` directories (or their `raw/` folders), copies coverage, network and mutant records into `.proofline/raw/`, and rebuilds the report.
   - Two records with the same name and different content stop the merge with both paths named; identical copies are fine.

@@ -22,6 +22,7 @@
     "demo": "npm run build && cd demo && npx playwright test",
     "demo:scan": "npm run build && cd demo && node ../dist/cli.js scan",
     "demo:check": "node scripts/check-demo-scan.ts",
+    "demo:merge": "npm run build && node scripts/demo-merge.ts",
     "shop": "node demo/shop/server.ts"
   },
   "peerDependencies": { "@playwright/test": ">=1.45.0" },

@@ -16,7 +16,7 @@ Planned in [SPRINT_05.md](SPRINT_05.md).
 - [x] Open shadow roots in the agent, with demo pages and ground truth
 - [x] `proofline.config.json` with ignoreViews, ignoreElements, and viewRules
 - [x] Default infrastructure endpoint excludes for `/socket.io` and suite `/api/test/*` backdoors (S5-T1)
-- `proofline merge` for CI shards
+- [x] `proofline merge` for CI shards (S5-T2)
 - [x] S3-6 views with inventory but no visitors (S5-T3)
 - [x] S3-10 `schemaVersion` on both summaries (S5-T4, ADR-007)
 
