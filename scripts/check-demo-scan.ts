@@ -7,19 +7,32 @@
  * reports the same outcomes when Playwright drives the demo suite.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { checkArtifactPrivacy, compareWithGroundTruth, loadGroundTruth } from './ground-truth.ts';
+import { acceptSummary } from '../src/report/write.ts';
 import type { CoverageSummary, ProofSummary } from '../src/types.ts';
 
 const REPORT = new URL('../demo/.proofline/report/', import.meta.url);
+const failures: string[] = [];
 
-function read<T>(name: string): T | undefined {
+// Read like the report does: a summary the report would ignore (no or another schema version) fails here.
+function read<T extends { schemaVersion?: unknown }>(name: string, kind: 'coverage' | 'proof'): T | undefined {
   const file = new URL(name, REPORT);
-  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as T) : undefined;
+  if (!existsSync(file)) return undefined;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    failures.push(`demo/.proofline/report/${name} is not valid JSON`);
+    return undefined;
+  }
+  const { summary, skipped } = acceptSummary<T>(raw, fileURLToPath(file), kind);
+  if (skipped) failures.push(skipped);
+  return summary;
 }
 
-const coverage = read<CoverageSummary>('coverage-summary.json');
-const proof = read<ProofSummary>('proof-summary.json');
-const failures: string[] = [];
+const coverage = read<CoverageSummary>('coverage-summary.json', 'coverage');
+const proof = read<ProofSummary>('proof-summary.json', 'proof');
 if (!coverage) failures.push('missing demo/.proofline/report/coverage-summary.json (run `npm run demo` first)');
 if (!proof) failures.push('missing demo/.proofline/report/proof-summary.json (run `npm run demo:scan` first)');
 const expected = loadGroundTruth();

@@ -1,5 +1,11 @@
 /** Shared data contracts. Every file Proofline writes to disk uses these shapes. */
 
+/**
+ * Version of coverage-summary.json and proof-summary.json (ADR-007). Bump it on any field change
+ * the renderer cannot tolerate; readers ignore a summary with another version instead of migrating it.
+ */
+export const SUMMARY_SCHEMA_VERSION = 1;
+
 export interface ElementInfo {
   /** Stable key within a view: role|name|testid */
   key: string;
@@ -57,6 +63,7 @@ export interface ViewCoverage {
 }
 
 export interface CoverageSummary {
+  schemaVersion: typeof SUMMARY_SCHEMA_VERSION;
   generatedAt: string;
   tests: number;
   /** Tests that did not pass; their coverage is not counted. */
@@ -127,6 +134,7 @@ export interface MutantHitRecord extends TestRef {
 }
 
 export interface ProofSummary {
+  schemaVersion: typeof SUMMARY_SCHEMA_VERSION;
   generatedAt: string;
   score: number; // killed / (killed + survived), 0..100
   killed: number;

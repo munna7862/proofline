@@ -1,4 +1,5 @@
 import type { CoverageSummary, ElementCoverage, ElementInfo, TestCoverageRecord, ViewCoverage } from '../types.ts';
+import { SUMMARY_SCHEMA_VERSION } from '../types.ts';
 
 /** Minimum number of distinct per-test values before a path segment becomes :param. */
 const LEARNED_PARAM_MIN_VALUES = 3;
@@ -345,6 +346,7 @@ export function aggregateCoverage(all: TestCoverageRecord[], opts: AggregateOpti
   const total = views.reduce((n, v) => n + v.total, 0);
 
   return {
+    schemaVersion: SUMMARY_SCHEMA_VERSION,
     generatedAt: new Date().toISOString(),
     tests: records.length,
     testsExcluded: all.length - input.length,

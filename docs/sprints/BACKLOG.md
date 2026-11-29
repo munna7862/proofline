@@ -18,7 +18,7 @@ Planned in [SPRINT_05.md](SPRINT_05.md).
 - [x] Default infrastructure endpoint excludes for `/socket.io` and suite `/api/test/*` backdoors (S5-T1)
 - `proofline merge` for CI shards
 - S3-6 views with inventory but no visitors
-- S3-10 `schemaVersion` on both summaries (architect)
+- [x] S3-10 `schemaVersion` on both summaries (S5-T4, ADR-007)
 
 ## Sprint 6: Trustworthy fault results (week 6)
 - "No visible effect" triage + ground truth in demo; investigate React Router `.data` fallbacks with `replay`
@@ -28,6 +28,7 @@ Planned in [SPRINT_05.md](SPRINT_05.md).
 - Agent overhead measurement on a 100-test suite (optimize scan debounce if > 5%); second public suite trial
 
 ## Sprint 7: Report and CI polish (week 7)
+- Say in the HTML report and Markdown when a summary was ignored (ADR-007), instead of only dropping its section (needs report approval)
 - Per-test strength table in the report
 - Shared header/nav on 3+ views as one "Shared" view; S3-7 "Destination reached another way" copy (both need report approval)
 - `replay` defaults to survivors only
@@ -41,6 +42,7 @@ Planned in [SPRINT_05.md](SPRINT_05.md).
 
 ## Sprints 9–10: VS Code Lens
 - Compile, test with Extension Development Host, publish to Marketplace + Open VSX
+- The lens checks `schemaVersion` (ADR-007) before reading a summary
 
 ## Sprints 11–14: First revenue
 - PR baseline gate, history, offline license keys, payments, onboarding call script, first 3 paying teams

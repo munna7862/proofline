@@ -54,7 +54,7 @@ Version `0.1.0`, pre-release. **Not published to npm yet** (the unscoped name `p
    npx playwright test                                   # UI coverage -> .proofline/report/index.html
    npx proofline scan                                    # adds the fault check
    npx proofline replay <id>                             # watch one fault in a headed browser
-   npx proofline check --min-coverage 50 --min-proof 70  # CI gate, exits 1 below the thresholds
+   npx proofline check --min-coverage 50 --min-proof 70  # CI gate, exits 1 below the thresholds or without a valid summary
    ```
 
 `npx proofline init` prints these steps. If you already have custom fixtures, merge them:
