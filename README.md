@@ -90,6 +90,28 @@ The Playwright reporter, `npx proofline report` and `npx proofline scan` read `p
 - `ignoreEndpoints` lists endpoint substrings that `npx proofline scan` never breaks, such as a suite's own test backdoors: `"ignoreEndpoints": ["/api/test/"]`. It adds to `--exclude`. A trailing slash keeps the entry inside that folder (`/api/test` alone would also match `/api/testimonials`), but then a bare `/api/test` endpoint is not matched. Both match a substring of the endpoint as Proofline records it: origin plus path, without the query string or a trailing slash, with ids replaced (`/api/orders/42` is `/api/orders/:id`). Because the origin is included, a short entry such as `api` also matches `https://api.example.com`.
 - Development and realtime transports are always skipped, and `--include` does not bring them back: paths with a `/socket.io`, `/sockjs-node`, `/__webpack_hmr` or `/_next/webpack-hmr` segment, paths containing `/__vite` or `/@vite/`, and `.hot-update.` files. The scan line names every skipped and excluded endpoint.
 
+### Sharded CI
+
+Each Playwright shard writes its own `.proofline/` folder. Upload each one, download them all into one job, then merge:
+
+```yaml
+# in each shard job, after `npx playwright test --shard=${{ matrix.shard }}/4`
+- uses: actions/upload-artifact@v4
+  with:
+    name: proofline-${{ matrix.shard }}
+    path: .proofline/
+    include-hidden-files: true   # .proofline is a hidden folder; without this the artifact is empty
+
+# in the merge job
+- uses: actions/download-artifact@v4
+  with:
+    pattern: proofline-*
+    path: shards
+- run: npx proofline merge shards/proofline-*
+```
+
+`merge` replaces `.proofline/raw/coverage/` with exactly the shards' coverage records and rebuilds the report, so records from an earlier run in that folder are not counted. It checks everything before writing and stops, naming the folders, when a shard has no records (it probably crashed; pass `--allow-empty` if it legitimately ran no Proofline tests), a record is not valid JSON, or two shards hold different records for the same test (the same test ran in two jobs; merge one run at a time). Fault checks are not merged: run `npx proofline scan` in one job.
+
 ## Develop
 
 ```bash
@@ -99,6 +121,7 @@ npm run verify       # typecheck + unit tests + engine calibration on the demo s
 npm run demo         # coverage on the demo suite in the real runner
 npm run demo:scan    # fault check on the demo suite
 npm run demo:check   # compare real-runner results with demo/expected.json
+npm run demo:merge   # run the demo suite as two shards, merge them, compare with demo/expected.json
 npm run shop         # start the demo shop on its own
 ```
 
@@ -106,7 +129,7 @@ npm run shop         # start the demo shop on its own
 
 ```
 src/
-  cli.ts               proofline report | scan | replay | check | init
+  cli.ts               proofline report | merge | scan | replay | check | init
   playwright/          test fixture and reporter (the public entry points)
   page/agent.ts        in-browser agent that inventories elements and records interactions
   coverage/            collector and aggregation into per-view coverage

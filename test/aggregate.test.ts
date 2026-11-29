@@ -20,6 +20,19 @@ test('a link whose destination was visited but never clicked is untested, reache
   assert.equal(s.untestedLinks.length, 0, 'the page was visited, so it is not a page no test visits');
 });
 
+test('a test that inventoried a view counts as its visitor even without a view message (S3-6)', () => {
+  const recs: TestCoverageRecord[] = [
+    // B's view message for /photo was lost; its inventory proves it was there.
+    { testId: 'a', title: 'A', file: 'f', line: 1, views: ['/'], inventory: { '/': [el('link', 'Photo', '/photo')] }, interactions: {} },
+    { testId: 'b', title: 'B', file: 'f', line: 2, views: [], inventory: { '/photo': [el('button', 'Reset')], '/empty': [] }, interactions: {} },
+  ];
+  const s = aggregateCoverage(recs);
+  const photo = s.views.find((v) => v.view === '/photo')!;
+  assert.deepEqual(photo.visitedBy, ['B']);
+  assert.equal(s.total, 2);
+  assert.equal(s.views.find((v) => v.view === '/')!.elements[0]!.reachedByUrl, true);
+});
+
 test('a clicked link is tested and not marked reached by URL', () => {
   const recs: TestCoverageRecord[] = [
     { testId: 'a', title: 'A', file: 'f', line: 1, views: ['/', '/about'], inventory: { '/': [el('link', 'About', '/about'), el('link', 'Help', '/help')] }, interactions: { '/': ['link|About|'] } },

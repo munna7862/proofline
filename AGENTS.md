@@ -22,6 +22,7 @@ Users change one import and add one reporter. Nothing in their app changes.
 | Demo suite with coverage report | `npm run demo` |
 | Demo fault check | `npm run demo:scan` |
 | Real runner vs ground truth (after demo + demo:scan) | `npm run demo:check` |
+| Two demo shards merged vs ground truth | `npm run demo:merge` |
 | Run the demo shop by hand | `npm run shop` then open http://localhost:4173 |
 
 ## Map
@@ -35,7 +36,7 @@ src/proof/inject.ts         baseline network recorder + runtime fault injection 
 src/proof/plan.ts           which faults to run, how to judge them, scoring
 src/report/*                HTML report (the product's main screen), Markdown summary, writer
 src/playwright/*            thin adapter: auto fixture + reporter
-src/cli.ts                  proofline report | scan | replay | check | init
+src/cli.ts                  proofline report | merge | scan | replay | check | init
 demo/                       calibration app with known ground truth (demo/expected.json)
 scripts/calibrate.ts        runs the engine on the demo and compares with ground truth
 docs/                       Master Plan, phase plans, sprints, architecture, decisions, GTM

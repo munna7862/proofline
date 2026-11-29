@@ -3,6 +3,7 @@
  * proofline <command>
  *
  *   report                     rebuild the HTML report from .proofline/raw
+ *   merge <dir>...             combine coverage records from CI shards, then rebuild the report
  *   scan [opts] [-- pw args]   fault check: baseline run, then one targeted run per injected fault
  *   replay <mutantId>          re-run one fault headed, to watch the test stay green
  *   check [--min-coverage N] [--min-proof N]   CI gate, exits 1 below thresholds
@@ -13,13 +14,14 @@
 import { parseArgs } from 'node:util';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { aggregateCoverage } from './coverage/aggregate.ts';
 import { loadConfig, loadCoverageConfig, scanExcludes } from './config.ts';
 import { applyRecheck, judgeMutant, plannedResult, planMutants, proofHeadline, recheckTargets, pathOf, skippedEndpoints, skippedNote, summarizeProof } from './proof/plan.ts';
 import { DEFAULT_OPERATORS, OPERATORS } from './proof/operators.ts';
 import { loadSummaries, writeReport } from './report/write.ts';
 import { displayPath, paths, readJsonDir, resetDir } from './util/store.ts';
+import { MergeError, mergeCoverage, resolveSource, sameFolder } from './util/merge.ts';
 import type { MutantHitRecord, MutantResult, OperatorId, TestCoverageRecord, TestNetworkRecord, TestRef } from './types.ts';
 
 const argv = process.argv.slice(2);
@@ -65,6 +67,42 @@ function cmdReport(): void {
   const coverage = records.length ? aggregateCoverage(records, options) : undefined;
   const file = writeReport({ coverage });
   console.log(`Report: ${displayPath(file)}`);
+}
+
+function cmdMerge(): void {
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { 'allow-empty': { type: 'boolean' } } });
+  if (!positionals.length) {
+    console.error('Usage: proofline merge [--allow-empty] <dir>...   (each a .proofline folder or its raw/ folder, one per CI shard)');
+    process.exit(2);
+  }
+  // Check the config before writing anything, so an invalid file never leaves a half-done merge.
+  try {
+    loadCoverageConfig();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(2);
+  }
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  let result: ReturnType<typeof mergeCoverage>;
+  try {
+    const sources = positionals.map(resolveSource).filter((s) => !sameFolder(s.coverage, paths.coverage));
+    if (!sources.length) throw new MergeError('Nothing to merge: every folder given is the target itself.');
+    result = mergeCoverage(sources, paths.coverage, { allowEmpty: values['allow-empty'] });
+  } catch (error) {
+    if (!(error instanceof MergeError)) throw error;
+    console.error(error.message);
+    process.exit(2);
+  }
+  for (const s of result.perSource) console.log(`   ${displayPath(resolve(s.given))}: ${plural(s.records, 'record')}`);
+  const notes = [
+    ...(result.identical ? [`${result.identical} identical ${result.identical === 1 ? 'copy' : 'copies'} counted once`] : []),
+    ...(result.replaced ? [`replaced ${plural(result.replaced, 'earlier record')}`] : []),
+  ];
+  console.log(`Merged ${plural(result.copied, 'coverage record')} into ${displayPath(paths.coverage)}${notes.length ? ` (${notes.join('; ')})` : ''}. Fault checks are not merged: run "npx proofline scan" in one job.`);
+  if (loadSummaries(() => {}).proof) {
+    console.log(`The report still shows the fault check from the last scan in ${displayPath(paths.root)}, not from these shards.`);
+  }
+  cmdReport();
 }
 
 function cmdScan(): void {
@@ -202,10 +240,10 @@ Then:
   npx proofline check --min-coverage 50 --min-proof 70   -> CI gate`);
 }
 
-const commands: Record<string, () => void> = { report: cmdReport, scan: cmdScan, replay: cmdReplay, check: cmdCheck, init: cmdInit };
+const commands: Record<string, () => void> = { report: cmdReport, merge: cmdMerge, scan: cmdScan, replay: cmdReplay, check: cmdCheck, init: cmdInit };
 const run = commands[command ?? ''];
 if (!run) {
-  console.log('Usage: proofline <report|scan|replay|check|init>');
+  console.log('Usage: proofline <report|merge|scan|replay|check|init>');
   console.log('The coverage reporter, report and scan read optional proofline.config.json from the working directory; scan exits 2 if it is invalid.');
   process.exit(command ? 2 : 0);
 }

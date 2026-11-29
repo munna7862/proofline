@@ -16,8 +16,8 @@ Planned in [SPRINT_05.md](SPRINT_05.md).
 - [x] Open shadow roots in the agent, with demo pages and ground truth
 - [x] `proofline.config.json` with ignoreViews, ignoreElements, and viewRules
 - [x] Default infrastructure endpoint excludes for `/socket.io` and suite `/api/test/*` backdoors (S5-T1)
-- `proofline merge` for CI shards
-- S3-6 views with inventory but no visitors
+- [x] `proofline merge` for CI shards (S5-T2)
+- [x] S3-6 views with inventory but no visitors (S5-T3)
 - [x] S3-10 `schemaVersion` on both summaries (S5-T4, ADR-007)
 
 ## Sprint 6: Trustworthy fault results (week 6)
@@ -28,6 +28,7 @@ Planned in [SPRINT_05.md](SPRINT_05.md).
 - Agent overhead measurement on a 100-test suite (optimize scan debounce if > 5%); second public suite trial
 
 ## Sprint 7: Report and CI polish (week 7)
+- `proofline report` with no raw coverage records keeps the previous coverage summary on show; say so or clear it
 - Say in the HTML report and Markdown when a summary was ignored (ADR-007), instead of only dropping its section (needs report approval)
 - Per-test strength table in the report
 - Shared header/nav on 3+ views as one "Shared" view; S3-7 "Destination reached another way" copy (both need report approval)

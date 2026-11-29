@@ -18,7 +18,7 @@
            └──────► .proofline/raw/*.json ◄──────┘   (one file per test; works across workers and shards)
                             │
                             ▼
-                  report/ (HTML, Markdown, JSON)  ◄── cli.ts (report | scan | replay | check | init)
+                  report/ (HTML, Markdown, JSON)  ◄── cli.ts (report | merge | scan | replay | check | init)
 ```
 
 ## Modes (PROOFLINE_MODE)
@@ -52,6 +52,7 @@
 - Same-origin URL-backed frames use their own paths. Inline frames use the embedding view and a numbered position.
 - Optional `viewRules` in `proofline.config.json` name normalized views and link destinations before learned parameters are applied. The first matching rule wins. View and control ignores apply to the resulting report views.
 - Only passing tests count: a record whose status is set and is not `passed` adds no views, inventory or interactions (the rule the fault check already uses). A record with no status, from an older Proofline, still counts. `CoverageSummary.testsExcluded` holds the number, and the report, Markdown and reporter line say "N tests failed; their coverage is not counted".
+- A view's visitors are the passing tests that reported the view or inventoried controls on it, so every reported view has at least one visitor. A link to such a view counts as "Destination visited by URL".
 - Score = tested / total, across all visited views, from passing tests only.
 
 **Fault check**
