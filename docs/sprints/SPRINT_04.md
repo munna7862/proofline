@@ -126,7 +126,8 @@ S4-T0, S4-T5 and S4-T6 need no new rule:
   Prompt:
   > Read AGENTS.md and the header comment of src/page/agent.ts. (1) When a trusted interaction hits an element whose ancestor link or button has no other interactive descendant, credit that ancestor too. (2) Keep a WeakMap from node to the key first sent; when a node's key changes, emit a rename message and make the collector replace the old key in that test's inventory and interactions. Add demo cases (link wrapping a button; input whose id/label is set after 300 ms), ground truth, and collector unit tests for rename. Run npm run calibrate (before/after line) and npm run verify.
 
-- [ ] **S4-T6 Sprint demo: re-run both trials, before/after (1.5 h)**
+- [x] **S4-T6 Sprint demo: re-run both trials, before/after (1.5 h)**
+  Done 2026-11-29: both suites print the same denominator across two runs (Buggy Books 139, Epic Stack 235). Scans and spot-checks from the 2026-11-25 rerun; see docs/STATUS.md.
   Steps:
   - Pack a fresh tarball and reinstall it in both trial branches.
   - Run coverage twice per suite (epic-stack with `--workers=1`).

@@ -73,20 +73,22 @@ One line per finished task: date, task id, result, the verify summary line.
 
 - 2026-11-28 S4-T6 unload confirmation (founder approved 2026-11-28). Held controls on views left through `pushState` are now also confirmed at `beforeunload` when a navigation to another document starts before a later view settles; `pagehide` was tried first, but Playwright drops binding calls made that late. The hop demo adds 5 controls across three views, 2 tested; without the rule `/hop/one` missed its footer Theme control. Calibration moved from `UI coverage 38.8% (50/129)` to `UI coverage 38.8% (52/134) | Fault check 93.8% (15 caught, 1 slipped, 1 unstable, 10 n/a)` because of the new demo controls only. Verify passed with 84 of 84 unit tests; the real demo, scan and ground-truth check passed. Epic Stack recorded 74 of 234 in all four runs of two pairs. This rule does not address Buggy Books' two-control gap, so S4-T6 remains open. See "Unload follow-up".
 
+- 2026-11-29 S4-T6 departure scan (founder approved 2026-11-28). A `pushState` or `replaceState` call that moves to another view first runs any pending inventory scan for the view being left. It leaves out controls the app added or relabelled in the current task (including before an awaited `pushState`) and controls carried over from the previous view whose settle scan has not run; history calls that stay on the same view run no extra scan. Six demo cases add 16 controls across 10 views, 6 tested. Each guard has a case that fails calibration when the guard is removed: the old agent missed Log in and Sign up on `/exit/cart` (also with route-class and scroll-lock writes on html and body in the same task); without same-task tracking `/early/list` and `/later/list` gained the next view's control; without label tracking `/relabel/start` gained Verify code and its Email field became Code; without the carried-control exclusion `/linger/middle` gained the lingering Old panel. Calibration moved from `UI coverage 38.8% (52/134)` to `UI coverage 38.7% (58/150) | Fault check 93.8% (15 caught, 1 slipped, 1 unstable, 10 n/a)` because of the new demo controls only. Verify passed with 84 of 84 unit tests; the real demo, scan and ground-truth check passed. Buggy Books recorded 46 of 139 and Epic Stack 74 of 235 in both runs of each pair, so both suites now meet the S4-T6 denominator criterion. S4-T6 done. See "Departure-scan follow-up".
+
 ## Sprint 4 local trial rerun
 
 The original trial directories were unavailable. The reconstructed Windows checkouts use Buggy Books `e3f686a2` and Epic Stack `8473afd804b6`, with the same 55 and 24 discovered tests as documented in Sprint 3. Buggy Books used Chromium with four configured workers for coverage. Epic Stack used one worker and its production build with local mocks because the development server did not become ready. Both fault scans used two workers and a cap of 20 faults. The original and reconstructed runs are a comparison across setups.
 
 ### Buggy Books
 
-| Measure | Sprint 3 | Sprint 4 |
-|---|---|---|
-| Coverage run 1 | 45 of 126 (36%) | 44 of 126 (34.9%) |
-| Coverage run 2 | 45 of 126 (36%) | 46 of 124 (37.1%) |
-| Coverage records excluded | None under the Sprint 3 rule | 4 of 54 in each run |
-| Fault outcomes out of 20 planned | 11 caught, 3 slipped, 1 unstable, 5 not applicable, 0 not reached | 10 caught, 5 slipped, 0 unstable, 5 not applicable, 0 not reached |
-| Fault score | 78.6% (11 of 14) | 66.7% (10 of 15) |
-| Spot-check | 18 of 20 | 19 of 20 |
+| Measure | Sprint 3 | Sprint 4 | Sprint 4 final (2026-11-29) |
+|---|---|---|---|
+| Coverage run 1 | 45 of 126 (36%) | 44 of 126 (34.9%) | 46 of 139 (33.1%) |
+| Coverage run 2 | 45 of 126 (36%) | 46 of 124 (37.1%) | 46 of 139 (33.1%) |
+| Coverage records excluded | None under the Sprint 3 rule | 4 of 54 in each run | 0 of 55 in each run |
+| Fault outcomes out of 20 planned | 11 caught, 3 slipped, 1 unstable, 5 not applicable, 0 not reached | 10 caught, 5 slipped, 0 unstable, 5 not applicable, 0 not reached | not rerun (coverage-only changes) |
+| Fault score | 78.6% (11 of 14) | 66.7% (10 of 15) | not rerun |
+| Spot-check | 18 of 20 | 19 of 20 | from the Sprint 4 package; not redone |
 
 - Both the Proceed to Checkout button and its enclosing link were credited in the same eight passing tests in each run. The alternate password label came from the intentional orphaned-label scenario, where the ID and label association stay absent throughout the test. Username had the same extra row outside the sample.
 - With the same 49 passing test IDs, coverage was 44 of 126 and 44 of 124. In the second run, Catalog, Cart, and Checkout at `/books/:id` shared a reported path and appeared together in one test's inventory. Proofline grouped the three separate links. Assigning distinct structural positions in a local counterfactual restored the denominator to 126 in both runs.
@@ -94,14 +96,14 @@ The original trial directories were unavailable. The reconstructed Windows check
 
 ### Epic Stack
 
-| Measure | Sprint 3 | Sprint 4 |
-|---|---|---|
-| Coverage run 1 | 65 of 224 (29%) | 52 of 187 (27.8%) |
-| Coverage run 2 | 69 of 228 (30%) | 74 of 174 (42.5%) |
-| Coverage records excluded | None under the Sprint 3 rule | 3 of 24 in run 1, 0 of 24 in run 2 |
-| Fault outcomes out of 20 planned | 13 caught, 0 slipped, 1 unstable, 0 not applicable, 6 not reached | 18 caught, 0 slipped, 0 unstable, 0 not applicable, 2 not reached |
-| Fault score | 100% (13 of 13) | 100% (18 of 18) |
-| Spot-check | 18 of 20 | 20 of 20 |
+| Measure | Sprint 3 | Sprint 4 | Sprint 4 final (2026-11-29) |
+|---|---|---|---|
+| Coverage run 1 | 65 of 224 (29%) | 52 of 187 (27.8%) | 74 of 235 (31.5%) |
+| Coverage run 2 | 69 of 228 (30%) | 74 of 174 (42.5%) | 74 of 235 (31.5%) |
+| Coverage records excluded | None under the Sprint 3 rule | 3 of 24 in run 1, 0 of 24 in run 2 | 0 of 24 in each run |
+| Fault outcomes out of 20 planned | 13 caught, 0 slipped, 1 unstable, 0 not applicable, 6 not reached | 18 caught, 0 slipped, 0 unstable, 0 not applicable, 2 not reached | not rerun (coverage-only changes) |
+| Fault score | 100% (13 of 13) | 100% (18 of 18) | not rerun |
+| Spot-check | 18 of 20 | 20 of 20 | from the Sprint 4 package; not redone |
 
 - The passkey test's User menu press was credited. Controls touched only in failed onboarding, recovery, or two-factor authentication tests remained untouched in the report.
 - On the same 21 passing tests, coverage was 52 of 187 and 52 of 152. Untouched header and sidebar controls account for most of the difference. An isolated Chromium reproduction omitted a persistent header on a 45 ms intermediate view and captured it at 1,100 ms. The raw trial records do not establish which missed rows came from that transition hold.
@@ -135,13 +137,25 @@ Buggy Books recorded 46 of 133 (34.6%) and 46 of 135 (34.1%), with all 55 tests 
 
 Sprint 5 candidates from this rerun:
 - Confirm pending departures when the page unloads (for example on a test's `page.goto`), when their held controls are still visible in the same place. Needs approval (inventory rule): unlike a settled view, an unload can come before the 600 ms hold. (Done 2026-11-28, see log.)
-- Record controls that appear during a view and are still visible when it is left, without attributing a router's early render of the next view to the old one. Needs approval (inventory rule).
+- Record controls that appear during a view and are still visible when it is left, without attributing a router's early render of the next view to the old one. Needs approval (inventory rule). (Done 2026-11-29, see log.)
 - The Epic Stack passkey button changes its label on the same node through several states, ending with "You're logged in! Navigating...". The final label became a row in one run of an earlier package. Renames are tracked only for form fields. Needs approval (inventory rule).
 - Chromium fires `change` on a focused field that the app removes. When the app has already pushed the next URL, the field is credited under the next view.
 
 ### Unload follow-up
 
 With the unload confirmation package, Epic Stack recorded 74 of 234 (31.6%) in all four runs of two pairs (the second pair after the review fixes), with all 24 tests passing each time. Within each pair the runs differ only by three one-for-one swaps of generated names on the users and new-note views. Both two-factor views now carry their header, footer theme control and breadcrumbs in each run: 12 controls on the two-factor page and 8 on its verify page. The earlier pair recorded 238 and 226. The last view before a full page load still misses held controls that have not outlasted the 600 ms hold, because no later view exists to confirm them against. Controls new to that view are recorded only if a debounced scan or a trusted interaction ran before the navigation. At `beforeunload` there is no wait, so an old-view leftover still visible when the navigation starts is kept; no demo case covers that yet. Binding delivery at `beforeunload` and its loss at `pagehide` were measured in Chromium only. The listener exists only while departures are pending and never cancels a navigation or asks the user to confirm it. A top-level `document.open` clears window listeners, including this one, and only frames re-register them; that gap predates this change. Buggy Books was not rerun because its two-control gap comes from new controls rendered just before a view is left, which this rule does not change.
+
+### Departure-scan follow-up
+
+Buggy Books recorded 46 of 139 (33.1%) in both runs with identical rows; all 55 tests passed, one of them (the intentional concurrent-stock chaos test) on retry in run 1. The added rows are the header's Login and Sign Up links on `/cart`, `/profile` and `/checkout`, rendered after Logout and before the app moves to `/login`. The never-enabled list still differs between runs (4 and 4 in this pair, 4 and 3 in the previous one): short-lived busy labels such as "Uploading Picture..." are recorded only when a scan lands while they show. That list is outside the score (S3-9, accepted).
+
+Epic Stack recorded 74 of 235 (31.5%) in both runs; all 24 tests passed. Within the pair, the only differences are three one-for-one swaps of generated names. The one row added since the 234 runs is the passkey button's final label, "You're logged in! Navigating...", on `/login`, now recorded in both runs (see the rename candidate above). A first version of this rule also scanned controls carried over from the previous view once the 600 ms hold had passed but before the view's settle scan; on the two-factor views, which last close to 600 ms, that added the settings breadcrumbs in one run only (239 and 235). Carried controls now keep their own departure check until the settle scan runs.
+
+After the SDET review the rule also tracks changes delivered before an awaited `pushState` in the same task, treats a change to a control's own text or `<label for>` text as a change to that control, skips field renames in the departure scan, ignores attribute writes on html and body, and runs only for history calls that move to another view. The final pair with that package matched the earlier rows exactly: Buggy Books 46 of 139 in both runs (one and two of the suite's own chaos tests passed on retry; never-enabled 4 and 3), Epic Stack 74 of 235 in both runs. Neither suite has a view with inventory but no recorded visit (S3-6).
+
+Known limit: a busy label set one task or more before the URL change, such as Epic Stack's "You're logged in! Navigating...", is recorded on the view being left. The denominator is stable, but that row is the same button under a passing state; it belongs with the rename candidate for buttons. A button relabelled in the same task through `aria-labelledby` text elsewhere on the page is not detected.
+
+The Sprint 4 fault scans and spot-checks (Buggy Books and Epic Stack: 18 and 18 of 20 in Sprint 3, 19 and 20 of 20 in Sprint 4) come from the 2026-11-25 rerun above; the capture-timing changes do not touch fault planning or judging.
 
 ## Sprint 2 candidates
 From S1-T6 (evidence in the trial branches `proofline-trial` of each repo; ranked by impact on trust in the numbers):

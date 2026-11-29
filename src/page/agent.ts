@@ -673,6 +673,32 @@ export function proofAgent(opts: AgentOptions): void {
   let started = false;
   let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
+  // Nodes the app added or changed in the current task, kept until the next task starts.
+  // Observer records arrive at microtask checkpoints, so a render followed by an awaited
+  // pushState in the same task is still one task here. Clearing late only leaves more out.
+  const taskChanges = new Set<Node>();
+  let clearingTaskChanges = false;
+  const noteTaskChange = (change: MutationRecord) => {
+    if (!started) return;
+    if (change.type === 'childList') change.addedNodes.forEach((node) => taskChanges.add(node));
+    // Page-wide attributes (scroll locks, route classes on html or body) say nothing about
+    // which controls changed.
+    else if (change.target !== document.documentElement && change.target !== document.body) taskChanges.add(change.target);
+    if (clearingTaskChanges) return;
+    clearingTaskChanges = true;
+    setTimeout(() => {
+      taskChanges.clear();
+      clearingTaskChanges = false;
+    }, 0);
+  };
+
+  // Delivers edits from this same task first: they classify fields, so their values stay
+  // private, and they schedule a scan.
+  const deliverQueuedChanges = () => {
+    const queued = documentObserver.takeRecords();
+    if (queued.length) onDomChanges(queued);
+  };
+
   const onDomChanges = (changes: MutationRecord[]) => {
     // document.open() can replace a frame's content and clear its event listeners.
     if (frameChain.length && changes.some(({ target }) => target === document)) {
@@ -704,6 +730,7 @@ export function proofAgent(opts: AgentOptions): void {
       for (const node of change.addedNodes) {
         if (node.nodeType === Node.ELEMENT_NODE) discoverRoots(node as Element, examined);
       }
+      noteTaskChange(change);
     }
     if (started) scheduleScan();
   };
@@ -760,8 +787,7 @@ export function proofAgent(opts: AgentOptions): void {
   const captureDeparture = (): Departure | undefined => {
     if (!awaitingSettleScan || !started) return;
     // History calls can occur before the observer delivers edits from this same JS task.
-    const queuedChanges = documentObserver.takeRecords();
-    if (queuedChanges.length) onDomChanges(queuedChanges);
+    deliverQueuedChanges();
     // The hold may have elapsed while a debounced scan is still waiting to run.
     confirmDeparture();
     const controls: Departure['controls'] = [];
@@ -807,7 +833,7 @@ export function proofAgent(opts: AgentOptions): void {
     scheduleScan();
   };
 
-  const scan = (final = false) => {
+  const scan = (final = false, departing?: (el: Element) => boolean) => {
     // Track hosts even when they are hidden or later lose the contenteditable attribute.
     queryControls(opts.editableSelector).forEach((el) => editingHosts.add(el));
     if (!inVisibleFrame()) return;
@@ -821,9 +847,14 @@ export function proofAgent(opts: AgentOptions): void {
     const holding = !final && !settled;
     queryControls(opts.interactiveSelector).forEach((el) => {
       if (holding && carried.has(el)) return;
+      if (departing?.(el)) return;
       if (isIgnored(el)) return;
       if (!isVisible(el)) return;
-      const entry = observe(el, view, measure(el, positionOf, view));
+      const measured = measure(el, positionOf, view);
+      // A field relabelled just before the app leaves the view is the next view's field.
+      if (departing && fields.get(el)?.views.get(view)?.key !== undefined &&
+          fields.get(el)!.views.get(view)!.key !== measured.key) return;
+      const entry = observe(el, view, measured);
       if (entry.fresh) fresh.push({ ...entry.element, nodeId: entry.nodeId });
     });
     if (fresh.length) emit({ type: 'inventory', view, elements: fresh });
@@ -838,16 +869,53 @@ export function proofAgent(opts: AgentOptions): void {
     }, 250);
   };
 
+  // Before the app moves to another view, a scan still waiting for its debounce runs for the
+  // view being left, so new controls the view showed before the departure (a header
+  // re-rendered after logout) stay on it. Controls the app added or relabelled in the same
+  // task stay out: a router that renders the next view and then pushes its URL does both in
+  // one task. Controls carried over from the previous view keep their own departure check
+  // until this view's settle scan has run, however long the hold has lasted.
+  const scanBeforeDeparture = () => {
+    if (!started) return;
+    const pending = timer !== null;
+    deliverQueuedChanges();
+    if (!pending) return;
+    // The controls each changed node belongs to or labels.
+    const changed = new Set<Element>();
+    for (const node of taskChanges) {
+      let element = node.nodeType === Node.ELEMENT_NODE ? node as Element : node.parentNode;
+      if (element && element.nodeType === Node.DOCUMENT_FRAGMENT_NODE) element = (element as ShadowRoot).host ?? null;
+      if (!element || element.nodeType !== Node.ELEMENT_NODE || !(element as Element).isConnected) continue;
+      const el = element as Element;
+      changed.add(el);
+      const control = closestInTree(el, opts.interactiveSelector);
+      if (control) changed.add(control);
+      const label = closestInTree(el, 'label') as HTMLLabelElement | null;
+      if (label?.control) changed.add(label.control);
+    }
+    clearTimeout(timer);
+    timer = null;
+    const awaiting = awaitingSettleScan;
+    try {
+      scan(false, (el) => {
+        if (awaiting && carried.has(el)) return true;
+        for (let node: Element | null = el; node; node = composedParent(node)) {
+          if (changed.has(node)) return true;
+        }
+        return false;
+      });
+    } finally {
+      awaitingSettleScan = awaiting;
+    }
+  };
+
   // A trusted interaction can make the app leave the view before the debounced scan runs.
   // Run a pending scan first, so the view's visible controls are inventoried as the test
   // sees them when it acts. Held controls still wait for the hold.
   const flushPendingScan = () => {
     if (!started) return;
     try {
-      // Deliver edits from this same task first: they classify fields, so their values stay
-      // private, and schedule the scan that this flush then runs.
-      const queued = documentObserver.takeRecords();
-      if (queued.length) onDomChanges(queued);
+      deliverQueuedChanges();
       if (!timer) return;
       clearTimeout(timer);
       timer = null;
@@ -1092,11 +1160,31 @@ export function proofAgent(opts: AgentOptions): void {
     history[method] = function (this: History, ...args: any[]) {
       let departure: Departure | undefined;
       try {
+        // Only a move to another view: apps also replace the URL on every keystroke or filter.
+        const url = args[2];
+        if (!inlineFrameView && url != null && viewOf(new URL(String(url), location.href).href) !== currentView) {
+          scanBeforeDeparture();
+        }
+      } catch {
+        /* never break navigation */
+      }
+      try {
         departure = captureDeparture();
       } catch {
         /* never break navigation */
       }
-      const result = (original as any).apply(this, args);
+      let result: unknown;
+      try {
+        result = (original as any).apply(this, args);
+      } catch (error) {
+        // The URL did not change: keep scanning the view the scan above may have unscheduled.
+        try {
+          scheduleScan();
+        } catch {
+          /* never break navigation */
+        }
+        throw error;
+      }
       try {
         onUrlChange(departure);
       } catch {

@@ -226,6 +226,53 @@ const tests: DemoTest[] = [
       await eventually(async () => new URL(page.url()).pathname === '/hop/end', 'hop final view');
     },
   },
+  {
+    testId: 'exit', title: 'logs out from the cart',
+    file: 'demo/tests/fast-flow.spec.ts', line: 38, start: '/exit/cart',
+    body: async (page) => {
+      await page.getByRole('button', { name: 'Logout' }).click({ timeout: 2000 });
+      await eventually(async () => (await textOf(page, 'main')) === 'Please log in', 'logged out');
+      await eventually(async () => new URL(page.url()).pathname === '/exit/login', 'login view');
+    },
+  },
+  {
+    testId: 'early', title: 'opens details rendered before the URL changes',
+    file: 'demo/tests/fast-flow.spec.ts', line: 45, start: '/early/list',
+    body: async (page) => {
+      await page.getByRole('button', { name: 'Open details' }).click({ timeout: 2000 });
+      await page.getByRole('button', { name: 'Detail action' }).waitFor({ timeout: 2000 });
+      await eventually(async () => new URL(page.url()).pathname === '/early/details', 'details view');
+    },
+  },
+  {
+    testId: 'later', title: 'opens a summary rendered before an awaited URL change',
+    file: 'demo/tests/fast-flow.spec.ts', line: 52, start: '/later/list',
+    body: async (page) => {
+      await page.getByRole('button', { name: 'Open summary' }).click({ timeout: 2000 });
+      await page.getByRole('button', { name: 'Summary action' }).waitFor({ timeout: 2000 });
+      await eventually(async () => new URL(page.url()).pathname === '/later/summary', 'summary view');
+    },
+  },
+  {
+    testId: 'relabel', title: 'moves to the code step of a wizard',
+    file: 'demo/tests/fast-flow.spec.ts', line: 59, start: '/relabel/start',
+    body: async (page) => {
+      await page.getByRole('textbox', { name: 'Email' }).fill('a', { timeout: 2000 });
+      await page.getByRole('button', { name: 'Continue' }).click({ timeout: 2000 });
+      await page.getByText('Enter the code').waitFor({ timeout: 2000 });
+      await eventually(async () => new URL(page.url()).pathname === '/relabel/code', 'code view');
+    },
+  },
+  {
+    testId: 'linger', title: 'leaves a middle view while an old panel lingers',
+    file: 'demo/tests/fast-flow.spec.ts', line: 67, start: '/linger/start',
+    body: async (page) => {
+      await page.getByRole('button', { name: 'Go to middle' }).click({ timeout: 2000 });
+      await page.getByText('Linger done').waitFor({ timeout: 2000 });
+      await eventually(async () => (await page.getByRole('button', { name: 'Old panel' }).count()) === 0, 'old panel gone');
+      await eventually(async () => new URL(page.url()).pathname === '/linger/end', 'linger end view');
+    },
+  },
   // demo/tests/embedded.spec.ts: routed and inline same-origin frames.
   {
     testId: 'embedded', title: 'uses same-origin embedded controls',
