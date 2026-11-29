@@ -135,7 +135,12 @@ export async function visibleTextHash(context: BrowserContext, timeoutMs = 2000)
     const frames = context.pages().filter((p) => !p.isClosed()).flatMap((p) => p.frames());
     const read = Promise.all(frames.map((f) => f.evaluate(() => {
       const parts = [document.body ? document.body.innerText : ''];
-      for (const el of document.querySelectorAll('input, textarea, select')) {
+      // Hidden inputs (CSRF tokens, nonces) change on every load and are never shown; passwords are not compared.
+      for (const el of document.querySelectorAll('input:not([type=hidden]):not([type=password]), textarea, select')) {
+        if (el instanceof HTMLSelectElement) {
+          parts.push([...el.selectedOptions].map((o) => o.value).join(','));
+          continue;
+        }
         const field = el as HTMLInputElement;
         parts.push(field.type === 'checkbox' || field.type === 'radio' ? String(field.checked) : field.value);
       }

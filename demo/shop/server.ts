@@ -31,7 +31,7 @@ const PAGE = `<!doctype html>
 <p id="status" role="status"></p>
 <p>Total: <strong id="total">₹0</strong></p>
 <p id="cart-items" class="muted"></p>
-<form id="newsletter"><label>Email <input type="email" name="email"></label><button type="submit">Subscribe</button></form>
+<form id="newsletter"><input type="hidden" name="csrf" id="csrf"><label>Email <input type="email" name="email"></label><button type="submit">Subscribe</button></form>
 <footer><a href="/about">About us</a> <a href="/returns">Returns policy</a></footer>
 <script>
 const fmt = (n) => '₹' + n.toLocaleString('en-IN');
@@ -67,6 +67,8 @@ document.getElementById('search').addEventListener('input', (e) => {
   document.querySelectorAll('#products li').forEach((li) => { li.hidden = !li.textContent.toLowerCase().includes(q); });
 });
 document.getElementById('newsletter').addEventListener('submit', (e) => { e.preventDefault(); });
+// A fresh token on every load, like a CSRF field: never shown, so it must not stop the no-visible-effect triage.
+document.getElementById('csrf').value = String(Math.random()).slice(2);
 loadProducts().catch(() => { document.getElementById('status').textContent = 'Offline'; });
 loadCart().catch(() => {});
 // Greets a signed-in shopper. Demo visitors are guests, so this always answers 401 (already failing in baseline).
