@@ -13,7 +13,7 @@ import { attachCoverage, CoverageRecorder, flushCoverage } from '../src/coverage
 import { aggregateCoverage } from '../src/coverage/aggregate.ts';
 import { parseCoverageConfig } from '../src/config.ts';
 import { injectMutant, NetworkRecorder } from '../src/proof/inject.ts';
-import { applyRecheck, judgeMutant, plannedResult, planMutants, recheckTargets, summarizeProof } from '../src/proof/plan.ts';
+import { applyRecheck, flakyInBaseline, judgeMutant, plannedResult, planMutants, recheckTargets, stableBaseline, summarizeProof } from '../src/proof/plan.ts';
 import { renderReport } from '../src/report/html.ts';
 import { renderMarkdown } from '../src/report/markdown.ts';
 import { startShop } from '../demo/shop/server.ts';
@@ -39,6 +39,8 @@ const textOf = (page: Page, sel: string) => page.locator(sel).first().textConten
 type DemoTest = TestRef & { start?: string; expectFail?: boolean; body: (page: Page) => Promise<void> };
 /** Invocations of the flaky tips test; reset before the normal run, like tips.spec.ts's counter file. */
 let tipRuns = 0;
+/** Baseline invocations of the banner test, like banner.spec.ts's counter: every second one fails. */
+let bannerRuns = 0;
 const tests: DemoTest[] = [
   {
     testId: 'shadow-components', title: 'uses preferences inside open shadow roots',
@@ -405,6 +407,15 @@ const tests: DemoTest[] = [
       if (n === 2) throw new Error('flaky: fails on its second invocation only (demo)');
     },
   },
+  // demo/tests/banner.spec.ts: flaky in the baseline (fails on every second baseline run)
+  {
+    testId: 'b1', title: 'sale banner shows', file: 'demo/tests/banner.spec.ts', line: 28, start: '/banner',
+    body: async (page) => {
+      const n = ++bannerRuns;
+      await eventually(async () => (await textOf(page, '#banner'))!.startsWith('Winter sale'), 'banner shown');
+      if (n % 2 === 0) throw new Error('flaky: fails on every second baseline run (demo)');
+    },
+  },
   // demo/tests/outage.spec.ts: fails after visiting a page nobody else visits (its coverage is not counted)
   {
     testId: 'o1', title: 'outage page shows recovery', file: 'demo/tests/outage.spec.ts', line: 10, start: '/outage', expectFail: true,
@@ -435,6 +446,7 @@ async function main() {
     const coverageRecords: TestCoverageRecord[] = [];
     const baseline: TestNetworkRecord[] = [];
     tipRuns = 0;
+    bannerRuns = 0;
     for (const t of tests) {
       const ctx = await browser.newContext();
       const cov = new CoverageRecorder();
@@ -452,8 +464,23 @@ async function main() {
     }
     const coverage = aggregateCoverage(coverageRecords);
 
+    // Second baseline run, network only, like `scan --baseline-runs 2`: tests whose result differs are flaky.
+    const secondRun: TestNetworkRecord[] = [];
+    tipRuns = 0;
+    for (const t of tests) {
+      const ctx = await browser.newContext();
+      const net = new NetworkRecorder();
+      net.attach(ctx);
+      const status = await runTest(ctx, t);
+      await ctx.close();
+      const { testId, title, file, line } = t;
+      secondRun.push({ testId, title, file, line, status, endpoints: net.endpoints() });
+    }
+    const flaky = flakyInBaseline([baseline, secondRun]);
+    const stable = stableBaseline([baseline, secondRun], flaky);
+
     // ---- Phase B: fault check ----
-    const mutants = planMutants(baseline);
+    const mutants = planMutants(stable);
     const results: MutantResult[] = [];
     for (const m of mutants) {
       const planned = plannedResult(m);
@@ -479,7 +506,7 @@ async function main() {
       if (recheck.length) result = applyRecheck(result, await runFault(recheck));
       results.push({ ...result, durationMs: Date.now() - started });
     }
-    const proof = summarizeProof(results);
+    const proof = summarizeProof(results, { flakyInBaseline: flaky });
 
     // ---- Write the report exactly as users will see it ----
     ensureDir(`${OUT}/report`);

@@ -79,6 +79,32 @@ export function skippedNote(skipped: { infrastructure: string[]; excluded: strin
   return parts.length ? ` ${parts.join('. ')}.` : '';
 }
 
+/**
+ * Tests whose result differs between baseline runs (S6-T2), or that are missing from one of them:
+ * flaky before any fault, so they never judge one. Sorted by title.
+ */
+export function flakyInBaseline(runs: TestNetworkRecord[][]): TestRef[] {
+  if (runs.length < 2) return [];
+  const byTest = new Map<string, { ref: TestRef; statuses: (string | undefined)[] }>();
+  runs.forEach((run, i) => {
+    for (const rec of run) {
+      const entry = byTest.get(rec.testId) ?? { ref: { testId: rec.testId, title: rec.title, file: rec.file, line: rec.line }, statuses: Array(runs.length).fill('missing') };
+      entry.statuses[i] = rec.status;
+      byTest.set(rec.testId, entry);
+    }
+  });
+  return [...byTest.values()]
+    .filter(({ statuses }) => new Set(statuses).size > 1)
+    .map(({ ref }) => ref)
+    .sort((a, b) => a.title.localeCompare(b.title) || a.testId.localeCompare(b.testId));
+}
+
+/** The first baseline run with flaky tests marked, so planning and judging skip them. */
+export function stableBaseline(runs: TestNetworkRecord[][], flaky: TestRef[] = flakyInBaseline(runs)): TestNetworkRecord[] {
+  const ids = new Set(flaky.map((t) => t.testId));
+  return (runs[0] ?? []).map((rec) => (ids.has(rec.testId) ? { ...rec, status: 'flaky' } : rec));
+}
+
 /** Faults that turn a response into a failure. On an endpoint that already fails they change nothing. */
 const FAILURE_OPERATORS = new Set<OperatorId>(['http-500', 'network-fail']);
 
@@ -235,7 +261,7 @@ export function proofHeadline(p: ProofSummary): string {
   return `Fault check ${Math.round(p.score)}%: ${p.killed} caught, ${p.survived} slipped through${na}.`;
 }
 
-export function summarizeProof(results: MutantResult[]): ProofSummary {
+export function summarizeProof(results: MutantResult[], extra: { flakyInBaseline?: TestRef[] } = {}): ProofSummary {
   const count = (o: MutantResult['outcome']) => results.filter((r) => r.outcome === o).length;
   const killed = count('killed');
   const survived = count('survived');
@@ -278,5 +304,6 @@ export function summarizeProof(results: MutantResult[]): ProofSummary {
     results,
     weakestTests: [...weak.values()].sort((a, b) => b.survivedFaults - a.survivedFaults),
     testStrength: [...strength.values()].sort((a, b) => a.caught / a.faults - b.caught / b.faults),
+    ...(extra.flakyInBaseline?.length ? { flakyInBaseline: extra.flakyInBaseline } : {}),
   };
 }

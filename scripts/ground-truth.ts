@@ -40,6 +40,8 @@ export interface GroundTruth {
   proof: Record<string, Record<string, MutantOutcome>>;
   /** Exact set of faults the planner rules out as "already failing in baseline", per endpoint. */
   alreadyFailing?: Record<string, string[]>;
+  /** Exact titles of the tests whose result differs between the two baseline runs. */
+  flakyInBaseline?: string[];
   weakestTest: string;
 }
 
@@ -216,6 +218,11 @@ export function compareWithGroundTruth(
       const got = proof.results.filter((r) => r.reason?.startsWith('already failing in baseline')).map(faultLabel).sort();
       const want = Object.entries(expected.alreadyFailing).flatMap(([ep, ops]) => ops.map((op) => `${ep} ${op}`)).sort();
       if (got.join('\n') !== want.join('\n')) failures.push(`proof: already failing in baseline expected [${want.join(', ')}], got [${got.join(', ')}]`);
+    }
+    {
+      const got = (proof.flakyInBaseline ?? []).map((t) => t.title).sort();
+      const want = [...(expected.flakyInBaseline ?? [])].sort();
+      if (got.join(',') !== want.join(',')) failures.push(`proof: flaky in baseline expected [${want.join(', ')}], got [${got.join(', ')}]`);
     }
     if (proof.weakestTests[0]?.test.title !== expected.weakestTest) {
       failures.push(`proof: weakest test expected "${expected.weakestTest}", got "${proof.weakestTests[0]?.test.title}"`);

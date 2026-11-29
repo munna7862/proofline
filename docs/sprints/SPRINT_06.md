@@ -29,10 +29,10 @@
   - Demo: an endpoint the shop fetches but never shows; its body faults are `no-visible-effect` in demo/expected.json.
   - Unit tests; calibration before/after line.
 
-- [ ] **S6-T2 Baseline twice (2.5 h)**
+- [x] **S6-T2 Baseline twice (2.5 h)**
   Accept:
   - `--baseline-runs` (default 2); tests whose status differs are excluded and listed as "flaky in baseline".
-  - Unit test of the comparison; the demo's flaky tips test is caught by it in calibration.
+  - Unit test of the comparison; a demo test that fails on every second baseline run is caught by it in calibration and in the real scan (the tips test is flaky only in fault runs, so it stays "unstable").
 
 - [x] **S6-T3 Deterministic, spread-out fault cap (1.5 h)**
   Accept:

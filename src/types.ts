@@ -149,4 +149,6 @@ export interface ProofSummary {
   weakestTests: { test: TestRef; survivedFaults: number }[];
   /** Per test: faults that reached it and how many made it fail. Feeds the VS Code lens. */
   testStrength: { test: TestRef; faults: number; caught: number }[];
+  /** Tests whose result differed between baseline runs: never used to plan or judge a fault. */
+  flakyInBaseline?: TestRef[];
 }

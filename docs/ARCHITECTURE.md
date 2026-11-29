@@ -57,6 +57,7 @@
 
 **Fault check**
 - Faults are planned only for endpoints that tests which PASSED the baseline called.
+- The baseline runs twice by default (`--baseline-runs`). A test whose result differs between the runs, or that recorded nothing in one of them, is "flaky in the baseline": it plans and judges no fault, and the report lists it.
 - Development and realtime transports are never fault targets: paths with a `/socket.io`, `/sockjs-node`, `/__webpack_hmr` or `/_next/webpack-hmr` segment, paths containing `/__vite` or `/@vite/`, and `.hot-update.` files (`src/proof/plan.ts` INFRASTRUCTURE_PATHS). Endpoints whose pattern (origin + normalized path) contains a `--exclude` or `ignoreEndpoints` substring are skipped too. The scan line names both kinds, so the fault check's reach stays visible.
 - One fault = one endpoint × one operator. Only tests that called that endpoint run.
 - `--max-mutants N` (default 60) keeps N faults: endpoints that more tests depend on first (then method and pattern), one operator per endpoint per round in operator order (500, network failure, empty result, wrong numbers, missing text), so every endpoint gets a fault before any gets a second. Deterministic.

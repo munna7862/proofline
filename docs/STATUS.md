@@ -87,6 +87,8 @@ One line per finished task: date, task id, result, the verify summary line.
 
 - 2026-11-29 S6-T3 deterministic, spread-out fault cap (founder pre-approved 2026-11-29). `--max-mutants N` now keeps the faults of the endpoints that more tests depend on, one operator per endpoint per round, instead of the alphabetically first endpoints; the same baseline in any order gives the same faults. Uncapped plans are unchanged. Unit test in `test/plan.test.ts`. Verify passed with 94 of 94 unit tests and calibration reporting `UI coverage 38.7% (58/150) | Fault check 93.8% (15 caught, 1 slipped, 1 unstable, 10 n/a)` (unchanged).
 
+- 2026-11-29 S6-T2 baseline twice (founder pre-approved 2026-11-29). `scan --baseline-runs N` (default 2) runs the baseline N times; a test whose result differs, or that is missing from a run, is "flaky in the baseline", plans and judges no fault, and is listed on the scan line, in the HTML report and in the Markdown summary (`ProofSummary.flakyInBaseline`, optional, no schema bump). Calibration runs a second, network-only baseline pass the same way. The new demo test "sale banner shows" fails on every second baseline run and is the only caller of `GET /api/banner`; without the second run calibration failed on five unexpected `/api/banner` faults. Coverage adds one passing test (33) and no controls. Verify passed with 95 of 95 unit tests and calibration reporting `UI coverage 38.7% (58/150) | Fault check 93.8% (15 caught, 1 slipped, 1 unstable, 10 n/a)`.
+
 ## Phase 1 exit (2026-11-29)
 
 | Criterion | Evidence |

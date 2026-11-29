@@ -504,6 +504,15 @@ document.getElementById('open').addEventListener('click', () => {
 </script>
 </body></html>`;
 
+// A sale banner from GET /api/banner. Its only test is flaky in the baseline (banner.spec.ts).
+const BANNER_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Banner</title></head><body>
+<main><p id="banner">Loading</p></main>
+<script>
+fetch('/api/banner').then((res) => res.json()).then((b) => { document.getElementById('banner').textContent = b.text; })
+  .catch(() => { document.getElementById('banner').textContent = 'No sale today'; });
+</script>
+</body></html>`;
+
 const BOOTSTRAP_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Bootstrap</title></head><body>
 <header><div id="draft" role="button">Working</div></header>
 <script>
@@ -670,6 +679,7 @@ export function startShop(port = Number(process.env.PORT ?? 4173)): Promise<Serv
     // Nobody signs in on the demo shop, so the account endpoint always answers 401.
     if (url.pathname === '/api/account' && req.method === 'GET') return json(401, { user: null });
     if (url.pathname === '/api/tips' && req.method === 'GET') return json(200, { tip: 'Pack a reusable bag' });
+    if (url.pathname === '/api/banner' && req.method === 'GET') return json(200, { text: 'Winter sale: 20% off' });
     if (url.pathname === '/socket.io/' && req.method === 'GET') return json(200, { sid: 'demo', upgrades: [], pingInterval: 25000 });
     if (url.pathname === '/api/reset' && req.method === 'POST') {
       cart = [];
@@ -691,6 +701,7 @@ export function startShop(port = Number(process.env.PORT ?? 4173)): Promise<Serv
     if (url.pathname === '/hop/end') return res.end(HOP_END_PAGE);
     if (url.pathname === '/exit/cart') return res.end(EXIT_PAGE);
     if (url.pathname === '/early/list') return res.end(EARLY_PAGE);
+    if (url.pathname === '/banner') return res.end(BANNER_PAGE);
     if (url.pathname === '/later/list') return res.end(LATER_PAGE);
     if (url.pathname === '/relabel/start') return res.end(RELABEL_PAGE);
     if (url.pathname === '/linger/start') return res.end(LINGER_PAGE);

@@ -17,7 +17,7 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { aggregateCoverage } from './coverage/aggregate.ts';
 import { loadConfig, loadCoverageConfig, scanExcludes } from './config.ts';
-import { applyRecheck, judgeMutant, plannedResult, planMutants, proofHeadline, recheckTargets, pathOf, skippedEndpoints, skippedNote, summarizeProof } from './proof/plan.ts';
+import { applyRecheck, flakyInBaseline, judgeMutant, stableBaseline, plannedResult, planMutants, proofHeadline, recheckTargets, pathOf, skippedEndpoints, skippedNote, summarizeProof } from './proof/plan.ts';
 import { DEFAULT_OPERATORS, OPERATORS } from './proof/operators.ts';
 import { loadSummaries, writeReport } from './report/write.ts';
 import { displayPath, paths, readJsonDir, resetDir } from './util/store.ts';
@@ -114,6 +114,7 @@ function cmdScan(): void {
       include: { type: 'string', multiple: true },
       exclude: { type: 'string', multiple: true },
       workers: { type: 'string', default: '2' },
+      'baseline-runs': { type: 'string', default: '2' },
       'min-proof': { type: 'string' },
     },
   });
@@ -127,10 +128,24 @@ function cmdScan(): void {
     process.exit(2);
   }
 
-  console.log('1/3 Baseline run: recording which APIs each test depends on…');
-  resetDir(paths.network);
-  runPlaywright(['--reporter=dot', '--retries=0', `--workers=${values.workers}`, ...passThrough], { PROOFLINE_MODE: 'record' });
-  const baseline = readJsonDir<TestNetworkRecord>(paths.network);
+  const baselineRuns = Number(values['baseline-runs']);
+  if (!Number.isInteger(baselineRuns) || baselineRuns < 1) {
+    console.error(`--baseline-runs must be a whole number of at least 1, got "${values['baseline-runs']}".`);
+    process.exit(2);
+  }
+  // The baseline runs twice by default: a test whose result differs is flaky before any fault.
+  const runs: TestNetworkRecord[][] = [];
+  for (let run = 1; run <= baselineRuns; run++) {
+    console.log(`1/3 Baseline run${baselineRuns > 1 ? ` ${run} of ${baselineRuns}` : ''}: recording which APIs each test depends on…`);
+    resetDir(paths.network);
+    runPlaywright(['--reporter=dot', '--retries=0', `--workers=${values.workers}`, ...passThrough], { PROOFLINE_MODE: 'record' });
+    runs.push(readJsonDir<TestNetworkRecord>(paths.network));
+  }
+  const flaky = flakyInBaseline(runs);
+  const baseline = stableBaseline(runs, flaky);
+  if (flaky.length) {
+    console.log(`   ${flaky.length} ${flaky.length === 1 ? 'test was' : 'tests were'} flaky in the baseline and will not judge any fault: ${flaky.map((t) => `"${t.title}"`).join(', ')}`);
+  }
   const passing = baseline.filter((b) => b.status === 'passed');
   if (!passing.length) {
     console.error('No passing tests recorded. Check that tests import { test } from "proofline/playwright" and pass on their own.');
@@ -175,7 +190,7 @@ function cmdScan(): void {
     console.log(`   [${i + 1}/${mutants.length}] ${m.method} ${path} ${OPERATORS[m.operator].label}: ${result.outcome}${result.outcome === 'unstable' ? ` (${result.reason})` : ''}`);
   });
 
-  const proof = summarizeProof(results);
+  const proof = summarizeProof(results, { flakyInBaseline: flaky });
   const file = writeReport({ proof });
   console.log(`3/3 ${proofHeadline(proof)}`);
   console.log(`Report: ${displayPath(file)}`);

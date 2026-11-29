@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alreadyFailing, applyRecheck, isInfrastructureEndpoint, pathOf, skippedEndpoints, skippedNote, judgeMutant, plannedResult, planMutants, proofHeadline, recheckTargets, summarizeProof } from '../src/proof/plan.ts';
+import { alreadyFailing, applyRecheck, flakyInBaseline, isInfrastructureEndpoint, stableBaseline, pathOf, skippedEndpoints, skippedNote, judgeMutant, plannedResult, planMutants, proofHeadline, recheckTargets, summarizeProof } from '../src/proof/plan.ts';
 import { renderReport } from '../src/report/html.ts';
 import { renderMarkdown } from '../src/report/markdown.ts';
 import type { MutantHitRecord, TestNetworkRecord } from '../src/types.ts';
@@ -36,6 +36,24 @@ test('planMutants never targets infrastructure transports, and exclude drops sui
   assert.equal(skippedNote({ infrastructure: [], excluded: [] }), '');
   assert.equal(pathOf('null/socket.io'), 'null/socket.io');
   assert.equal(isInfrastructureEndpoint('http://h/api/products'), false);
+});
+
+test('tests whose baseline result differs between runs are flaky and plan no fault', () => {
+  const ep = { key: 'GET http://h/api/banner', method: 'GET', pattern: 'http://h/api/banner', json: true };
+  const run = (statuses: Record<string, string>): TestNetworkRecord[] =>
+    Object.entries(statuses).map(([id, status]) => ({ ...ref(id), status, endpoints: id === 'flaky' ? [ep] : baseline[0]!.endpoints }));
+  const runs = [run({ steady: 'passed', flaky: 'passed', broken: 'failed', gone: 'passed' }), run({ steady: 'passed', flaky: 'failed', broken: 'failed' })];
+  // "gone" did not record in the second run: it counts as flaky too. A test failing both times is not flaky.
+  assert.deepEqual(flakyInBaseline(runs).map((t) => t.testId), ['flaky', 'gone']);
+  assert.deepEqual(flakyInBaseline([runs[0]!]), []);
+  const stable = stableBaseline(runs);
+  assert.deepEqual(stable.map((r) => `${r.testId}:${r.status}`), ['steady:passed', 'flaky:flaky', 'broken:failed', 'gone:flaky']);
+  assert.ok(planMutants(stable).every((m) => m.pattern !== 'http://h/api/banner'));
+  const proof = summarizeProof([], { flakyInBaseline: flakyInBaseline(runs) });
+  assert.deepEqual(proof.flakyInBaseline?.map((t) => t.testId), ['flaky', 'gone']);
+  assert.equal(summarizeProof([]).flakyInBaseline, undefined);
+  assert.match(renderMarkdown(undefined, proof), /2 tests were flaky in the baseline and judged no fault: flaky, gone\./);
+  assert.match(renderReport({ project: 'p', proof }), /2 tests were flaky in the baseline and judged no fault: flaky, gone/);
 });
 
 test('a capped plan spreads faults over endpoints, most-depended-on first, deterministically', () => {
