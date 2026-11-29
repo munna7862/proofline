@@ -21,6 +21,7 @@ Planned in [SPRINT_05.md](SPRINT_05.md).
 - [x] S3-10 `schemaVersion` on both summaries (S5-T4, ADR-007)
 
 ## Sprint 6: Trustworthy fault results (week 6)
+Planned in [SPRINT_06.md](SPRINT_06.md). Phase 1 closed 2026-11-29 (see STATUS.md).
 - "No visible effect" triage + ground truth in demo; investigate React Router `.data` fallbacks with `replay`
 - `--budget`, `--concurrency`, progress with ETA, option to stop a fault run at the first failure
 - Baseline twice, reconsidered with the S3-T4 "unstable" data; S4-8 not-reached flips with dev-server timing
@@ -49,6 +50,7 @@ Planned in [SPRINT_05.md](SPRINT_05.md).
 - PR baseline gate, history, offline license keys, payments, onboarding call script, first 3 paying teams
 
 ## Backlog (Phase 2+)
+- Virtualized lists and hover-only controls: demo cases and ground truth (left from the Phase 1 list)
 - Turbo-stream aware body operators for React Router/Remix `.data`, or document the limitation (S2 candidate #8)
 - S3-9 never-enabled list flicker between runs: accepted as is (outside the score); revisit if a user reports it
 - 5 more validation conversations: follow S1-T5 replies, no fixed sprint

@@ -46,7 +46,7 @@
   - `loadSummaries` skips a missing or different version with a one-line message naming the file; `scan`, `report`, `replay` and `check` keep working.
   - Unit tests for both cases.
 
-- [ ] **S5-T5 Phase 1 close-out (1.5 h)**
+- [x] **S5-T5 Phase 1 close-out (1.5 h)**
   Accept:
   - STATUS.md records Phase 1 exit against each criterion with evidence.
   - MASTER_PLAN and BACKLOG updated; Sprint 6 drafted.

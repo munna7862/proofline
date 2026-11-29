@@ -17,7 +17,7 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { aggregateCoverage } from './coverage/aggregate.ts';
 import { loadConfig, loadCoverageConfig, scanExcludes } from './config.ts';
-import { applyRecheck, judgeMutant, plannedResult, planMutants, proofHeadline, recheckTargets, pathOf, skippedEndpoints, skippedNote, summarizeProof } from './proof/plan.ts';
+import { applyRecheck, flakyInBaseline, judgeMutant, stableBaseline, plannedResult, planMutants, proofHeadline, recheckTargets, pathOf, skippedEndpoints, skippedNote, summarizeProof } from './proof/plan.ts';
 import { DEFAULT_OPERATORS, OPERATORS } from './proof/operators.ts';
 import { loadSummaries, writeReport } from './report/write.ts';
 import { displayPath, paths, readJsonDir, resetDir } from './util/store.ts';
@@ -105,6 +105,19 @@ function cmdMerge(): void {
   cmdReport();
 }
 
+/** Up to 10 quoted titles, then how many more. */
+function listTitles(tests: TestRef[]): string {
+  const shown = tests.slice(0, 10).map((t) => `"${t.title}"`).join(', ');
+  return tests.length > 10 ? `${shown} and ${tests.length - 10} more` : shown;
+}
+
+/** Endpoints that only flaky tests call get no fault; say which, so the fault check's reach stays visible. */
+function onlyFlakyNote(baseline: TestNetworkRecord[]): string {
+  const stable = new Set(baseline.filter((r) => r.status === 'passed').flatMap((r) => r.endpoints.map((e) => e.key)));
+  const only = [...new Set(baseline.filter((r) => r.status === 'flaky').flatMap((r) => r.endpoints).filter((e) => !stable.has(e.key)).map((e) => `${e.method} ${pathOf(e.pattern)}`))].sort();
+  return only.length ? `. ${only.length} ${only.length === 1 ? 'endpoint only they call gets' : 'endpoints only they call get'} no fault: ${only.join(', ')}` : '';
+}
+
 function cmdScan(): void {
   const { values } = parseArgs({
     args: rest,
@@ -114,6 +127,7 @@ function cmdScan(): void {
       include: { type: 'string', multiple: true },
       exclude: { type: 'string', multiple: true },
       workers: { type: 'string', default: '2' },
+      'baseline-runs': { type: 'string', default: '2' },
       'min-proof': { type: 'string' },
     },
   });
@@ -127,20 +141,45 @@ function cmdScan(): void {
     process.exit(2);
   }
 
-  console.log('1/3 Baseline run: recording which APIs each test depends on…');
-  resetDir(paths.network);
-  runPlaywright(['--reporter=dot', '--retries=0', `--workers=${values.workers}`, ...passThrough], { PROOFLINE_MODE: 'record' });
-  const baseline = readJsonDir<TestNetworkRecord>(paths.network);
+  const baselineRuns = Number(values['baseline-runs']);
+  if (!Number.isInteger(baselineRuns) || baselineRuns < 1) {
+    console.error(`--baseline-runs must be a whole number of at least 1, got "${values['baseline-runs']}".`);
+    process.exit(2);
+  }
+  // The baseline runs twice by default: a test whose result differs is flaky before any fault.
+  const runs: TestNetworkRecord[][] = [];
+  for (let run = 1; run <= baselineRuns; run++) {
+    console.log(`1/3 Baseline run${baselineRuns > 1 ? ` ${run} of ${baselineRuns}` : ''}: recording which APIs each test depends on…`);
+    resetDir(paths.network);
+    runPlaywright(['--reporter=dot', '--retries=0', `--workers=${values.workers}`, ...passThrough], { PROOFLINE_MODE: 'record' });
+    const records = readJsonDir<TestNetworkRecord>(paths.network);
+    if (!records.length) {
+      // An empty run (web server did not start, crash) would make every test look flaky.
+      console.error(`Baseline run ${run} recorded no tests. Check that the app starts and that tests import { test } from "proofline/playwright".`);
+      process.exit(2);
+    }
+    runs.push(records);
+  }
+  const flaky = flakyInBaseline(runs);
+  const baseline = stableBaseline(runs, flaky);
+  if (flaky.length) {
+    console.log(`   ${flaky.length} ${flaky.length === 1 ? 'test was' : 'tests were'} flaky in the baseline and will not judge any fault: ${listTitles(flaky)}${onlyFlakyNote(baseline)}`);
+  }
   const passing = baseline.filter((b) => b.status === 'passed');
   if (!passing.length) {
     console.error('No passing tests recorded. Check that tests import { test } from "proofline/playwright" and pass on their own.');
     process.exit(2);
   }
 
+  const maxMutants = Number(values['max-mutants']);
+  if (!Number.isInteger(maxMutants) || maxMutants < 1) {
+    console.error(`--max-mutants must be a whole number of at least 1, got "${values['max-mutants']}".`);
+    process.exit(2);
+  }
   const exclude = scanExcludes(values.exclude, ignoreEndpoints);
   const mutants = planMutants(baseline, {
     operators,
-    maxMutants: Number(values['max-mutants']),
+    maxMutants,
     include: values.include,
     exclude,
   });
@@ -175,7 +214,7 @@ function cmdScan(): void {
     console.log(`   [${i + 1}/${mutants.length}] ${m.method} ${path} ${OPERATORS[m.operator].label}: ${result.outcome}${result.outcome === 'unstable' ? ` (${result.reason})` : ''}`);
   });
 
-  const proof = summarizeProof(results);
+  const proof = summarizeProof(results, { flakyInBaseline: flaky });
   const file = writeReport({ proof });
   console.log(`3/3 ${proofHeadline(proof)}`);
   console.log(`Report: ${displayPath(file)}`);

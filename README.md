@@ -90,6 +90,14 @@ The Playwright reporter, `npx proofline report` and `npx proofline scan` read `p
 - `ignoreEndpoints` lists endpoint substrings that `npx proofline scan` never breaks, such as a suite's own test backdoors: `"ignoreEndpoints": ["/api/test/"]`. It adds to `--exclude`. A trailing slash keeps the entry inside that folder (`/api/test` alone would also match `/api/testimonials`), but then a bare `/api/test` endpoint is not matched. Both match a substring of the endpoint as Proofline records it: origin plus path, without the query string or a trailing slash, with ids replaced (`/api/orders/42` is `/api/orders/:id`). Because the origin is included, a short entry such as `api` also matches `https://api.example.com`.
 - Development and realtime transports are always skipped, and `--include` does not bring them back: paths with a `/socket.io`, `/sockjs-node`, `/__webpack_hmr` or `/_next/webpack-hmr` segment, paths containing `/__vite` or `/@vite/`, and `.hot-update.` files. The scan line names every skipped and excluded endpoint.
 
+### Fault check options
+
+`npx proofline scan [options] [-- playwright args]`:
+
+- `--baseline-runs N` (default 2): runs the baseline N times, so the default adds one full run of the suite to every scan. A test whose result differs between runs (passed, failed or skipped) is flaky before any fault: it judges no fault, the report lists it, and endpoints only flaky tests call get no fault. A test that fails on a cold server and passes once it is warm counts as flaky too. Use `--baseline-runs 1` to skip the check.
+- `--max-mutants N` (default 60): keeps N faults, starting with the endpoints most tests depend on and giving every endpoint one fault before any gets a second. The same baseline always gets the same faults.
+- `--operators http-500,network-fail,...`, `--include <substring>`, `--exclude <substring>` (repeatable), `--workers N` (default 2), `--min-proof N` (exit 1 below N%).
+
 ### Sharded CI
 
 Each Playwright shard writes its own `.proofline/` folder. Upload each one, download them all into one job, then merge:

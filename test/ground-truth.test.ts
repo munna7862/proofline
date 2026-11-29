@@ -88,3 +88,11 @@ test('ground truth checks reported coverage totals and fault scores', () => {
     'proof: score expected 50, got 100',
   ]);
 });
+
+test('ground truth checks the exact list of tests flaky in the baseline', () => {
+  const flaky = summarizeProof([slipped, caught], { flakyInBaseline: [{ ...ref, testId: 'f', title: 'sale banner shows' }] });
+  assert.deepEqual(compareWithGroundTruth({ ...expected, flakyInBaseline: ['sale banner shows'] }, coverage, flaky), []);
+  // The engine reports a flaky test the ground truth does not list, and the other way round.
+  assert.match(compareWithGroundTruth(expected, coverage, flaky).join('\n'), /flaky in baseline expected \[\], got \[sale banner shows\]/);
+  assert.match(compareWithGroundTruth({ ...expected, flakyInBaseline: ['other'] }, coverage, summarizeProof([slipped, caught])).join('\n'), /flaky in baseline expected \[other\], got \[\]/);
+});
