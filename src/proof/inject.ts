@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { BrowserContext, Request, Response } from 'playwright-core';
 import { endpointKey, normalizePath } from '../util/normalize.ts';
 import { OPERATORS } from './operators.ts';
@@ -96,4 +97,23 @@ export async function injectMutant(context: BrowserContext, mutant: Mutant): Pro
   );
 
   return state;
+}
+
+/**
+ * A short hash of the visible text of every open page when a test ends (S6-T1), so a fault run
+ * can be compared with the baseline without keeping any page text. Undefined when a page
+ * cannot be read in time: then nothing is compared.
+ */
+export async function visibleTextHash(context: BrowserContext, timeoutMs = 2000): Promise<string | undefined> {
+  try {
+    const read = Promise.all(context.pages().filter((p) => !p.isClosed()).map((p) =>
+      p.evaluate(() => (document.body ? document.body.innerText : ''))));
+    const timeout = new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), timeoutMs).unref());
+    const texts = await Promise.race([read, timeout]);
+    if (!texts) return undefined;
+    const normalized = texts.map((t) => t.replace(/\s+/g, ' ').trim()).join('\n');
+    return createHash('sha256').update(normalized).digest('hex').slice(0, 16);
+  } catch {
+    return undefined;
+  }
 }

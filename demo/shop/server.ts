@@ -30,6 +30,7 @@ const PAGE = `<!doctype html>
 <ul id="products" aria-label="Products"></ul>
 <p id="status" role="status"></p>
 <p>Total: <strong id="total">₹0</strong></p>
+<p id="cart-items" class="muted"></p>
 <form id="newsletter"><label>Email <input type="email" name="email"></label><button type="submit">Subscribe</button></form>
 <footer><a href="/about">About us</a> <a href="/returns">Returns policy</a></footer>
 <script>
@@ -40,6 +41,8 @@ async function loadCart() {
   const cart = await res.json();
   document.getElementById('count').textContent = cart.items.length;
   document.getElementById('total').textContent = fmt(cart.total);
+  // Shown, but no test checks it: blanking these names slips through (a real gap, visible on the page).
+  document.getElementById('cart-items').textContent = cart.items.map((p) => p.name).join(', ');
 }
 async function loadProducts() {
   const res = await fetch('/api/products');
@@ -68,6 +71,8 @@ loadProducts().catch(() => { document.getElementById('status').textContent = 'Of
 loadCart().catch(() => {});
 // Greets a signed-in shopper. Demo visitors are guests, so this always answers 401 (already failing in baseline).
 fetch('/api/account').then((res) => { if (res.ok) document.getElementById('status').textContent = 'Welcome back'; }).catch(() => {});
+// Feature flags the page reads but never shows: breaking them has no visible effect.
+fetch('/api/flags').then((res) => res.json()).then((flags) => { window.__flags = flags; }).catch(() => {});
 // A realtime transport handshake, as socket.io polling sends it. Infrastructure: never a fault target.
 fetch('/socket.io/?EIO=4&transport=polling').catch(() => {});
 </script>
@@ -679,6 +684,7 @@ export function startShop(port = Number(process.env.PORT ?? 4173)): Promise<Serv
     // Nobody signs in on the demo shop, so the account endpoint always answers 401.
     if (url.pathname === '/api/account' && req.method === 'GET') return json(401, { user: null });
     if (url.pathname === '/api/tips' && req.method === 'GET') return json(200, { tip: 'Pack a reusable bag' });
+    if (url.pathname === '/api/flags' && req.method === 'GET') return json(200, { newCheckout: true, label: 'beta', maxItems: 9 });
     if (url.pathname === '/api/banner' && req.method === 'GET') return json(200, { text: 'Winter sale: 20% off' });
     if (url.pathname === '/socket.io/' && req.method === 'GET') return json(200, { sid: 'demo', upgrades: [], pingInterval: 25000 });
     if (url.pathname === '/api/reset' && req.method === 'POST') {

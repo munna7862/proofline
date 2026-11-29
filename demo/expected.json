@@ -183,6 +183,7 @@
   "neverEnabled": ["button|Processing...|", "button|Disabled menu|"],
   "proof": {
     "GET /api/products": {"http-500": "killed", "network-fail": "killed", "empty-json": "killed", "shift-numbers": "killed", "blank-strings": "killed"},
+    "GET /api/flags": {"http-500": "no-visible-effect", "network-fail": "no-visible-effect", "empty-json": "not-applicable", "shift-numbers": "no-visible-effect", "blank-strings": "no-visible-effect"},
     "GET /api/cart": {"http-500": "killed", "network-fail": "killed", "empty-json": "killed", "shift-numbers": "killed", "blank-strings": "survived"},
     "POST /api/cart": {"http-500": "killed", "network-fail": "killed", "empty-json": "not-applicable", "shift-numbers": "not-applicable", "blank-strings": "not-applicable"},
     "POST /api/avatar": {"http-500": "killed", "network-fail": "killed"},

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alreadyFailing, applyRecheck, flakyInBaseline, isInfrastructureEndpoint, stableBaseline, pathOf, skippedEndpoints, skippedNote, judgeMutant, plannedResult, planMutants, proofHeadline, recheckTargets, summarizeProof } from '../src/proof/plan.ts';
+import { alreadyFailing, applyRecheck, baselineTextHashes, flakyInBaseline, isInfrastructureEndpoint, stableBaseline, pathOf, skippedEndpoints, skippedNote, judgeMutant, plannedResult, planMutants, proofHeadline, recheckTargets, summarizeProof } from '../src/proof/plan.ts';
 import { renderReport } from '../src/report/html.ts';
 import { renderMarkdown } from '../src/report/markdown.ts';
 import type { MutantHitRecord, TestNetworkRecord } from '../src/types.ts';
@@ -83,6 +83,40 @@ test('planMutants skips body operators for non-JSON endpoints and respects the c
   const m = planMutants([{ ...baseline[0], endpoints: [{ ...baseline[0].endpoints[0], json: false }] }], { maxMutants: 1 });
   assert.equal(m.length, 1);
   assert.ok(['http-500', 'network-fail'].includes(m[0].operator));
+});
+
+test('a fault whose receiving tests end on their baseline page text has no visible effect', () => {
+  const rec = (id: string, textHash?: string, status = 'passed'): TestNetworkRecord => ({ ...ref(id), status, endpoints: [], ...(textHash ? { textHash } : {}) });
+  // t3 ends on different text in the two baseline runs (a clock), t4 has no hash, t5 failed.
+  const text = baselineTextHashes([
+    [rec('t1', 'aa'), rec('t2', 'bb'), rec('t3', 'c1'), rec('t4'), rec('t5', 'ee', 'failed')],
+    [rec('t1', 'aa'), rec('t2', 'bb'), rec('t3', 'c2'), rec('t4'), rec('t5', 'ee', 'failed')],
+  ]);
+  assert.deepEqual([...text.entries()].sort(), [['t1', 'aa'], ['t2', 'bb']]);
+
+  const m = { ...planMutants(baseline)[0]!, tests: ['t1', 't2', 't3', 't4'].map(ref) };
+  const hit = (id: string, textHash: string | undefined, status = 'passed', changed = true): MutantHitRecord =>
+    ({ ...ref(id), mutantId: m.id, hit: true, changed, status, ...(textHash ? { textHash } : {}) });
+  const nve = judgeMutant(m, [hit('t1', 'aa'), hit('t2', 'bb')], 0, text);
+  assert.equal(nve.outcome, 'no-visible-effect');
+  assert.match(nve.reason!, /same page text as in the baseline/);
+  // Any receiving test that ended on other text, or whose baseline text is unknown, keeps it a slip.
+  assert.equal(judgeMutant(m, [hit('t1', 'aa'), hit('t2', 'changed')], 0, text).outcome, 'survived');
+  assert.equal(judgeMutant(m, [hit('t1', 'aa'), hit('t3', 'c1')], 0, text).outcome, 'survived');
+  assert.equal(judgeMutant(m, [hit('t1', 'aa'), hit('t4', undefined)], 0, text).outcome, 'survived');
+  assert.equal(judgeMutant(m, [hit('t1', 'aa')], 0).outcome, 'survived', 'no baseline text: no triage');
+  // A catch stays a catch, and a test that did not receive a change does not count.
+  assert.equal(judgeMutant(m, [hit('t1', 'aa', 'failed')], 0, text).outcome, 'killed');
+  assert.equal(judgeMutant(m, [hit('t1', 'aa'), hit('t2', 'zz', 'passed', false)], 0, text).outcome, 'no-visible-effect');
+
+  const slipped = judgeMutant(m, [hit('t1', 'aa'), hit('t2', 'changed')], 0, text);
+  const s = summarizeProof([nve, slipped]);
+  assert.equal(s.noVisibleEffect, 1);
+  assert.equal(s.survived, 1);
+  assert.deepEqual(s.weakestTests.map((w) => [w.test.testId, w.survivedFaults]), [['t1', 1], ['t2', 1]]);
+  assert.equal(proofHeadline(s), 'Fault check 0%: 0 caught, 1 slipped through, 1 no visible effect.');
+  assert.match(renderMarkdown(undefined, s), /### No visible effect/);
+  assert.match(renderReport({ project: 'p', proof: s }), /No visible effect \(1\)/);
 });
 
 test('only the tests a fault was planned for judge it', () => {

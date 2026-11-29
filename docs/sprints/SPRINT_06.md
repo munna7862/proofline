@@ -21,7 +21,7 @@
 
 ## Tasks
 
-- [ ] **S6-T1 "No visible effect" triage (4 h)**
+- [x] **S6-T1 "No visible effect" triage (4 h)**
   Accept:
   - Baseline and fault records carry `textHash` (SHA-256 of normalized visible text at test end); nothing else from the page.
   - `judgeMutant` returns `no-visible-effect` for a would-be survivor whose receiving tests all match their baseline hash.

@@ -64,8 +64,9 @@
 - Only the tests a fault was planned for judge it: a fault run targets `file:line`, which can also run other tests (another project, tests generated in a loop), and their results are ignored.
 - Killed = at least one of those tests failed while the fault was active.
 - Survived = the fault changed a response and every test that received it passed.
+- No visible effect = it would have survived, but every test that received the changed response ended on exactly the visible page text it ended on in the baseline. Each baseline and fault run stores a 16-character SHA-256 prefix of the normalized visible text of every open page at test end, never the text. A test whose end text differs between baseline runs, or that has no hash, is never triaged. Outside the score, listed in the report.
 - Unstable = killed by only 1 or 2 tests, and at least one of them passed when re-run once with the same fault (retries 0): a flaky failure, not a catch. Faults killed by 3+ tests are not re-run.
-- Not reached / not applicable / unstable / error are shown but excluded from the score.
+- Not reached / not applicable / no visible effect / unstable / error are shown but excluded from the score.
 - Score = killed / (killed + survived).
 
 ## Summary files

@@ -209,8 +209,35 @@ export function capMutants(mutants: Mutant[], max: number, operators: OperatorId
   return chosen;
 }
 
-/** Decide the outcome of one mutant from the per-test hit records. */
-export function judgeMutant(mutant: Mutant, allHits: MutantHitRecord[], durationMs: number): MutantResult {
+/**
+ * Each test's visible-text hash at the end of the baseline, when it is the same in every
+ * baseline run (S6-T1). A test whose end text changes from run to run (a clock, a random tip)
+ * has no entry, so its faults are never triaged as "no visible effect".
+ */
+export function baselineTextHashes(runs: TestNetworkRecord[][]): Map<string, string> {
+  const hashes = new Map<string, string>();
+  const unstable = new Set<string>();
+  for (const run of runs) {
+    for (const rec of run) {
+      if (rec.status !== 'passed' || !rec.textHash) {
+        unstable.add(rec.testId);
+        continue;
+      }
+      const prev = hashes.get(rec.testId);
+      if (prev !== undefined && prev !== rec.textHash) unstable.add(rec.testId);
+      hashes.set(rec.testId, rec.textHash);
+    }
+  }
+  for (const id of unstable) hashes.delete(id);
+  return hashes;
+}
+
+/**
+ * Decide the outcome of one mutant from the per-test hit records. With baseline text hashes, a
+ * fault that would slip through is "no visible effect" when every test that received the changed
+ * response ended on exactly the page text it ended on in the baseline (S6-T1).
+ */
+export function judgeMutant(mutant: Mutant, allHits: MutantHitRecord[], durationMs: number, baselineText?: Map<string, string>): MutantResult {
   // A fault run targets file:line, which can also run other tests (another Playwright project,
   // tests generated in a loop). Only the planned tests judge: a flaky or failing-baseline test never does.
   const planned = new Set(mutant.tests.map((t) => t.testId));
@@ -227,7 +254,15 @@ export function judgeMutant(mutant: Mutant, allHits: MutantHitRecord[], duration
   }
   const ref = (h: MutantHitRecord): TestRef => ({ testId: h.testId, title: h.title, file: h.file, line: h.line });
   const killers = relevant.filter((h) => h.status !== 'passed' && h.status !== 'skipped').map(ref);
-  const survivors = relevant.filter((h) => h.status === 'passed' && h.changed).map(ref);
+  const receivers = relevant.filter((h) => h.status === 'passed' && h.changed);
+  const survivors = receivers.map(ref);
+  if (!killers.length && baselineText && receivers.length &&
+      receivers.every((h) => h.textHash !== undefined && h.textHash === baselineText.get(h.testId))) {
+    return {
+      mutant, outcome: 'no-visible-effect', survivors, killers, durationMs,
+      reason: 'every test that received it ended on the same page text as in the baseline',
+    };
+  }
   return {
     mutant,
     outcome: killers.length > 0 ? 'killed' : 'survived',
@@ -265,7 +300,7 @@ export function applyRecheck(result: MutantResult, rerun: MutantHitRecord[]): Mu
 
 /** One-line CLI result. A score over zero judged faults is meaningless, so it reads "n/a" instead of 0%. */
 export function proofHeadline(p: ProofSummary): string {
-  const na = (p.unstable ? `, ${p.unstable} unstable` : '') + (p.notApplicable ? `, ${p.notApplicable} not applicable` : '');
+  const na = (p.noVisibleEffect ? `, ${p.noVisibleEffect} no visible effect` : '') + (p.unstable ? `, ${p.unstable} unstable` : '') + (p.notApplicable ? `, ${p.notApplicable} not applicable` : '');
   if (p.killed + p.survived === 0) return `Fault check n/a (0 judged)${na}.`;
   return `Fault check ${Math.round(p.score)}%: ${p.killed} caught, ${p.survived} slipped through${na}.`;
 }
@@ -277,6 +312,8 @@ export function summarizeProof(results: MutantResult[], extra: { flakyInBaseline
 
   const weak = new Map<string, { test: TestRef; survivedFaults: number }>();
   for (const r of results) {
+    // A fault nobody could see is not one a test let through.
+    if (r.outcome === 'no-visible-effect') continue;
     for (const t of r.survivors) {
       const entry = weak.get(t.testId) ?? { test: t, survivedFaults: 0 };
       entry.survivedFaults++;
@@ -307,6 +344,7 @@ export function summarizeProof(results: MutantResult[], extra: { flakyInBaseline
     killed,
     survived,
     unstable: count('unstable'),
+    noVisibleEffect: count('no-visible-effect'),
     notReached: count('not-reached'),
     notApplicable: count('not-applicable'),
     errors: count('error'),

@@ -12,7 +12,7 @@ export function renderMarkdown(c?: CoverageSummary, p?: ProofSummary): string {
   }
   if (p) {
     const judged = p.killed + p.survived;
-    const na = (p.unstable ? `, ${p.unstable} unstable (flaky test)` : '') + (p.notApplicable ? `, ${p.notApplicable} not applicable` : '');
+    const na = (p.noVisibleEffect ? `, ${p.noVisibleEffect} no visible effect` : '') + (p.unstable ? `, ${p.unstable} unstable (flaky test)` : '') + (p.notApplicable ? `, ${p.notApplicable} not applicable` : '');
     lines.push(`**Fault check ${judged ? `${Math.round(p.score)}%` : 'n/a'}** · ${p.killed} of ${judged} injected faults caught${na}`);
     if (p.flakyInBaseline?.length) {
       lines.push('', `${p.flakyInBaseline.length} ${p.flakyInBaseline.length === 1 ? 'test was' : 'tests were'} flaky in the baseline and judged no fault: ${p.flakyInBaseline.slice(0, 10).map((t) => t.title).join(', ')}${p.flakyInBaseline.length > 10 ? ` and ${p.flakyInBaseline.length - 10} more` : ''}.`);
@@ -29,6 +29,14 @@ export function renderMarkdown(c?: CoverageSummary, p?: ProofSummary): string {
       );
     }
     if (slipped.length > 10) lines.push('', `…and ${slipped.length - 10} more in the HTML report.`);
+    lines.push('');
+  }
+
+  const invisible = p?.results.filter((r) => r.outcome === 'no-visible-effect') ?? [];
+  if (invisible.length) {
+    lines.push('### No visible effect', '', 'Outside the score. The response changed, but every test that received it ended on the same page text as in the baseline: the app may not show this data. Check that this is right.', '');
+    for (const r of invisible.slice(0, 5)) lines.push(`- \`${endpointLabel(r)}\` ${OPERATORS[r.mutant.operator].label}. Replay: \`npx proofline replay ${r.mutant.id}\``);
+    if (invisible.length > 5) lines.push(`- …and ${invisible.length - 5} more in the HTML report.`);
     lines.push('');
   }
 

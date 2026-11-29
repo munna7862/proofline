@@ -53,7 +53,7 @@ for (const name of records) {
 failures.push(...checkArtifactPrivacy(expected, artifacts));
 
 if (coverage && proof) {
-  console.log(`Real runner: UI coverage ${coverage.tested}/${coverage.total} | Fault check ${proof.killed} caught, ${proof.survived} slipped, ${proof.unstable ?? 0} unstable, ${proof.notApplicable} n/a`);
+  console.log(`Real runner: UI coverage ${coverage.tested}/${coverage.total} | Fault check ${proof.killed} caught, ${proof.survived} slipped, ${proof.noVisibleEffect ?? 0} no visible effect, ${proof.unstable ?? 0} unstable, ${proof.notApplicable} n/a`);
 }
 if (failures.length) {
   console.error('\nDEMO SCAN CHECK FAILED\n- ' + failures.join('\n- '));

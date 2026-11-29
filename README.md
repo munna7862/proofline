@@ -90,6 +90,12 @@ The Playwright reporter, `npx proofline report` and `npx proofline scan` read `p
 - `ignoreEndpoints` lists endpoint substrings that `npx proofline scan` never breaks, such as a suite's own test backdoors: `"ignoreEndpoints": ["/api/test/"]`. It adds to `--exclude`. A trailing slash keeps the entry inside that folder (`/api/test` alone would also match `/api/testimonials`), but then a bare `/api/test` endpoint is not matched. Both match a substring of the endpoint as Proofline records it: origin plus path, without the query string or a trailing slash, with ids replaced (`/api/orders/42` is `/api/orders/:id`). Because the origin is included, a short entry such as `api` also matches `https://api.example.com`.
 - Development and realtime transports are always skipped, and `--include` does not bring them back: paths with a `/socket.io`, `/sockjs-node`, `/__webpack_hmr` or `/_next/webpack-hmr` segment, paths containing `/__vite` or `/@vite/`, and `.hot-update.` files. The scan line names every skipped and excluded endpoint.
 
+### Fault check results
+
+- **Caught**: at least one test failed while the API was broken. **Slipped through**: the response changed and every test that received it passed. Score = caught / (caught + slipped through).
+- **No visible effect**: the response changed, every test passed, and every one ended on exactly the page text it ended on without the fault. The app may not show that data at all, so it is outside the score; the report lists these so you can check. Only a hash of the page text is kept.
+- **Unstable**, **not applicable** and **not reached** are listed and outside the score too.
+
 ### Fault check options
 
 `npx proofline scan [options] [-- playwright args]`:
