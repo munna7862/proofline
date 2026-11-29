@@ -36,7 +36,7 @@ function readIf<T extends { schemaVersion?: unknown }>(file: string, kind: keyof
   if (!existsSync(file)) return undefined;
   let raw: unknown;
   try {
-    raw = JSON.parse(readFileSync(file, 'utf8').replace(/^﻿/, ''));
+    raw = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
   } catch {
     // A truncated or hand-edited file is treated like one from another version.
     warn(ignored(file, 'not valid JSON', kind));

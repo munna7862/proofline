@@ -19,7 +19,14 @@ const failures: string[] = [];
 function read<T extends { schemaVersion?: unknown }>(name: string, kind: 'coverage' | 'proof'): T | undefined {
   const file = new URL(name, REPORT);
   if (!existsSync(file)) return undefined;
-  const { summary, skipped } = acceptSummary<T>(JSON.parse(readFileSync(file, 'utf8')), fileURLToPath(file), kind);
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    failures.push(`demo/.proofline/report/${name} is not valid JSON`);
+    return undefined;
+  }
+  const { summary, skipped } = acceptSummary<T>(raw, fileURLToPath(file), kind);
   if (skipped) failures.push(skipped);
   return summary;
 }
