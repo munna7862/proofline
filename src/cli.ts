@@ -15,8 +15,8 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { aggregateCoverage } from './coverage/aggregate.ts';
-import { loadCoverageConfig } from './config.ts';
-import { applyRecheck, judgeMutant, plannedResult, planMutants, proofHeadline, recheckTargets, summarizeProof } from './proof/plan.ts';
+import { loadConfig, loadCoverageConfig, scanExcludes } from './config.ts';
+import { applyRecheck, judgeMutant, plannedResult, planMutants, proofHeadline, recheckTargets, pathOf, skippedEndpoints, skippedNote, summarizeProof } from './proof/plan.ts';
 import { DEFAULT_OPERATORS, OPERATORS } from './proof/operators.ts';
 import { loadSummaries, writeReport } from './report/write.ts';
 import { displayPath, paths, readJsonDir, resetDir } from './util/store.ts';
@@ -81,6 +81,13 @@ function cmdScan(): void {
   });
   const operators = (values.operators?.split(',').map((s) => s.trim()) ?? DEFAULT_OPERATORS) as OperatorId[];
   for (const op of operators) if (!OPERATORS[op]) throw new Error(`Unknown operator "${op}". Known: ${Object.keys(OPERATORS).join(', ')}`);
+  let ignoreEndpoints: string[];
+  try {
+    ignoreEndpoints = loadConfig().ignoreEndpoints;
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exit(2);
+  }
 
   console.log('1/3 Baseline run: recording which APIs each test depends on…');
   resetDir(paths.network);
@@ -92,17 +99,19 @@ function cmdScan(): void {
     process.exit(2);
   }
 
+  const exclude = scanExcludes(values.exclude, ignoreEndpoints);
   const mutants = planMutants(baseline, {
     operators,
     maxMutants: Number(values['max-mutants']),
     include: values.include,
-    exclude: values.exclude,
+    exclude,
   });
-  console.log(`2/3 Planned ${mutants.length} faults across ${new Set(mutants.map((m) => m.pattern)).size} endpoints for ${passing.length} passing tests.`);
+  const skipped = skippedNote(skippedEndpoints(baseline, exclude, values.include));
+  console.log(`2/3 Planned ${mutants.length} faults across ${new Set(mutants.map((m) => m.pattern)).size} endpoints for ${passing.length} passing tests.${skipped}`);
 
   const results: MutantResult[] = [];
   mutants.forEach((m, i) => {
-    const path = new URL(m.pattern).pathname;
+    const path = pathOf(m.pattern);
     const planned = plannedResult(m);
     if (planned) {
       results.push(planned);
@@ -194,7 +203,7 @@ const commands: Record<string, () => void> = { report: cmdReport, scan: cmdScan,
 const run = commands[command ?? ''];
 if (!run) {
   console.log('Usage: proofline <report|scan|replay|check|init>');
-  console.log('The coverage reporter and report command read optional proofline.config.json from the working directory.');
+  console.log('The coverage reporter, report and scan read optional proofline.config.json from the working directory; scan exits 2 if it is invalid.');
   process.exit(command ? 2 : 0);
 }
 run();

@@ -56,6 +56,7 @@
 
 **Fault check**
 - Faults are planned only for endpoints that tests which PASSED the baseline called.
+- Development and realtime transports are never fault targets: paths with a `/socket.io`, `/sockjs-node`, `/__webpack_hmr` or `/_next/webpack-hmr` segment, paths containing `/__vite` or `/@vite/`, and `.hot-update.` files (`src/proof/plan.ts` INFRASTRUCTURE_PATHS). Endpoints whose pattern (origin + normalized path) contains a `--exclude` or `ignoreEndpoints` substring are skipped too. The scan line names both kinds, so the fault check's reach stays visible.
 - One fault = one endpoint × one operator. Only tests that called that endpoint run.
 - Killed = at least one of those tests failed while the fault was active.
 - Survived = the fault changed a response and every test that received it passed.

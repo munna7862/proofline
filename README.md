@@ -70,9 +70,9 @@ Coverage reports group three or more different labels at the same control locati
 
 When Proofline learns a per-test URL parameter, views such as `/users/:param` and `/users/:param/notes` use the same parameter position. Top-level paths such as `/help` and `/tips` keep their names.
 
-### Optional coverage settings
+### Optional settings
 
-The Playwright reporter and `npx proofline report` read `proofline.config.json` from the working directory.
+The Playwright reporter, `npx proofline report` and `npx proofline scan` read `proofline.config.json` from the working directory. `scan` stops with exit code 2 if the file is invalid.
 
 ```json
 {
@@ -87,6 +87,8 @@ The Playwright reporter and `npx proofline report` read `proofline.config.json` 
 - `viewRules` match normalized view paths in file order. The first match names the report view and takes precedence over learned parameters. Views and link destinations with the same resulting name are grouped.
 - `ignoreViews` drop exact view names after grouping. `ignoreElements` drop controls whose coverage keys contain one of the listed strings.
 - Arrays passed directly to the Playwright reporter take precedence over the corresponding file settings. Run `npx proofline report` to apply file changes to existing raw coverage.
+- `ignoreEndpoints` lists endpoint substrings that `npx proofline scan` never breaks, such as a suite's own test backdoors: `"ignoreEndpoints": ["/api/test/"]`. It adds to `--exclude`. A trailing slash keeps the entry inside that folder (`/api/test` alone would also match `/api/testimonials`), but then a bare `/api/test` endpoint is not matched. Both match a substring of the endpoint as Proofline records it: origin plus path, without the query string or a trailing slash, with ids replaced (`/api/orders/42` is `/api/orders/:id`). Because the origin is included, a short entry such as `api` also matches `https://api.example.com`.
+- Development and realtime transports are always skipped, and `--include` does not bring them back: paths with a `/socket.io`, `/sockjs-node`, `/__webpack_hmr` or `/_next/webpack-hmr` segment, paths containing `/__vite` or `/@vite/`, and `.hot-update.` files. The scan line names every skipped and excluded endpoint.
 
 ## Develop
 

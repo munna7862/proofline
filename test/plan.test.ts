@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { alreadyFailing, applyRecheck, judgeMutant, plannedResult, planMutants, proofHeadline, recheckTargets, summarizeProof } from '../src/proof/plan.ts';
+import { alreadyFailing, applyRecheck, isInfrastructureEndpoint, pathOf, skippedEndpoints, skippedNote, judgeMutant, plannedResult, planMutants, proofHeadline, recheckTargets, summarizeProof } from '../src/proof/plan.ts';
 import { renderReport } from '../src/report/html.ts';
 import { renderMarkdown } from '../src/report/markdown.ts';
 import type { MutantHitRecord, TestNetworkRecord } from '../src/types.ts';
@@ -15,6 +15,27 @@ test('planMutants skips tests that failed the baseline', () => {
   const m = planMutants(baseline);
   assert.equal(m.length, 5);
   assert.ok(m.every((x) => x.pattern === 'http://h/api/p'));
+});
+
+test('planMutants never targets infrastructure transports, and exclude drops suite endpoints', () => {
+  const ep = (path: string) => ({ key: `GET http://h${path}`, method: 'GET', pattern: `http://h${path}`, json: true });
+  const rec: TestNetworkRecord = {
+    ...ref('t1'),
+    status: 'passed',
+    endpoints: [ep('/socket.io'), ep('/sockjs-node/info'), ep('/__vite_ping'), ep('/main.abc.hot-update.json'), ep('/api/test/reset'), ep('/api/socket-status')],
+  };
+  const patterns = [...new Set(planMutants([rec], { exclude: ['/api/test/'] }).map((m) => new URL(m.pattern).pathname))];
+  assert.deepEqual(patterns, ['/api/socket-status']);
+  const skipped = skippedEndpoints([rec], ['/api/test/']);
+  assert.deepEqual(skipped.infrastructure.map(pathOf), ['/__vite_ping', '/main.abc.hot-update.json', '/socket.io', '/sockjs-node/info']);
+  assert.deepEqual(skipped.excluded.map(pathOf), ['/api/test/reset']);
+  assert.deepEqual(skippedEndpoints([rec], ['/api/test/'], ['/api/socket']).excluded, []);
+  assert.deepEqual(skippedEndpoints([{ ...rec, status: 'failed' }], ['/api/test/']), { infrastructure: [], excluded: [] });
+  assert.equal(skippedNote({ infrastructure: ['http://h/socket.io'], excluded: ['http://h/api/test/reset', 'http://h/api/test/seed'] }),
+    ' Skipped infrastructure: 1 endpoint (/socket.io). Excluded by --exclude or ignoreEndpoints: 2 endpoints (/api/test/reset, /api/test/seed).');
+  assert.equal(skippedNote({ infrastructure: [], excluded: [] }), '');
+  assert.equal(pathOf('null/socket.io'), 'null/socket.io');
+  assert.equal(isInfrastructureEndpoint('http://h/api/products'), false);
 });
 
 test('planMutants skips body operators for non-JSON endpoints and respects the cap', () => {
