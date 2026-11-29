@@ -68,6 +68,8 @@ loadProducts().catch(() => { document.getElementById('status').textContent = 'Of
 loadCart().catch(() => {});
 // Greets a signed-in shopper. Demo visitors are guests, so this always answers 401 (already failing in baseline).
 fetch('/api/account').then((res) => { if (res.ok) document.getElementById('status').textContent = 'Welcome back'; }).catch(() => {});
+// A realtime transport handshake, as socket.io polling sends it. Infrastructure: never a fault target.
+fetch('/socket.io/?EIO=4&transport=polling').catch(() => {});
 </script>
 </body></html>`;
 
@@ -668,6 +670,7 @@ export function startShop(port = Number(process.env.PORT ?? 4173)): Promise<Serv
     // Nobody signs in on the demo shop, so the account endpoint always answers 401.
     if (url.pathname === '/api/account' && req.method === 'GET') return json(401, { user: null });
     if (url.pathname === '/api/tips' && req.method === 'GET') return json(200, { tip: 'Pack a reusable bag' });
+    if (url.pathname === '/socket.io/' && req.method === 'GET') return json(200, { sid: 'demo', upgrades: [], pingInterval: 25000 });
     if (url.pathname === '/api/reset' && req.method === 'POST') {
       cart = [];
       return json(200, { ok: true });

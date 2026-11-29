@@ -16,7 +16,66 @@ export interface PlanOptions {
   maxMutants?: number;
   /** Only endpoints whose pattern includes one of these substrings */
   include?: string[];
+  /** Skip endpoints whose pattern includes one of these substrings (`--exclude`, `ignoreEndpoints`). Infrastructure transports are always skipped. */
   exclude?: string[];
+}
+
+/**
+ * Development and realtime transports the app's own code never calls directly: socket
+ * polling and hot-reload channels. Breaking them tests nothing the user wrote.
+ */
+export const INFRASTRUCTURE_PATHS: RegExp[] = [
+  /\/socket\.io(?:\/|$)/,
+  /\/sockjs-node(?:\/|$)/,
+  /\/__vite/,
+  /\/@vite\//,
+  /\/__webpack_hmr(?:\/|$)/,
+  /\/_next\/webpack-hmr(?:\/|$)/,
+  /\.hot-update\./,
+];
+
+/** The path of an endpoint pattern (origin + normalized path), or the pattern itself if it is not a URL. */
+export function pathOf(pattern: string): string {
+  try {
+    return new URL(pattern).pathname;
+  } catch {
+    return pattern;
+  }
+}
+
+/** True when an endpoint pattern (origin + normalized path, no trailing slash) is a known infrastructure transport. */
+export function isInfrastructureEndpoint(pattern: string): boolean {
+  const path = pathOf(pattern);
+  return INFRASTRUCTURE_PATHS.some((p) => p.test(path));
+}
+
+/**
+ * Distinct endpoint patterns that passing baseline tests called but the planner skips, sorted:
+ * infrastructure transports, and endpoints matching an exclude substring. Shown on the scan line
+ * so the fault check's reach stays visible.
+ */
+export function skippedEndpoints(baseline: TestNetworkRecord[], exclude: string[] = []): { infrastructure: string[]; excluded: string[] } {
+  const infrastructure = new Set<string>();
+  const excluded = new Set<string>();
+  for (const rec of baseline) {
+    if (rec.status && rec.status !== 'passed') continue;
+    for (const ep of rec.endpoints) {
+      if (isInfrastructureEndpoint(ep.pattern)) infrastructure.add(ep.pattern);
+      else if (exclude.some((s) => ep.pattern.includes(s))) excluded.add(ep.pattern);
+    }
+  }
+  return { infrastructure: [...infrastructure].sort(), excluded: [...excluded].sort() };
+}
+
+/** The scan line's note on skipped endpoints, empty when nothing was skipped. */
+export function skippedNote(skipped: { infrastructure: string[]; excluded: string[] }): string {
+  const part = (list: string[], what: string) =>
+    `${what} ${list.length} ${list.length === 1 ? 'endpoint' : 'endpoints'} (${list.map(pathOf).join(', ')})`;
+  const parts = [
+    ...(skipped.infrastructure.length ? [part(skipped.infrastructure, 'Skipped infrastructure:')] : []),
+    ...(skipped.excluded.length ? [part(skipped.excluded, 'Excluded by --exclude or ignoreEndpoints:')] : []),
+  ];
+  return parts.length ? ` ${parts.join('. ')}.` : '';
 }
 
 /** Faults that turn a response into a failure. On an endpoint that already fails they change nothing. */
@@ -46,6 +105,7 @@ export function planMutants(baseline: TestNetworkRecord[], opts: PlanOptions = {
     if (rec.status && rec.status !== 'passed') continue;
     const ref: TestRef = { testId: rec.testId, title: rec.title, file: rec.file, line: rec.line };
     for (const ep of rec.endpoints) {
+      if (isInfrastructureEndpoint(ep.pattern)) continue;
       if (opts.include?.length && !opts.include.some((s) => ep.pattern.includes(s))) continue;
       if (opts.exclude?.some((s) => ep.pattern.includes(s))) continue;
       const entry = byEndpoint.get(ep.key) ?? {

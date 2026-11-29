@@ -11,10 +11,11 @@ Decision D-1 option B approved 2026-10-04: Phase 1 exit moves to week 4, later s
 Planned in [SPRINT_04.md](SPRINT_04.md): focus guards, per-run names, pointer-down menus, learned `:param` rework, passing tests only, nested links and renamed fields, trial re-run, trial write-up for the leads. Founder approved 2026-10-05: Phase 1 exit moves to week 5, later sprints move one week.
 
 ## Sprint 5: Phase 1 close-out (week 5)
+Planned in [SPRINT_05.md](SPRINT_05.md).
 - [x] Same-origin iframes in the agent, with demo pages and ground truth
 - [x] Open shadow roots in the agent, with demo pages and ground truth
 - [x] `proofline.config.json` with ignoreViews, ignoreElements, and viewRules
-- [ ] Default infrastructure endpoint excludes for `/socket.io` and suite `/api/test/*` backdoors
+- [x] Default infrastructure endpoint excludes for `/socket.io` and suite `/api/test/*` backdoors (S5-T1)
 - `proofline merge` for CI shards
 - S3-6 views with inventory but no visitors
 - S3-10 `schemaVersion` on both summaries (architect)

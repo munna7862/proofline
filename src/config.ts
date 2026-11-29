@@ -16,14 +16,27 @@ function strings(value: unknown, key: string): string[] {
   if (!Array.isArray(value) || value.some((item) => typeof item !== 'string' || !item.trim())) {
     invalid(`${key} must be an array of nonempty strings.`);
   }
-  return value;
+  return value.map((item: string) => item.trim());
+}
+
+export interface ProoflineConfig {
+  coverage: AggregateOptions;
+  /** Endpoint substrings the fault check never targets, such as a suite's test backdoors. */
+  ignoreEndpoints: string[];
 }
 
 export function parseCoverageConfig(value: unknown): AggregateOptions {
+  return parseConfig(value).coverage;
+}
+
+export function parseConfig(value: unknown): ProoflineConfig {
   if (!isObject(value)) invalid('Expected a JSON object.');
   const options: AggregateOptions = {};
+  let ignoreEndpoints: string[] = [];
   for (const key of Object.keys(value)) {
-    if (key === 'ignoreViews' || key === 'ignoreElements') {
+    if (key === 'ignoreEndpoints') {
+      ignoreEndpoints = strings(value[key], key);
+    } else if (key === 'ignoreViews' || key === 'ignoreElements') {
       options[key] = strings(value[key], key);
     } else if (key === 'viewRules') {
       const rules = value.viewRules;
@@ -45,15 +58,15 @@ export function parseCoverageConfig(value: unknown): AggregateOptions {
       invalid(`Unknown option "${key}".`);
     }
   }
-  return options;
+  return { coverage: options, ignoreEndpoints };
 }
 
-export function loadCoverageConfig(cwd = process.cwd()): AggregateOptions {
+export function loadConfig(cwd = process.cwd()): ProoflineConfig {
   let contents: string;
   try {
     contents = readFileSync(join(cwd, FILE), 'utf8');
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {};
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { coverage: {}, ignoreEndpoints: [] };
     throw error;
   }
   let config: unknown;
@@ -62,5 +75,14 @@ export function loadCoverageConfig(cwd = process.cwd()): AggregateOptions {
   } catch {
     invalid('Expected valid JSON.');
   }
-  return parseCoverageConfig(config);
+  return parseConfig(config);
+}
+
+/** The scan's endpoint excludes: `--exclude` values first, then `ignoreEndpoints` from the config file. */
+export function scanExcludes(cli: string[] | undefined, configured: string[]): string[] {
+  return [...new Set([...(cli ?? []), ...configured])];
+}
+
+export function loadCoverageConfig(cwd = process.cwd()): AggregateOptions {
+  return loadConfig(cwd).coverage;
 }
