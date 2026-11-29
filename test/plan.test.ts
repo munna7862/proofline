@@ -265,6 +265,7 @@ test('a scan budget stops new faults once used up, and the estimate counts the f
   assert.equal(timeLeftNote(2, 10, 60_000), ', about 4 min left');
   assert.equal(timeLeftNote(9, 10, 9 * 1000), ', about 1 min left');
   assert.equal(timeLeftNote(10, 10, 60_000), '', 'nothing left');
+  assert.equal(timeLeftNote(2, 200, 60_000, 5 * 60_000), ', about 5 min left', 'capped at the budget left');
 
   const m = planMutants(baseline)[0]!;
   const notRun = notRunResult(m, 15);

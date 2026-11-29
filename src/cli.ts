@@ -142,6 +142,17 @@ function cmdScan(): void {
     process.exit(2);
   }
 
+  // Every numeric option is checked before the baseline, which can take many minutes.
+  const maxMutants = Number(values['max-mutants']);
+  if (!Number.isInteger(maxMutants) || maxMutants < 1) {
+    console.error(`--max-mutants must be a whole number of at least 1, got "${values['max-mutants']}".`);
+    process.exit(2);
+  }
+  const budget = values.budget === undefined ? undefined : Number(values.budget);
+  if (budget !== undefined && !(budget > 0)) {
+    console.error(`--budget must be a number of minutes above 0, got "${values.budget}".`);
+    process.exit(2);
+  }
   const scanStarted = Date.now();
   const baselineRuns = Number(values['baseline-runs']);
   if (!Number.isInteger(baselineRuns) || baselineRuns < 1) {
@@ -174,16 +185,6 @@ function cmdScan(): void {
     process.exit(2);
   }
 
-  const maxMutants = Number(values['max-mutants']);
-  if (!Number.isInteger(maxMutants) || maxMutants < 1) {
-    console.error(`--max-mutants must be a whole number of at least 1, got "${values['max-mutants']}".`);
-    process.exit(2);
-  }
-  const budget = values.budget === undefined ? undefined : Number(values.budget);
-  if (budget !== undefined && !(budget > 0)) {
-    console.error(`--budget must be a number of minutes above 0, got "${values.budget}".`);
-    process.exit(2);
-  }
   const exclude = scanExcludes(values.exclude, ignoreEndpoints);
   const mutants = planMutants(baseline, {
     operators,
@@ -229,7 +230,7 @@ function cmdScan(): void {
     result = { ...result, durationMs: Date.now() - started };
     results.push(result);
     faultsRun++;
-    const left = timeLeftNote(faultsRun, toRun, Date.now() - faultsStarted);
+    const left = timeLeftNote(faultsRun, toRun, Date.now() - faultsStarted, budget === undefined ? undefined : budget * 60_000 - (Date.now() - scanStarted));
     console.log(`   [${i + 1}/${mutants.length}] ${m.method} ${path} ${OPERATORS[m.operator].label}: ${result.outcome}${result.outcome === 'unstable' || result.outcome === 'no-visible-effect' ? ` (${result.reason})` : ''}${left}`);
   });
 

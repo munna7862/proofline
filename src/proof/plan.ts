@@ -310,11 +310,14 @@ export function withinBudget(startedAt: number, budgetMinutes: number | undefine
 
 /**
  * The progress estimate after `done` of `total` faults: the average time per fault run so far
- * times the faults left, rounded up to whole minutes. Empty until one fault has run.
+ * times the faults left, capped at the budget left, rounded up to whole minutes. Empty until one
+ * fault has run.
  */
-export function timeLeftNote(done: number, total: number, elapsedMs: number): string {
+export function timeLeftNote(done: number, total: number, elapsedMs: number, budgetLeftMs?: number): string {
   if (done <= 0 || done >= total || elapsedMs <= 0) return '';
-  const minutes = Math.ceil(((elapsedMs / done) * (total - done)) / 60_000);
+  // With a budget, the scan stops when it runs out, whatever is left to do.
+  const estimate = Math.min((elapsedMs / done) * (total - done), budgetLeftMs ?? Infinity);
+  const minutes = Math.max(1, Math.ceil(estimate / 60_000));
   return `, about ${minutes} min left`;
 }
 
