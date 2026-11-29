@@ -509,6 +509,31 @@ document.getElementById('open').addEventListener('click', () => {
 </script>
 </body></html>`;
 
+// A form prefilled from GET /api/prefs. Its test never checks the value, so a fault that blanks
+// or breaks it slips through, even though only the field's value changes (S6-T1 ground truth).
+const PREFS_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Preferences</title></head><body>
+<main><h1>Preferences</h1><label>Display name <input id="display-name"></label></main>
+<script>
+fetch('/api/prefs').then((res) => res.json()).then((p) => { document.getElementById('display-name').value = p.name; })
+  .catch(() => {}).finally(() => { document.body.dataset.ready = 'yes'; });
+</script>
+</body></html>`;
+
+// A greeting from GET /api/greeting that the test leaves before it ends. The changed greeting is
+// gone from the last page, so its faults must stay "slipped through" (S6-T1 ground truth).
+const WELCOME_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Welcome</title></head><body>
+<main><p id="greeting">Loading</p><a href="/welcome/done">Continue</a></main>
+<script>
+fetch('/api/greeting').then((res) => res.json()).then((g) => { document.getElementById('greeting').textContent = g.text; })
+  .catch(() => { document.getElementById('greeting').textContent = 'Hello'; })
+  .finally(() => { document.body.dataset.ready = 'yes'; });
+</script>
+</body></html>`;
+
+const WELCOME_DONE_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Done</title></head><body>
+<main><p>All set</p></main>
+</body></html>`;
+
 // A sale banner from GET /api/banner. Its only test is flaky in the baseline (banner.spec.ts).
 const BANNER_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Banner</title></head><body>
 <main><p id="banner">Loading</p></main>
@@ -684,6 +709,8 @@ export function startShop(port = Number(process.env.PORT ?? 4173)): Promise<Serv
     // Nobody signs in on the demo shop, so the account endpoint always answers 401.
     if (url.pathname === '/api/account' && req.method === 'GET') return json(401, { user: null });
     if (url.pathname === '/api/tips' && req.method === 'GET') return json(200, { tip: 'Pack a reusable bag' });
+    if (url.pathname === '/api/prefs' && req.method === 'GET') return json(200, { name: 'Asha' });
+    if (url.pathname === '/api/greeting' && req.method === 'GET') return json(200, { text: 'Welcome back' });
     if (url.pathname === '/api/flags' && req.method === 'GET') return json(200, { newCheckout: true, label: 'beta', maxItems: 9 });
     if (url.pathname === '/api/banner' && req.method === 'GET') return json(200, { text: 'Winter sale: 20% off' });
     if (url.pathname === '/socket.io/' && req.method === 'GET') return json(200, { sid: 'demo', upgrades: [], pingInterval: 25000 });
@@ -708,6 +735,9 @@ export function startShop(port = Number(process.env.PORT ?? 4173)): Promise<Serv
     if (url.pathname === '/exit/cart') return res.end(EXIT_PAGE);
     if (url.pathname === '/early/list') return res.end(EARLY_PAGE);
     if (url.pathname === '/banner') return res.end(BANNER_PAGE);
+    if (url.pathname === '/prefs') return res.end(PREFS_PAGE);
+    if (url.pathname === '/welcome') return res.end(WELCOME_PAGE);
+    if (url.pathname === '/welcome/done') return res.end(WELCOME_DONE_PAGE);
     if (url.pathname === '/later/list') return res.end(LATER_PAGE);
     if (url.pathname === '/relabel/start') return res.end(RELABEL_PAGE);
     if (url.pathname === '/linger/start') return res.end(LINGER_PAGE);

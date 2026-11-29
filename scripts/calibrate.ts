@@ -12,7 +12,7 @@ import { chromium, type BrowserContext, type Page } from 'playwright-core';
 import { attachCoverage, CoverageRecorder, flushCoverage } from '../src/coverage/collector.ts';
 import { aggregateCoverage } from '../src/coverage/aggregate.ts';
 import { parseCoverageConfig } from '../src/config.ts';
-import { injectMutant, NetworkRecorder, visibleTextHash } from '../src/proof/inject.ts';
+import { injectMutant, NetworkRecorder, receiversStillShown, visibleTextHash } from '../src/proof/inject.ts';
 import { applyRecheck, baselineTextHashes, flakyInBaseline, judgeMutant, plannedResult, planMutants, recheckTargets, stableBaseline, summarizeProof } from '../src/proof/plan.ts';
 import { renderReport } from '../src/report/html.ts';
 import { renderMarkdown } from '../src/report/markdown.ts';
@@ -407,6 +407,22 @@ const tests: DemoTest[] = [
       if (n === 2) throw new Error('flaky: fails on its second invocation only (demo)');
     },
   },
+  // demo/tests/visible.spec.ts: real gaps that must not be triaged as "no visible effect"
+  {
+    testId: 'v1', title: 'preferences page opens', file: 'demo/tests/visible.spec.ts', line: 9, start: '/prefs',
+    body: async (page) => {
+      await eventually(async () => (await page.locator('body').getAttribute('data-ready')) === 'yes', 'prefs loaded');
+      await page.getByRole('heading', { name: 'Preferences' }).waitFor({ timeout: 2000 });
+    },
+  },
+  {
+    testId: 'v2', title: 'welcome leads on', file: 'demo/tests/visible.spec.ts', line: 15, start: '/welcome',
+    body: async (page) => {
+      await eventually(async () => (await page.locator('body').getAttribute('data-ready')) === 'yes', 'greeting loaded');
+      await page.getByRole('link', { name: 'Continue' }).click({ timeout: 2000 });
+      await page.getByText('All set').waitFor({ timeout: 2000 });
+    },
+  },
   // demo/tests/banner.spec.ts: flaky in the baseline (fails on every second baseline run)
   {
     testId: 'b1', title: 'sale banner shows', file: 'demo/tests/banner.spec.ts', line: 28, start: '/banner',
@@ -499,7 +515,7 @@ async function main() {
           const ctx = await browser.newContext();
           const state = await injectMutant(ctx, m);
           const status = await runTest(ctx, t);
-          const textHash = await visibleTextHash(ctx);
+          const textHash = receiversStillShown(state) ? await visibleTextHash(ctx) : undefined;
           await ctx.close();
           hits.push({ ...ref, mutantId: m.id, hit: state.hit, changed: state.changed, status, ...(textHash ? { textHash } : {}) });
         }

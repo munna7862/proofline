@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { BrowserContext, Request, Response } from 'playwright-core';
+import type { BrowserContext, Frame, Request, Response } from 'playwright-core';
 import { endpointKey, normalizePath } from '../util/normalize.ts';
 import { OPERATORS } from './operators.ts';
 import type { EndpointUse, Mutant } from '../types.ts';
@@ -43,6 +43,17 @@ export class NetworkRecorder {
 export interface InjectionState {
   hit: boolean;
   changed: boolean;
+  /** Frames that received a changed response, with their URL at that moment (S6-T1). */
+  receivers?: { frame: Frame; url: string }[];
+}
+
+/**
+ * True when every frame that received a changed response is still open on the URL it had
+ * then. A test (or an afterEach hook) that navigated away or closed the page ends on a page
+ * the changed data never reached, so its end text proves nothing about what the app showed.
+ */
+export function receiversStillShown(state: InjectionState): boolean {
+  return (state.receivers ?? []).every(({ frame, url }) => !frame.isDetached() && frame.url() === url);
 }
 
 /**
@@ -68,8 +79,19 @@ export async function injectMutant(context: BrowserContext, mutant: Mutant): Pro
       }
       state.hit = true;
 
+      const noteReceiver = () => {
+        try {
+          const frame = req.frame();
+          (state.receivers ??= []).push({ frame, url: frame.url() });
+        } catch {
+          // A service worker request has no frame: there is no page to compare, so never triage.
+          (state.receivers ??= []).push({ frame: { isDetached: () => true, url: () => '' } as unknown as Frame, url: '' });
+        }
+      };
+
       if (op.id === 'http-500') {
         state.changed = true;
+        noteReceiver();
         return route.fulfill({
           status: 500,
           contentType: 'application/json',
@@ -78,6 +100,7 @@ export async function injectMutant(context: BrowserContext, mutant: Mutant): Pro
       }
       if (op.id === 'network-fail') {
         state.changed = true;
+        noteReceiver();
         return route.abort('failed');
       }
 
@@ -92,6 +115,7 @@ export async function injectMutant(context: BrowserContext, mutant: Mutant): Pro
       const mutated = op.mutate?.(parsed);
       if (mutated === undefined) return route.fulfill({ response, body: text });
       state.changed = true;
+      noteReceiver();
       return route.fulfill({ response, body: JSON.stringify(mutated) });
     },
   );
@@ -100,20 +124,32 @@ export async function injectMutant(context: BrowserContext, mutant: Mutant): Pro
 }
 
 /**
- * A short hash of the visible text of every open page when a test ends (S6-T1), so a fault run
- * can be compared with the baseline without keeping any page text. Undefined when a page
- * cannot be read in time: then nothing is compared.
+ * A short hash of what every open page shows when a test ends (S6-T1): the visible text of
+ * every frame, plus the values of form fields and the state of checkboxes, which visible text
+ * leaves out. Only the hash is kept, never the text. Undefined when nothing could be read in
+ * time or every page is empty (closed, blank): then nothing is compared.
  */
 export async function visibleTextHash(context: BrowserContext, timeoutMs = 2000): Promise<string | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const read = Promise.all(context.pages().filter((p) => !p.isClosed()).map((p) =>
-      p.evaluate(() => (document.body ? document.body.innerText : ''))));
-    const timeout = new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), timeoutMs).unref());
+    const frames = context.pages().filter((p) => !p.isClosed()).flatMap((p) => p.frames());
+    const read = Promise.all(frames.map((f) => f.evaluate(() => {
+      const parts = [document.body ? document.body.innerText : ''];
+      for (const el of document.querySelectorAll('input, textarea, select')) {
+        const field = el as HTMLInputElement;
+        parts.push(field.type === 'checkbox' || field.type === 'radio' ? String(field.checked) : field.value);
+      }
+      return parts.join(' | ');
+    }).catch(() => '')));
+    const timeout = new Promise<undefined>((resolve) => { timer = setTimeout(() => resolve(undefined), timeoutMs); });
     const texts = await Promise.race([read, timeout]);
     if (!texts) return undefined;
     const normalized = texts.map((t) => t.replace(/\s+/g, ' ').trim()).join('\n');
+    if (!normalized.replace(/[\s|]/g, '')) return undefined;
     return createHash('sha256').update(normalized).digest('hex').slice(0, 16);
   } catch {
     return undefined;
+  } finally {
+    clearTimeout(timer);
   }
 }

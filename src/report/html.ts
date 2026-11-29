@@ -135,7 +135,9 @@ function proofSection(p: ProofSummary): string {
           ? `<ul class="plain">${r.survivors.map((t) => `<li>${esc(t.title)} <span class="muted">${esc(t.file)}:${t.line}</span></li>`).join('')}</ul>`
           : r.outcome === 'killed'
             ? `<span class="muted">${r.killers.map((t) => esc(t.title)).join(', ')}</span>`
-            : r.outcome === 'unstable' || r.outcome === 'no-visible-effect'
+            : r.outcome === 'no-visible-effect'
+              ? `<span class="muted">${esc(r.reason ?? '')}. Not counted in the score; check these tests:</span><ul class="plain">${r.survivors.map((t) => `<li>${esc(t.title)} <span class="muted">${esc(t.file)}:${t.line}</span></li>`).join('')}</ul>`
+            : r.outcome === 'unstable'
               ? `<span class="muted">${esc(r.reason ?? '')}. Not counted in the score.</span>`
               : '';
       return `<tr data-outcome="${r.outcome}">

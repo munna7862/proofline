@@ -93,7 +93,7 @@ The Playwright reporter, `npx proofline report` and `npx proofline scan` read `p
 ### Fault check results
 
 - **Caught**: at least one test failed while the API was broken. **Slipped through**: the response changed and every test that received it passed. Score = caught / (caught + slipped through).
-- **No visible effect**: the response changed, every test passed, and every one ended on exactly the page text it ended on without the fault. The app may not show that data at all, so it is outside the score; the report lists these so you can check. Only a hash of the page text is kept.
+- **No visible effect**: the response changed, every test passed, and every one ended on exactly the page text and form values it ended on without the fault, still on the page that received the change. The app may not show that data at all, so it is outside the score. Changes shown only in images, charts (canvas), attributes or styles are not seen, so the report lists the tests that received each of these faults for you to check. Only a hash of the page is kept.
 - **Unstable**, **not applicable** and **not reached** are listed and outside the score too.
 
 ### Fault check options

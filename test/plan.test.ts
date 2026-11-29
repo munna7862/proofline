@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { alreadyFailing, applyRecheck, baselineTextHashes, flakyInBaseline, isInfrastructureEndpoint, stableBaseline, pathOf, skippedEndpoints, skippedNote, judgeMutant, plannedResult, planMutants, proofHeadline, recheckTargets, summarizeProof } from '../src/proof/plan.ts';
 import { renderReport } from '../src/report/html.ts';
+import { receiversStillShown } from '../src/proof/inject.ts';
 import { renderMarkdown } from '../src/report/markdown.ts';
 import type { MutantHitRecord, TestNetworkRecord } from '../src/types.ts';
 
@@ -244,4 +245,14 @@ test('3+ killers, survived and n/a faults are not re-checked', () => {
   const r = caughtBy();
   assert.equal(r.outcome, 'survived');
   assert.deepEqual(recheckTargets(r), []);
+});
+
+test('a fault run is compared only while the frames that received the change still show it', () => {
+  const frame = (url: string, detached = false) => ({ isDetached: () => detached, url: () => url });
+  const state = (receivers: { frame: ReturnType<typeof frame>; url: string }[]) =>
+    ({ hit: true, changed: true, receivers }) as unknown as Parameters<typeof receiversStillShown>[0];
+  assert.equal(receiversStillShown(state([{ frame: frame('http://h/a'), url: 'http://h/a' }])), true);
+  assert.equal(receiversStillShown(state([{ frame: frame('http://h/b'), url: 'http://h/a' }])), false, 'navigated away');
+  assert.equal(receiversStillShown(state([{ frame: frame('http://h/a', true), url: 'http://h/a' }])), false, 'page closed');
+  assert.equal(receiversStillShown({ hit: false, changed: false }), true, 'nothing received');
 });
