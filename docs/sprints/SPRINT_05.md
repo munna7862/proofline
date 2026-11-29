@@ -40,7 +40,7 @@
   - `aggregateCoverage` counts a test with inventory on a view as its visitor.
   - Unit test; calibration unchanged (or explained).
 
-- [ ] **S5-T4 Summary schema version (2 h)**
+- [x] **S5-T4 Summary schema version (2 h)**
   Accept:
   - `schemaVersion: 1` on `CoverageSummary` and `ProofSummary`, written by `writeReport`.
   - `loadSummaries` skips a missing or different version with a one-line message naming the file; `scan`, `report`, `replay` and `check` keep working.

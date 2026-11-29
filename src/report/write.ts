@@ -1,40 +1,67 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { ensureDir, paths } from '../util/store.ts';
+import { displayPath, ensureDir, paths } from '../util/store.ts';
 import { renderReport } from './html.ts';
 import { renderMarkdown } from './markdown.ts';
+import { SUMMARY_SCHEMA_VERSION } from '../types.ts';
 import type { CoverageSummary, ProofSummary } from '../types.ts';
 
 const COVERAGE_FILE = () => join(paths.report, 'coverage-summary.json');
 const PROOF_FILE = () => join(paths.report, 'proof-summary.json');
 
-function readIf<T>(file: string): T | undefined {
-  return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as T) : undefined;
-}
-
-export function loadSummaries(): { coverage?: CoverageSummary; proof?: ProofSummary } {
-  const coverage = readIf<CoverageSummary>(COVERAGE_FILE());
-  return { coverage: coverage && upgradeCoverage(coverage), proof: readIf<ProofSummary>(PROOF_FILE()) };
-}
+const REBUILD = {
+  coverage: 'Run your Playwright tests to rebuild it.',
+  proof: 'Run "npx proofline scan" to rebuild it.',
+};
 
 /**
- * Fills fields added after a summary was written, so a coverage summary left on disk by an
- * older Proofline still renders when `scan` re-renders the combined report after an upgrade.
+ * A summary read from disk, or the reason it is ignored (ADR-007). A summary with a missing or
+ * different schema version came from another Proofline and is never shown or gated on.
  */
-export function upgradeCoverage(c: CoverageSummary): CoverageSummary {
+export function acceptSummary<T extends { schemaVersion?: unknown }>(
+  raw: unknown,
+  file: string,
+  kind: keyof typeof REBUILD,
+): { summary?: T; skipped?: string } {
+  const version = raw && typeof raw === 'object' ? (raw as { schemaVersion?: unknown }).schemaVersion : undefined;
+  if (version === SUMMARY_SCHEMA_VERSION) return { summary: raw as T };
+  const found = version === undefined ? 'schema version missing' : `schema version ${String(JSON.stringify(version)).slice(0, 20)}`;
+  return { skipped: ignored(file, `${found}, this Proofline reads ${SUMMARY_SCHEMA_VERSION}`, kind) };
+}
+
+const ignored = (file: string, why: string, kind: keyof typeof REBUILD) =>
+  `[proofline] Ignored ${displayPath(file)}: ${why}. ${REBUILD[kind]}`;
+
+function readIf<T extends { schemaVersion?: unknown }>(file: string, kind: keyof typeof REBUILD, warn: (line: string) => void): T | undefined {
+  if (!existsSync(file)) return undefined;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(file, 'utf8').replace(/^﻿/, ''));
+  } catch {
+    // A truncated or hand-edited file is treated like one from another version.
+    warn(ignored(file, 'not valid JSON', kind));
+    return undefined;
+  }
+  const { summary, skipped } = acceptSummary<T>(raw, file, kind);
+  if (skipped) warn(skipped);
+  return summary;
+}
+
+/** Both summaries on disk that this Proofline can read. Skipped files are named on stderr. */
+export function loadSummaries(warn: (line: string) => void = (line) => console.error(line)): { coverage?: CoverageSummary; proof?: ProofSummary } {
   return {
-    ...c,
-    neverEnabled: c.neverEnabled ?? 0,
-    testsExcluded: c.testsExcluded ?? 0,
-    views: c.views.map((v) => ({ ...v, neverEnabled: v.neverEnabled ?? [] })),
+    coverage: readIf<CoverageSummary>(COVERAGE_FILE(), 'coverage', warn),
+    proof: readIf<ProofSummary>(PROOF_FILE(), 'proof', warn),
   };
 }
 
 /** Save whichever summary changed, then re-render the combined report from both. */
 export function writeReport(update: { coverage?: CoverageSummary; proof?: ProofSummary }, project = basename(process.cwd())): string {
   ensureDir(paths.report);
-  if (update.coverage) writeFileSync(COVERAGE_FILE(), JSON.stringify(update.coverage, null, 2));
-  if (update.proof) writeFileSync(PROOF_FILE(), JSON.stringify(update.proof, null, 2));
+  // aggregateCoverage and summarizeProof set the version too; stamping here keeps every written file current.
+  const versioned = <T extends object>(summary: T) => JSON.stringify({ ...summary, schemaVersion: SUMMARY_SCHEMA_VERSION }, null, 2);
+  if (update.coverage) writeFileSync(COVERAGE_FILE(), versioned(update.coverage));
+  if (update.proof) writeFileSync(PROOF_FILE(), versioned(update.proof));
   const { coverage, proof } = loadSummaries();
   const htmlPath = join(paths.report, 'index.html');
   writeFileSync(htmlPath, renderReport({ project, coverage, proof }));

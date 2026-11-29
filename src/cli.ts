@@ -169,16 +169,19 @@ function cmdCheck(): void {
   const { values } = parseArgs({ args: rest, options: { 'min-coverage': { type: 'string' }, 'min-proof': { type: 'string' } } });
   const { coverage, proof } = loadSummaries();
   let failed = false;
+  // A missing or ignored summary never passes the gate, even at min 0, and never prints a made-up 0%.
   if (values['min-coverage']) {
-    const s = coverage?.score ?? 0;
-    const ok = s >= Number(values['min-coverage']);
-    console.log(`UI coverage ${s}% (min ${values['min-coverage']}%): ${ok ? 'ok' : 'FAIL'}`);
+    const ok = coverage !== undefined && coverage.score >= Number(values['min-coverage']);
+    console.log(coverage
+      ? `UI coverage ${coverage.score}% (min ${values['min-coverage']}%): ${ok ? 'ok' : 'FAIL'}`
+      : `UI coverage: no valid summary, run your Playwright tests first (min ${values['min-coverage']}%): FAIL`);
     failed ||= !ok;
   }
   if (values['min-proof']) {
-    const s = proof?.score ?? 0;
-    const ok = s >= Number(values['min-proof']);
-    console.log(`Fault check ${s}% (min ${values['min-proof']}%): ${ok ? 'ok' : 'FAIL'}`);
+    const ok = proof !== undefined && proof.score >= Number(values['min-proof']);
+    console.log(proof
+      ? `Fault check ${proof.score}% (min ${values['min-proof']}%): ${ok ? 'ok' : 'FAIL'}`
+      : `Fault check: no valid summary, run "npx proofline scan" first (min ${values['min-proof']}%): FAIL`);
     failed ||= !ok;
   }
   process.exit(failed ? 1 : 0);

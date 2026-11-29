@@ -69,6 +69,7 @@ test('report and the Playwright reporter share the project coverage file', () =>
     const cli = run([CLI, 'report']);
     assert.equal(cli.status, 0, cli.stderr);
     const summary = read();
+    assert.equal(summary.schemaVersion, 1);
     assert.equal(summary.tested, 1);
     assert.equal(summary.total, 2);
     assert.deepEqual(summary.views.map(({ view }) => view), ['Account settings']);
@@ -87,6 +88,48 @@ test('report and the Playwright reporter share the project coverage file', () =>
     assert.equal(malformed.status, 2);
     assert.match(malformed.stderr, /viewRules\[0\]\.pattern is not a valid regular expression/);
     assert.equal(readFileSync(report, 'utf8'), previous);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('summaries from another schema version are ignored: report rebuilds, check fails, replay explains', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proofline-schema-'));
+  try {
+    const env = { ...process.env };
+    delete env.PROOFLINE_DIR;
+    const run = (args: string[]) => spawnSync(process.execPath, [CLI, ...args], { cwd: dir, env, encoding: 'utf8' });
+    const reportDir = join(dir, '.proofline', 'report');
+    mkdirSync(reportDir, { recursive: true });
+    // An S1-era coverage summary (no schemaVersion, no neverEnabled) and an old proof summary.
+    writeFileSync(join(reportDir, 'coverage-summary.json'), JSON.stringify({ generatedAt: 'x', tests: 1, score: 90, tested: 9, total: 10, views: [] }));
+    // The stale proof summary holds fault "abc", so replay finds it only if the version check is skipped.
+    const mutant = { id: 'abc', operator: 'http-500', method: 'GET', pattern: 'http://h/api/x', tests: [] };
+    writeFileSync(join(reportDir, 'proof-summary.json'), JSON.stringify({
+      generatedAt: 'x', score: 95, killed: 19, survived: 1, results: [{ mutant, outcome: 'killed', survivors: [], killers: [], durationMs: 1 }],
+    }));
+
+    const report = run(['report']);
+    assert.equal(report.status, 0, report.stderr);
+    assert.match(report.stderr, /Ignored \.proofline\/report\/proof-summary\.json: schema version missing, this Proofline reads 1\. Run "npx proofline scan" to rebuild it\./);
+    const html = readFileSync(join(reportDir, 'index.html'), 'utf8');
+    assert.doesNotMatch(html, /95%|19 caught/);
+
+    const check = run(['check', '--min-proof', '0']);
+    assert.equal(check.status, 1);
+    assert.match(check.stdout, /Fault check: no valid summary, run "npx proofline scan" first \(min 0%\): FAIL/);
+    assert.match(check.stderr, /Ignored \.proofline\/report\/proof-summary\.json/);
+
+    const replay = run(['replay', 'abc']);
+    assert.equal(replay.status, 2);
+    assert.match(replay.stderr, /Ignored \.proofline\/report\/proof-summary\.json/);
+    assert.match(replay.stderr, /Fault "abc" not found/);
+
+    // A truncated file is ignored the same way instead of crashing the command.
+    writeFileSync(join(reportDir, 'proof-summary.json'), '{"generatedAt": "x", "score"');
+    const truncated = run(['report']);
+    assert.equal(truncated.status, 0, truncated.stderr);
+    assert.match(truncated.stderr, /Ignored \.proofline\/report\/proof-summary\.json: not valid JSON\. Run "npx proofline scan" to rebuild it\./);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

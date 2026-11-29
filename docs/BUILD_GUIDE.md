@@ -56,7 +56,7 @@ npx proofline scan
    └─ report adds the fault check + "Fix these first"
 
 npx proofline replay <id>     watch one fault happen, headed
-npx proofline check --min-coverage 50 --min-proof 70     CI gate, exits 1 below thresholds
+npx proofline check --min-coverage 50 --min-proof 70     CI gate, exits 1 below thresholds or without a valid summary
 ```
 
 ### The five faults (each one is a real bug class)

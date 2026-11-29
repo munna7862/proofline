@@ -64,6 +64,9 @@
 - Not reached / not applicable / unstable / error are shown but excluded from the score.
 - Score = killed / (killed + survived).
 
+## Summary files
+- `coverage-summary.json` and `proof-summary.json` carry `schemaVersion` (ADR-007). A summary with a missing or different version is ignored with a one-line message on stderr, never shown in the report and never passed by `check`.
+
 ## Known limits (see RISKS.md)
 - Requests made by Node (`request` fixture) are not injected, only browser fetch/xhr.
 - Tests that create their own contexts with `browser.newContext()` are not covered yet.

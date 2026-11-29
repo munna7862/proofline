@@ -1,5 +1,6 @@
 import { shortHash } from '../util/normalize.ts';
 import { DEFAULT_OPERATORS, OPERATORS } from './operators.ts';
+import { SUMMARY_SCHEMA_VERSION } from '../types.ts';
 import type {
   Mutant,
   MutantHitRecord,
@@ -234,6 +235,7 @@ export function summarizeProof(results: MutantResult[]): ProofSummary {
   }
 
   return {
+    schemaVersion: SUMMARY_SCHEMA_VERSION,
     generatedAt: new Date().toISOString(),
     score: killed + survived ? Math.round((killed / (killed + survived)) * 1000) / 10 : 0,
     killed,
