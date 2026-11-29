@@ -17,7 +17,7 @@ Planned in [SPRINT_05.md](SPRINT_05.md).
 - [x] `proofline.config.json` with ignoreViews, ignoreElements, and viewRules
 - [x] Default infrastructure endpoint excludes for `/socket.io` and suite `/api/test/*` backdoors (S5-T1)
 - `proofline merge` for CI shards
-- S3-6 views with inventory but no visitors
+- [x] S3-6 views with inventory but no visitors (S5-T3)
 - [x] S3-10 `schemaVersion` on both summaries (S5-T4, ADR-007)
 
 ## Sprint 6: Trustworthy fault results (week 6)

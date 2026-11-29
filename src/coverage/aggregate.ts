@@ -275,6 +275,12 @@ export function aggregateCoverage(all: TestCoverageRecord[], opts: AggregateOpti
     }
     for (const [view, els] of Object.entries(rec.inventory)) {
       if (ignoreViews.has(view)) continue;
+      // A test that inventoried a view was on it, even if its view message was lost (S3-6).
+      if (els.length) {
+        const by = visitedViews.get(view) ?? new Set<string>();
+        by.add(rec.title);
+        visitedViews.set(view, by);
+      }
       const map = elements.get(view) ?? new Map<string, ElementCoverage>();
       const observed = observedByView.get(view) ?? {
         locationsByKey: new Map(), testsByLocation: new Map(), pathsWithPositions: new Set<string>(),

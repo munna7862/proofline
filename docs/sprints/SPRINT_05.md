@@ -35,7 +35,7 @@
   - Unit test with temporary directories; CLI help and README updated; Windows paths work.
   - Demo check: two half runs merged equal one full run (`npm run demo:merge`).
 
-- [ ] **S5-T3 Every reported view has a visitor (1.5 h)**
+- [x] **S5-T3 Every reported view has a visitor (1.5 h)**
   Accept:
   - `aggregateCoverage` counts a test with inventory on a view as its visitor.
   - Unit test; calibration unchanged (or explained).
