@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Proofline report: demo-shop</title>
+<title>Proofline report: demo</title>
 <style>
 :root{--paper:#f4f6f8;--card:#fff;--ink:#17202b;--muted:#5b6876;--line:#d7dde3;--brand:#2a3fd6;--cov:#2a3fd6;--good:#17795a;--good-bg:#e3f4ec;--bad:#b42318;--bad-bg:#fde8e6;--warn:#8a5a00;--warn-bg:#fdf3dc}
 @media (prefers-color-scheme:dark){:root{--paper:#11161c;--card:#19212a;--ink:#e6ebf0;--muted:#97a3b0;--line:#2c3742;--brand:#8b9bff;--cov:#8b9bff;--good:#5fd0a5;--good-bg:#12382b;--bad:#ff8a7a;--bad-bg:#43191a;--warn:#f2c46b;--warn-bg:#3a2d12}}
@@ -36,7 +36,9 @@ h4{margin:0;font-size:15px}
 .chips{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:13px;background:var(--paper)}
 .chip-gap{border-color:var(--bad);background:var(--bad-bg)}
+.chip-na{border-style:dashed;color:var(--muted)}
 .role{color:var(--muted);font-size:12px}
+.chip-note{color:var(--muted);font-size:12px}
 details{margin-top:10px}
 summary{cursor:pointer;color:var(--muted);font-size:13px}
 details .chips{margin-top:8px}
@@ -54,7 +56,8 @@ tr:last-child td{border-bottom:0}
 .badge{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;white-space:nowrap}
 .badge-killed{background:var(--good-bg);color:var(--good)}
 .badge-survived{background:var(--bad-bg);color:var(--bad)}
-.badge-not-reached,.badge-not-applicable,.badge-error{background:var(--warn-bg);color:var(--warn)}
+.notices{border-left:4px solid var(--warn);background:var(--warn-bg);padding:.5rem 1rem;margin:1rem 0}.notices p{margin:.25rem 0}
+.badge-no-visible-effect,.badge-unstable,.badge-not-reached,.badge-not-applicable,.badge-error{background:var(--warn-bg);color:var(--warn)}
 .copy{border:1px dashed var(--line);background:transparent;color:var(--ink);border-radius:6px;padding:3px 8px;cursor:pointer}
 .copy.done{border-style:solid;border-color:var(--good);color:var(--good)}
 button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
@@ -75,27 +78,32 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 <main>
   <div class="top">
     <p class="brand">Proof<span>line</span></p>
-    <p class="muted">demo-shop, generated 10/3/2026, 11:06:09 AM</p>
+    <p class="muted">demo, generated 5/12/2026, 4:11:56 pm</p>
   </div>
+  
   <div class="scores"><div class="score">
           <p class="score-name">UI coverage</p>
-          <p class="score-value">29%</p>
-          <div class="meter meter-cov" role="img" aria-label="29%"><span style="width:28.6%"></span></div>
-          <p class="muted">2 of 7 interactive elements touched by 3 tests</p>
+          <p class="score-value">39%</p>
+          <div class="meter meter-cov" role="img" aria-label="39%"><span style="width:38.8%"></span></div>
+          <p class="muted">59 of 152 interactive elements touched by 35 tests, 2 not applicable (never enabled)</p>
+          <p class="muted">1 test failed; their coverage is not counted</p>
         </div><div class="score">
           <p class="score-name">Fault check</p>
-          <p class="score-value">92%</p>
-          <div class="meter meter-proof" role="img" aria-label="92%"><span style="width:91.7%"></span></div>
-          <p class="muted">11 of 12 injected faults caught</p>
+          <p class="score-value">68%</p>
+          <div class="meter meter-proof" role="img" aria-label="68%"><span style="width:68.2%"></span></div>
+          <p class="muted">15 of 22 injected faults caught, 4 no visible effect, 1 unstable (flaky test), 15 not applicable</p>
+          <p class="muted">1 test was flaky in the baseline and judged no fault: sale banner shows</p>
         </div></div>
-  <section id="fix-first"><h2>Fix these first</h2><ol class="fix"><li><strong>search box accepts input</strong> caught 0 of 8 faults in the APIs it calls. It passes even when its data is broken, so assert on what the page shows. <span class="muted">demo/tests/shop.spec.ts:27</span></li><li><strong><code>/</code></strong> has 5 elements no test touches, starting with Subscribe, About us, Cart (#).</li></ol></section>
+  <section id="fix-first"><h2>Fix these first</h2><ol class="fix"><li><strong>search box accepts input</strong> caught 0 of 8 faults in the APIs it calls. It passes even when its data is broken, so assert on what the page shows. <span class="muted">tests/shop.spec.ts:28</span></li><li><strong>preferences page opens</strong> caught 0 of 3 faults in the APIs it calls. It passes even when its data is broken, so assert on what the page shows. <span class="muted">tests/visible.spec.ts:9</span></li><li><strong>welcome leads on</strong> caught 0 of 3 faults in the APIs it calls. It passes even when its data is broken, so assert on what the page shows. <span class="muted">tests/visible.spec.ts:15</span></li><li><strong><code>/users/:param/notes</code></strong> has 1 elements no test touches, starting with Back to shop.</li></ol></section>
   <section id="proof">
     <h2>Fault check</h2>
     <p class="lede">Proofline broke each API your tests depend on, one way at a time, and re-ran only the tests that call it. A fault that slips through means no test noticed the app was broken.</p>
     <div class="filters" role="group" aria-label="Filter faults">
       <button class="filter is-on" data-filter="all">All</button>
-      <button class="filter" data-filter="survived">Slipped through (1)</button>
-      <button class="filter" data-filter="killed">Caught (11)</button>
+      <button class="filter" data-filter="survived">Slipped through (7)</button>
+      <button class="filter" data-filter="killed">Caught (15)</button>
+      <button class="filter" data-filter="no-visible-effect">No visible effect (4)</button>
+      <button class="filter" data-filter="unstable">Unstable (1)</button>
     </div>
     <div class="table-wrap"><table>
       <thead><tr><th>Endpoint</th><th>Fault</th><th>Result</th><th>Tests</th><th>Replay</th></tr></thead>
@@ -103,8 +111,56 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
         <td data-label="Endpoint"><code>GET /api/cart</code></td>
         <td data-label="Fault">Missing text</td>
         <td data-label="Result"><span class="badge badge-survived">Slipped through</span></td>
-        <td data-label="Tests"><ul class="plain"><li>adds a product to the cart <span class="muted">demo/tests/shop.spec.ts:21</span></li></ul></td>
+        <td data-label="Tests"><ul class="plain"><li>adds a product to the cart <span class="muted">tests/shop.spec.ts:22</span></li></ul></td>
         <td data-label="Replay"><button class="copy" data-copy="npx proofline replay 1e65wvm" aria-label="Copy replay command for 1e65wvm">1e65wvm</button></td>
+      </tr><tr data-outcome="survived">
+        <td data-label="Endpoint"><code>GET /api/greeting</code></td>
+        <td data-label="Fault">Missing text</td>
+        <td data-label="Result"><span class="badge badge-survived">Slipped through</span></td>
+        <td data-label="Tests"><ul class="plain"><li>welcome leads on <span class="muted">tests/visible.spec.ts:15</span></li></ul></td>
+        <td data-label="Replay"><button class="copy" data-copy="npx proofline replay 0plc6rf" aria-label="Copy replay command for 0plc6rf">0plc6rf</button></td>
+      </tr><tr data-outcome="survived">
+        <td data-label="Endpoint"><code>GET /api/greeting</code></td>
+        <td data-label="Fault">Server error (500)</td>
+        <td data-label="Result"><span class="badge badge-survived">Slipped through</span></td>
+        <td data-label="Tests"><ul class="plain"><li>welcome leads on <span class="muted">tests/visible.spec.ts:15</span></li></ul></td>
+        <td data-label="Replay"><button class="copy" data-copy="npx proofline replay 00z0vds" aria-label="Copy replay command for 00z0vds">00z0vds</button></td>
+      </tr><tr data-outcome="survived">
+        <td data-label="Endpoint"><code>GET /api/greeting</code></td>
+        <td data-label="Fault">Network failure</td>
+        <td data-label="Result"><span class="badge badge-survived">Slipped through</span></td>
+        <td data-label="Tests"><ul class="plain"><li>welcome leads on <span class="muted">tests/visible.spec.ts:15</span></li></ul></td>
+        <td data-label="Replay"><button class="copy" data-copy="npx proofline replay 0w8g8nn" aria-label="Copy replay command for 0w8g8nn">0w8g8nn</button></td>
+      </tr><tr data-outcome="survived">
+        <td data-label="Endpoint"><code>GET /api/prefs</code></td>
+        <td data-label="Fault">Missing text</td>
+        <td data-label="Result"><span class="badge badge-survived">Slipped through</span></td>
+        <td data-label="Tests"><ul class="plain"><li>preferences page opens <span class="muted">tests/visible.spec.ts:9</span></li></ul></td>
+        <td data-label="Replay"><button class="copy" data-copy="npx proofline replay 011gs44" aria-label="Copy replay command for 011gs44">011gs44</button></td>
+      </tr><tr data-outcome="survived">
+        <td data-label="Endpoint"><code>GET /api/prefs</code></td>
+        <td data-label="Fault">Server error (500)</td>
+        <td data-label="Result"><span class="badge badge-survived">Slipped through</span></td>
+        <td data-label="Tests"><ul class="plain"><li>preferences page opens <span class="muted">tests/visible.spec.ts:9</span></li></ul></td>
+        <td data-label="Replay"><button class="copy" data-copy="npx proofline replay 1mu3e9p" aria-label="Copy replay command for 1mu3e9p">1mu3e9p</button></td>
+      </tr><tr data-outcome="survived">
+        <td data-label="Endpoint"><code>GET /api/prefs</code></td>
+        <td data-label="Fault">Network failure</td>
+        <td data-label="Result"><span class="badge badge-survived">Slipped through</span></td>
+        <td data-label="Tests"><ul class="plain"><li>preferences page opens <span class="muted">tests/visible.spec.ts:9</span></li></ul></td>
+        <td data-label="Replay"><button class="copy" data-copy="npx proofline replay 04uo2fe" aria-label="Copy replay command for 04uo2fe">04uo2fe</button></td>
+      </tr><tr data-outcome="killed">
+        <td data-label="Endpoint"><code>POST /api/avatar</code></td>
+        <td data-label="Fault">Server error (500)</td>
+        <td data-label="Result"><span class="badge badge-killed">Caught</span></td>
+        <td data-label="Tests"><span class="muted">avatar upload saves</span></td>
+        <td data-label="Replay"><button class="copy" data-copy="npx proofline replay 0vhel5u" aria-label="Copy replay command for 0vhel5u">0vhel5u</button></td>
+      </tr><tr data-outcome="killed">
+        <td data-label="Endpoint"><code>POST /api/avatar</code></td>
+        <td data-label="Fault">Network failure</td>
+        <td data-label="Result"><span class="badge badge-killed">Caught</span></td>
+        <td data-label="Tests"><span class="muted">avatar upload saves</span></td>
+        <td data-label="Replay"><button class="copy" data-copy="npx proofline replay 1afrahx" aria-label="Copy replay command for 1afrahx">1afrahx</button></td>
       </tr><tr data-outcome="killed">
         <td data-label="Endpoint"><code>GET /api/cart</code></td>
         <td data-label="Fault">Empty result</td>
@@ -171,14 +227,354 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
         <td data-label="Result"><span class="badge badge-killed">Caught</span></td>
         <td data-label="Tests"><span class="muted">shows products with prices</span></td>
         <td data-label="Replay"><button class="copy" data-copy="npx proofline replay 0i7wfpi" aria-label="Copy replay command for 0i7wfpi">0i7wfpi</button></td>
+      </tr><tr data-outcome="killed">
+        <td data-label="Endpoint"><code>GET /api/tips</code></td>
+        <td data-label="Fault">Server error (500)</td>
+        <td data-label="Result"><span class="badge badge-killed">Caught</span></td>
+        <td data-label="Tests"><span class="muted">tip of the day loads</span></td>
+        <td data-label="Replay"><button class="copy" data-copy="npx proofline replay 1s7qau3" aria-label="Copy replay command for 1s7qau3">1s7qau3</button></td>
+      </tr><tr data-outcome="killed">
+        <td data-label="Endpoint"><code>GET /api/tips</code></td>
+        <td data-label="Fault">Network failure</td>
+        <td data-label="Result"><span class="badge badge-killed">Caught</span></td>
+        <td data-label="Tests"><span class="muted">tip of the day loads</span></td>
+        <td data-label="Replay"><button class="copy" data-copy="npx proofline replay 0k7oroo" aria-label="Copy replay command for 0k7oroo">0k7oroo</button></td>
+      </tr><tr data-outcome="no-visible-effect">
+        <td data-label="Endpoint"><code>GET /api/flags</code></td>
+        <td data-label="Fault">Missing text</td>
+        <td data-label="Result"><span class="badge badge-no-visible-effect">No visible effect</span></td>
+        <td data-label="Tests"><span class="muted">every test that received it ended on the same page text as in the baseline. Not counted in the score; check these tests:</span><ul class="plain"><li>shows products with prices <span class="muted">tests/shop.spec.ts:15</span></li><li>adds a product to the cart <span class="muted">tests/shop.spec.ts:22</span></li><li>search box accepts input <span class="muted">tests/shop.spec.ts:28</span></li></ul></td>
+        <td data-label="Replay"><button class="copy" data-copy="npx proofline replay 07d69jt" aria-label="Copy replay command for 07d69jt">07d69jt</button></td>
+      </tr><tr data-outcome="no-visible-effect">
+        <td data-label="Endpoint"><code>GET /api/flags</code></td>
+        <td data-label="Fault">Server error (500)</td>
+        <td data-label="Result"><span class="badge badge-no-visible-effect">No visible effect</span></td>
+        <td data-label="Tests"><span class="muted">every test that received it ended on the same page text as in the baseline. Not counted in the score; check these tests:</span><ul class="plain"><li>shows products with prices <span class="muted">tests/shop.spec.ts:15</span></li><li>adds a product to the cart <span class="muted">tests/shop.spec.ts:22</span></li><li>search box accepts input <span class="muted">tests/shop.spec.ts:28</span></li></ul></td>
+        <td data-label="Replay"><button class="copy" data-copy="npx proofline replay 132e0yi" aria-label="Copy replay command for 132e0yi">132e0yi</button></td>
+      </tr><tr data-outcome="no-visible-effect">
+        <td data-label="Endpoint"><code>GET /api/flags</code></td>
+        <td data-label="Fault">Network failure</td>
+        <td data-label="Result"><span class="badge badge-no-visible-effect">No visible effect</span></td>
+        <td data-label="Tests"><span class="muted">every test that received it ended on the same page text as in the baseline. Not counted in the score; check these tests:</span><ul class="plain"><li>shows products with prices <span class="muted">tests/shop.spec.ts:15</span></li><li>adds a product to the cart <span class="muted">tests/shop.spec.ts:22</span></li><li>search box accepts input <span class="muted">tests/shop.spec.ts:28</span></li></ul></td>
+        <td data-label="Replay"><button class="copy" data-copy="npx proofline replay 0hf9ekd" aria-label="Copy replay command for 0hf9ekd">0hf9ekd</button></td>
+      </tr><tr data-outcome="no-visible-effect">
+        <td data-label="Endpoint"><code>GET /api/flags</code></td>
+        <td data-label="Fault">Wrong numbers (+1)</td>
+        <td data-label="Result"><span class="badge badge-no-visible-effect">No visible effect</span></td>
+        <td data-label="Tests"><span class="muted">every test that received it ended on the same page text as in the baseline. Not counted in the score; check these tests:</span><ul class="plain"><li>shows products with prices <span class="muted">tests/shop.spec.ts:15</span></li><li>adds a product to the cart <span class="muted">tests/shop.spec.ts:22</span></li><li>search box accepts input <span class="muted">tests/shop.spec.ts:28</span></li></ul></td>
+        <td data-label="Replay"><button class="copy" data-copy="npx proofline replay 04k5hzj" aria-label="Copy replay command for 04k5hzj">04k5hzj</button></td>
+      </tr><tr data-outcome="unstable">
+        <td data-label="Endpoint"><code>GET /api/tips</code></td>
+        <td data-label="Fault">Missing text</td>
+        <td data-label="Result"><span class="badge badge-unstable">Unstable: flaky test</span></td>
+        <td data-label="Tests"><span class="muted">flaky test: &quot;tip of the day loads&quot; passed on re-run. Not counted in the score.</span></td>
+        <td data-label="Replay"><button class="copy" data-copy="npx proofline replay 16y24au" aria-label="Copy replay command for 16y24au">16y24au</button></td>
       </tr></tbody>
     </table></div>
-    <p class="muted note">3 more faults were skipped: the response had no data of that kind, or no test reached the endpoint.</p>
+    <p class="muted note">13 more faults were skipped: the response had no data of that kind, or no test reached the endpoint.</p>
+    <h3>Not applicable</h3>
+       <ul class="plain"><li><code>GET /api/account</code> Server error (500): <span class="muted">already failing in baseline (401)</span></li><li><code>GET /api/account</code> Network failure: <span class="muted">already failing in baseline (401)</span></li></ul>
+    <h3>Test strength</h3>
+    <p class="muted">Every test that received a caught or slipped fault, weakest first. A test that lets most faults through passes even when its data is broken.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Test</th><th>Faults received</th><th>Caught</th><th>Slipped through</th></tr></thead>
+      <tbody><tr><td data-label="Test">search box accepts input <span class="muted">tests/shop.spec.ts:28</span></td><td data-label="Faults received">8</td><td data-label="Caught">0</td><td data-label="Slipped through">8</td></tr><tr><td data-label="Test">preferences page opens <span class="muted">tests/visible.spec.ts:9</span></td><td data-label="Faults received">3</td><td data-label="Caught">0</td><td data-label="Slipped through">3</td></tr><tr><td data-label="Test">welcome leads on <span class="muted">tests/visible.spec.ts:15</span></td><td data-label="Faults received">3</td><td data-label="Caught">0</td><td data-label="Slipped through">3</td></tr><tr><td data-label="Test">shows products with prices <span class="muted">tests/shop.spec.ts:15</span></td><td data-label="Faults received">8</td><td data-label="Caught">5</td><td data-label="Slipped through">3</td></tr><tr><td data-label="Test">adds a product to the cart <span class="muted">tests/shop.spec.ts:22</span></td><td data-label="Faults received">12</td><td data-label="Caught">10</td><td data-label="Slipped through">2</td></tr><tr><td data-label="Test">avatar upload saves <span class="muted">tests/avatar.spec.ts:11</span></td><td data-label="Faults received">2</td><td data-label="Caught">2</td><td data-label="Slipped through">0</td></tr><tr><td data-label="Test">tip of the day loads <span class="muted">tests/tips.spec.ts:30</span></td><td data-label="Faults received">2</td><td data-label="Caught">2</td><td data-label="Slipped through">0</td></tr></tbody>
+    </table></div>
   </section>
   <section id="coverage">
     <h2>UI coverage</h2>
-    <p class="lede">What your tests touched. An element counts once a test clicks, types into, or changes it. A link also counts when a test visits the page it points to.</p>
+    <p class="lede">What your tests touched. An element counts once a test clicks, types into, or changes it. Pressing a menu or disclosure trigger also counts. Controls that only appear disabled or busy and receive no interaction are excluded from the score.</p>
     <div class="views"><article class="view">
+        <header>
+          <h4><code>/users/:param/notes</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; a"><span class="role">link</span> Back to shop <span class="chip-note">Destination visited by URL, link never clicked</span></li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/users/:param/notes/new</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; a"><span class="role">link</span> Back to shop <span class="chip-note">Destination visited by URL, link never clicked</span></li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/notes/:id</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; a"><span class="role">link</span> Back to shop <span class="chip-note">Destination visited by URL, link never clicked</span></li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/embedded/preview#frame-1</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; button"><span class="role">button</span> Close preview</li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/embedded#frame-3</code></h4>
+          <p class="muted">0 of 2 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; button"><span class="role">button</span> Clear note</li><li class="chip chip-gap" title="html &gt; body &gt; label &gt; input"><span class="role">textbox</span> Panel note</li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/embedded#frame-3.1</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; button"><span class="role">button</span> Review note</li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/embedded#frame-4.1</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; button"><span class="role">button</span> Save preferences</li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/embedded#frame-8</code></h4>
+          <p class="muted">0 of 2 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; button"><span class="role">button</span> Open activity</li><li class="chip chip-gap" title="html &gt; body &gt; a"><span class="role">link</span> Download activity</li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/embedded/controls#frame-1</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; button"><span class="role">button</span> More saved options</li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/embedded#frame-7</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; button"><span class="role">button</span> Clear status</li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/embedded#frame-9</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; button"><span class="role">button</span> Manage compact mode</li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/prefs</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="input#display-name"><span class="role">textbox</span> Display name</li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/tips</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; a"><span class="role">link</span> Back to shop <span class="chip-note">Destination visited by URL, link never clicked</span></li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/linger/middle</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; main &gt; button"><span class="role">button</span> Middle action</li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/exit/login</code></h4>
+          <p class="muted">0 of 2 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html.route-login &gt; body &gt; header &gt; button"><span class="role">button</span> Log in</li><li class="chip chip-gap" title="html.route-login &gt; body &gt; header &gt; button"><span class="role">button</span> Sign up</li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/flow/auto-complete</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="body &gt; header &gt; nav &gt; a"><span class="role">link</span> Back to shop <span class="chip-note">Destination visited by URL, link never clicked</span></li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/flow/auto-preview</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="body &gt; header &gt; nav &gt; a"><span class="role">link</span> Back to shop <span class="chip-note">Destination visited by URL, link never clicked</span></li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/flow/done</code></h4>
+          <p class="muted">0 of 5 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="div#flow-custom"><span class="role">button</span> flow-custom</li><li class="chip chip-gap" title="div#flow-draft"><span class="role">button</span> flow-draft</li><li class="chip chip-gap" title="input#flow-input"><span class="role">button</span> flow-input</li><li class="chip chip-gap" title="span#fade &gt; button"><span class="role">button</span> More options</li><li class="chip chip-gap" title="body &gt; header &gt; nav &gt; a"><span class="role">link</span> Back to shop <span class="chip-note">Destination visited by URL, link never clicked</span></li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/flow/end</code></h4>
+          <p class="muted">0 of 5 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="div#flow-custom"><span class="role">button</span> flow-custom</li><li class="chip chip-gap" title="div#flow-draft"><span class="role">button</span> flow-draft</li><li class="chip chip-gap" title="input#flow-input"><span class="role">button</span> flow-input</li><li class="chip chip-gap" title="span#fade &gt; button"><span class="role">button</span> More options</li><li class="chip chip-gap" title="body &gt; header &gt; nav &gt; a"><span class="role">link</span> Back to shop <span class="chip-note">Destination visited by URL, link never clicked</span></li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/quick/check</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="button#theme"><span class="role">button</span> Theme</li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/quick/done</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="button#theme"><span class="role">button</span> Theme</li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/later/summary</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; main &gt; button"><span class="role">button</span> Summary action</li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/early/details</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; main &gt; button"><span class="role">button</span> Detail action</li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/relabel/code</code></h4>
+          <p class="muted">0 of 2 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="button#next"><span class="role">button</span> Verify code</li><li class="chip chip-gap" title="input#entry"><span class="role">textbox</span> Code</li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/bootstrap/ready</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="div#draft"><span class="role">button</span> Working</li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/hop/end</code></h4>
+          <p class="muted">0 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="0%"><span style="width:0%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="button#theme"><span class="role">button</span> Theme</li></ul>
+        
+        
+      </article><article class="view">
+        <header>
+          <h4><code>/users/links</code></h4>
+          <p class="muted">1 of 11 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="9%"><span style="width:9.090909090909092%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="a#duplicate-shop-link"><span class="role">link</span> About the shop</li><li class="chip chip-gap" title="nav#user-links &gt; a"><span class="role">link</span> Back to shop <span class="chip-note">Destination visited by URL, link never clicked</span></li><li class="chip chip-gap" title="nav#moving-links &gt; a"><span class="role">link</span> Cart details</li><li class="chip chip-gap" title="a#duplicate-shop-link"><span class="role">link</span> Cart guide</li><li class="chip chip-gap" title="nav#shop-links &gt; a"><span class="role">link</span> Cart help</li><li class="chip chip-gap" title="nav#shop-links &gt; a"><span class="role">link</span> Catalog archive</li><li class="chip chip-gap" title="nav#moving-links &gt; a"><span class="role">link</span> Return help</li><li class="chip chip-gap" title="a#duplicate-shop-link"><span class="role">link</span> Return terms</li><li class="chip chip-gap" title="nav#moving-links &gt; a"><span class="role">link</span> Store hours</li><li class="chip chip-gap" title="nav#shop-links &gt; a"><span class="role">link</span> Store policies</li></ul>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: shows links for asha_rao"><span class="role">link</span> per test (3 seen)</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/flow/start</code></h4>
+          <p class="muted">1 of 7 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="14%"><span style="width:14.285714285714285%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="div#flow-custom"><span class="role">button</span> Custom action</li><li class="chip chip-gap" title="span#fade &gt; button"><span class="role">button</span> More options</li><li class="chip chip-gap" title="input#flow-input"><span class="role">button</span> Native action</li><li class="chip chip-gap" title="button#retired"><span class="role">button</span> Old navigation</li><li class="chip chip-gap" title="div#flow-draft"><span class="role">button</span> Temporary notes</li><li class="chip chip-gap" title="body &gt; header &gt; nav &gt; a"><span class="role">link</span> Back to shop <span class="chip-note">Destination visited by URL, link never clicked</span></li></ul>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: completes a fast intermediate view"><span class="role">button</span> Start flow</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/flow/intermediate</code></h4>
+          <p class="muted">1 of 5 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="20%"><span style="width:20%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="div#flow-custom"><span class="role">button</span> flow-custom</li><li class="chip chip-gap" title="div#flow-draft"><span class="role">button</span> flow-draft</li><li class="chip chip-gap" title="input#flow-input"><span class="role">button</span> flow-input</li><li class="chip chip-gap" title="body &gt; header &gt; nav &gt; a"><span class="role">link</span> Back to shop <span class="chip-note">Destination visited by URL, link never clicked</span></li></ul>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: completes a fast intermediate view"><span class="role">button</span> Continue flow</li></ul></details>
+      </article><article class="view">
         <header>
           <h4><code>/</code></h4>
           <p class="muted">2 of 7 elements touched</p>
@@ -186,10 +582,272 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
         <div class="meter meter-cov" role="img" aria-label="29%"><span style="width:28.57142857142857%"></span></div>
         <p class="label">Never touched by a test</p>
                <ul class="chips"><li class="chip chip-gap" title="form#newsletter &gt; button"><span class="role">button</span> Subscribe</li><li class="chip chip-gap" title="html &gt; body &gt; footer &gt; a"><span class="role">link</span> About us</li><li class="chip chip-gap" title="html &gt; body &gt; header &gt; a"><span class="role">link</span> Cart (#)</li><li class="chip chip-gap" title="html &gt; body &gt; footer &gt; a"><span class="role">link</span> Returns policy</li><li class="chip chip-gap" title="form#newsletter &gt; label &gt; input"><span class="role">textbox</span> Email</li></ul>
+        
         <details><summary>2 touched</summary><ul class="chips"><li class="chip" title="Touched by: adds a product to the cart"><span class="role">button</span> Add to cart</li><li class="chip" title="Touched by: search box accepts input"><span class="role">textbox</span> Search</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/exit/cart</code></h4>
+          <p class="muted">1 of 3 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="33%"><span style="width:33.33333333333333%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html.route-login &gt; body &gt; header &gt; button"><span class="role">button</span> Log in</li><li class="chip chip-gap" title="html.route-login &gt; body &gt; header &gt; button"><span class="role">button</span> Sign up</li></ul>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: logs out from the cart"><span class="role">button</span> Logout</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/quick/start</code></h4>
+          <p class="muted">1 of 3 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="33%"><span style="width:33.33333333333333%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="div#old-step &gt; button"><span class="role">button</span> Old step</li><li class="chip chip-gap" title="button#theme"><span class="role">button</span> Theme</li></ul>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: submits a quick form on the first keystroke"><span class="role">button</span> Begin quick form</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/quick/form</code></h4>
+          <p class="muted">1 of 3 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="33%"><span style="width:33.33333333333333%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="button#cancel"><span class="role">button</span> Cancel code</li><li class="chip chip-gap" title="button#theme"><span class="role">button</span> Theme</li></ul>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: submits a quick form on the first keystroke"><span class="role">textbox</span> Code</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/users/:param</code></h4>
+          <p class="muted">1 of 2 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="50%"><span style="width:50%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; a"><span class="role">link</span> Back to shop <span class="chip-note">Destination visited by URL, link never clicked</span></li></ul>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: follow button toggles"><span class="role">button</span> Follow</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/help</code></h4>
+          <p class="muted">1 of 2 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="50%"><span style="width:50%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="a#help-home"><span class="role">link</span> Help home <span class="chip-note">Destination visited by URL, link never clicked</span></li></ul>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: faq feedback is thanked"><span class="role">button</span> Open FAQ</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/embedded#frame-2</code></h4>
+          <p class="muted">1 of 2 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="50%"><span style="width:50%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; button"><span class="role">button</span> Clear note</li></ul>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: uses same-origin embedded controls"><span class="role">textbox</span> Panel note</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/linger/start</code></h4>
+          <p class="muted">1 of 2 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="50%"><span style="width:50%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; aside &gt; button"><span class="role">button</span> Old panel</li></ul>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: leaves a middle view while an old panel lingers"><span class="role">button</span> Go to middle</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/flow/auto</code></h4>
+          <p class="muted">1 of 2 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="50%"><span style="width:50%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="body &gt; header &gt; nav &gt; a"><span class="role">link</span> Back to shop <span class="chip-note">Destination visited by URL, link never clicked</span></li></ul>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: starts an automatic transition as the test ends"><span class="role">button</span> Start quick flow</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/hop/start</code></h4>
+          <p class="muted">1 of 2 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="50%"><span style="width:50%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="button#theme"><span class="role">button</span> Theme</li></ul>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: loads a new page straight after two fast views"><span class="role">button</span> Begin hop</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/hop/one</code></h4>
+          <p class="muted">1 of 2 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="50%"><span style="width:50%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="button#theme"><span class="role">button</span> Theme</li></ul>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: loads a new page straight after two fast views"><span class="role">button</span> Next hop</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/settings/drafts#/editor</code></h4>
+          <p class="muted">5 of 9 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="56%"><span style="width:55.55555555555556%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="div#rich-note &gt; div &gt; button"><span class="role">button</span> Accept</li><li class="chip chip-gap" title="div#rich-note"><span class="role">generic</span> rich-note</li><li class="chip chip-gap" title="div#rich-note &gt; a"><span class="role">link</span> div#rich-note &gt; a</li><li class="chip chip-gap" title="html &gt; body &gt; a"><span class="role">link</span> Draft view <span class="chip-note">Destination visited by URL, link never clicked</span></li></ul>
+        
+        <details><summary>5 touched</summary><ul class="chips"><li class="chip" title="Touched by: draft editor accepts text without using it as a control label"><span class="role">button</span> Lock draft</li><li class="chip" title="Touched by: draft editor accepts text without using it as a control label"><span class="role">button</span> Preview</li><li class="chip" title="Touched by: draft editor accepts text without using it as a control label"><span class="role">button</span> Reject</li><li class="chip" title="Touched by: draft editor accepts text without using it as a control label"><span class="role">generic</span> note</li><li class="chip" title="Touched by: draft editor accepts text without using it as a control label"><span class="role">generic</span> Plain note</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/settings/menu</code></h4>
+          <p class="muted">3 of 5 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="60%"><span style="width:60%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="button#ordinary"><span class="role">button</span> Ordinary button</li><li class="chip chip-gap" title="button#synthetic"><span class="role">button</span> Synthetic trigger</li></ul>
+        <p class="label" title="Seen only while disabled or busy, so no test could use it. Not counted in the score.">Not applicable: never enabled</p>
+               <ul class="chips"><li class="chip chip-na" title="button#disabled-menu"><span class="role">button</span> Disabled menu</li></ul>
+        <details><summary>3 touched</summary><ul class="chips"><li class="chip" title="Touched by: opens the user menu on pointerdown and selects an item"><span class="role">button</span> Show details</li><li class="chip" title="Touched by: opens the user menu on pointerdown and selects an item"><span class="role">button</span> User menu</li><li class="chip" title="Touched by: opens the user menu on pointerdown and selects an item"><span class="role">menuitem</span> Settings</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/checkout/form</code></h4>
+          <p class="muted">5 of 8 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="63%"><span style="width:62.5%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="button#cancel"><span class="role">button</span> Cancel</li><li class="chip chip-gap" title="a#options-link"><span class="role">link</span> Options link</li><li class="chip chip-gap" title="div#order-reference"><span class="role">textbox</span> order-reference</li></ul>
+        
+        <details><summary>5 touched</summary><ul class="chips"><li class="chip" title="Touched by: uses nested checkout controls and the renamed password field"><span class="role">button</span> Edit</li><li class="chip" title="Touched by: uses nested checkout controls and the renamed password field"><span class="role">button</span> Proceed to checkout</li><li class="chip" title="Touched by: uses nested checkout controls and the renamed password field"><span class="role">link</span> Checkout link</li><li class="chip" title="Touched by: uses nested checkout controls and the renamed password field"><span class="role">textbox</span> Order note</li><li class="chip" title="Touched by: uses nested checkout controls and the renamed password field"><span class="role">textbox</span> Password</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/components</code></h4>
+          <p class="muted">11 of 17 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="65%"><span style="width:64.70588235294117%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="div#boards &gt; x-board &gt; #shadow-root &gt; button"><span class="role">button</span> Apply</li><li class="chip chip-gap" title="x-panel#backup &gt; #shadow-root &gt; button"><span class="role">button</span> Apply</li><li class="chip chip-gap" title="x-panel#preferences &gt; #shadow-root &gt; div#security &gt; #shadow-root &gt; button"><span class="role">button</span> Apply</li><li class="chip chip-gap" title="x-panel#backup-preview &gt; #shadow-root &gt; div#draft"><span class="role">button</span> draft</li><li class="chip chip-gap" title="div#boards &gt; x-board &gt; #shadow-root &gt; button"><span class="role">button</span> Refresh</li><li class="chip chip-gap" title="x-panel#preferences &gt; #shadow-root &gt; button"><span class="role">button</span> Reset</li></ul>
+        
+        <details><summary>11 touched</summary><ul class="chips"><li class="chip" title="Touched by: uses preferences inside open shadow roots"><span class="role">button</span> Apply</li><li class="chip" title="Touched by: uses preferences inside open shadow roots"><span class="role">button</span> Apply</li><li class="chip" title="Touched by: uses preferences inside open shadow roots"><span class="role">button</span> draft</li><li class="chip" title="Touched by: uses preferences inside open shadow roots"><span class="role">button</span> Import component</li><li class="chip" title="Touched by: uses preferences inside open shadow roots"><span class="role">button</span> Lock backup</li><li class="chip" title="Touched by: uses preferences inside open shadow roots"><span class="role">button</span> Open security</li><li class="chip" title="Touched by: uses preferences inside open shadow roots"><span class="role">button</span> Prepend board</li><li class="chip" title="Touched by: uses preferences inside open shadow roots"><span class="role">button</span> Preview backup</li><li class="chip" title="Touched by: uses preferences inside open shadow roots"><span class="role">button</span> Use imported component</li><li class="chip" title="Touched by: uses preferences inside open shadow roots"><span class="role">textbox</span> Preference name</li><li class="chip" title="Touched by: uses preferences inside open shadow roots"><span class="role">textbox</span> Proof document</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/embedded/controls</code></h4>
+          <p class="muted">2 of 3 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="67%"><span style="width:66.66666666666666%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; button"><span class="role">button</span> Reset panel</li></ul>
+        
+        <details><summary>2 touched</summary><ul class="chips"><li class="chip" title="Touched by: uses same-origin embedded controls"><span class="role">button</span> Close panels</li><li class="chip" title="Touched by: uses same-origin embedded controls"><span class="role">button</span> Save panel</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/embedded</code></h4>
+          <p class="muted">3 of 4 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="75%"><span style="width:75%"></span></div>
+        <p class="label">Never touched by a test</p>
+               <ul class="chips"><li class="chip chip-gap" title="html &gt; body &gt; button"><span class="role">button</span> Close panels</li></ul>
+        
+        <details><summary>3 touched</summary><ul class="chips"><li class="chip" title="Touched by: uses same-origin embedded controls"><span class="role">button</span> Show status panel</li><li class="chip" title="Touched by: uses same-origin embedded controls"><span class="role">button</span> Update saved panel</li><li class="chip" title="Touched by: uses same-origin embedded controls"><span class="role">checkbox</span> Compact mode</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/components/styles</code></h4>
+          <p class="muted">1 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="100%"><span style="width:100%"></span></div>
+        <p class="ok">Every interactive element on this view was touched.</p>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: saves the idle board"><span class="role">button</span> Save board</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/help/faq</code></h4>
+          <p class="muted">2 of 2 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="100%"><span style="width:100%"></span></div>
+        <p class="ok">Every interactive element on this view was touched.</p>
+        
+        <details><summary>2 touched</summary><ul class="chips"><li class="chip" title="Touched by: faq feedback is thanked"><span class="role">button</span> Was this helpful?</li><li class="chip" title="Touched by: faq feedback is thanked"><span class="role">link</span> Help home</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/embedded/settings#frame-1</code></h4>
+          <p class="muted">1 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="100%"><span style="width:100%"></span></div>
+        <p class="ok">Every interactive element on this view was touched.</p>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: saves settings inside an inline frame"><span class="role">button</span> Save settings</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/embedded/preview</code></h4>
+          <p class="muted">1 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="100%"><span style="width:100%"></span></div>
+        <p class="ok">Every interactive element on this view was touched.</p>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: opens frame settings after visiting a preview"><span class="role">button</span> Open settings</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/embedded#frame-4</code></h4>
+          <p class="muted">1 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="100%"><span style="width:100%"></span></div>
+        <p class="ok">Every interactive element on this view was touched.</p>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: uses same-origin embedded controls"><span class="role">button</span> Confirm note</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/community</code></h4>
+          <p class="muted">2 of 2 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="100%"><span style="width:100%"></span></div>
+        <p class="ok">Every interactive element on this view was touched.</p>
+        
+        <details><summary>2 touched</summary><ul class="chips"><li class="chip" title="Touched by: joining greets and a post opens"><span class="role">button</span> Join community</li><li class="chip" title="Touched by: joining greets and a post opens"><span class="role">link</span> in list (5 seen)</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/welcome</code></h4>
+          <p class="muted">1 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="100%"><span style="width:100%"></span></div>
+        <p class="ok">Every interactive element on this view was touched.</p>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: welcome leads on"><span class="role">link</span> Continue</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/later/list</code></h4>
+          <p class="muted">1 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="100%"><span style="width:100%"></span></div>
+        <p class="ok">Every interactive element on this view was touched.</p>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: opens a summary rendered before an awaited URL change"><span class="role">button</span> Open summary</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/early/list</code></h4>
+          <p class="muted">1 of 1 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="100%"><span style="width:100%"></span></div>
+        <p class="ok">Every interactive element on this view was touched.</p>
+        
+        <details><summary>1 touched</summary><ul class="chips"><li class="chip" title="Touched by: opens details rendered before the URL changes"><span class="role">button</span> Open details</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/relabel/start</code></h4>
+          <p class="muted">2 of 2 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="100%"><span style="width:100%"></span></div>
+        <p class="ok">Every interactive element on this view was touched.</p>
+        
+        <details><summary>2 touched</summary><ul class="chips"><li class="chip" title="Touched by: moves to the code step of a wizard"><span class="role">button</span> Continue</li><li class="chip" title="Touched by: moves to the code step of a wizard"><span class="role">textbox</span> Email</li></ul></details>
+      </article><article class="view">
+        <header>
+          <h4><code>/settings/avatar</code></h4>
+          <p class="muted">2 of 2 elements touched</p>
+        </header>
+        <div class="meter meter-cov" role="img" aria-label="100%"><span style="width:100%"></span></div>
+        <p class="ok">Every interactive element on this view was touched.</p>
+        <p class="label" title="Seen only while disabled or busy, so no test could use it. Not counted in the score.">Not applicable: never enabled</p>
+               <ul class="chips"><li class="chip chip-na" title="button#upload"><span class="role">button</span> Processing...</li></ul>
+        <details><summary>2 touched</summary><ul class="chips"><li class="chip" title="Touched by: avatar upload saves"><span class="role">button</span> Upload</li><li class="chip" title="Touched by: avatar upload saves"><span class="role">textbox</span> avatar</li></ul></details>
       </article></div>
     <h3>Pages no test visits</h3>
-       <ul class="plain"><li><code>/cart</code> <span class="muted">linked from /</span></li><li><code>/about</code> <span class="muted">linked from /</span></li><li><code>/returns</code> <span class="muted">linked from /</span></li></ul>
+       <ul class="plain"><li><code>/about</code> <span class="muted">linked from /users/links, /checkout/form, /</span></li><li><code>/returns</code> <span class="muted">linked from /users/links, /</span></li><li><code>/cart</code> <span class="muted">linked from /users/links, /</span></li></ul>
   </section>
   <footer>Generated locally by Proofline. No test data left this machine.</footer>
 </main>
