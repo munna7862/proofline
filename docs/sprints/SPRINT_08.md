@@ -11,7 +11,7 @@
 
 | Task | Decision | Recommendation |
 |---|---|---|
-| S8-T1 | Unscoped `proofline` on npm belongs to an unrelated package (`README.md`). Pick the published npm package name (e.g. `@proofline/cli` or `proofline-pw`) and confirm `package.json` `name` / exports / docs. | Check npm & trademark availability first (`docs/RISKS.md`), then pick one name and update all imports (`<name>/playwright`, `<name>/reporter`) in one commit before `npm publish`. |
+| S8-T1 | Unscoped `proofline` on npm belongs to an unrelated package (`README.md`). Founder picked **`proofline-pw`** (2026-12-05). | Done: `package.json`, exports, `src/cli.ts`, `demo/`, `README.md`, and docs updated to `proofline-pw` before `npm publish`. |
 | S8-T3 | Which public Playwright repository to feature in the launch write-up, and maintainer sign-off before publishing. | Start from the verified trial findings (shared privately with maintainers first per `docs/GO_TO_MARKET.md`), never mocking the project. |
 
 ## Tasks
@@ -45,5 +45,5 @@
 **Total: 11 h**
 
 ## Risks this sprint
-- **Package rename churn.** Updating `proofline/playwright` and `proofline/reporter` across docs, `init`, and CI examples must happen together before publishing so first-time users never hit broken imports.
+- **Package rename churn.** Updating `proofline-pw/playwright` and `proofline-pw/reporter` across docs, `init`, and CI examples must happen together before publishing so first-time users never hit broken imports.
 - **Public write-up reception.** Always lead with strengths, verify every slipped fault with `replay`, and give maintainers a chance to review before publishing.

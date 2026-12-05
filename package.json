@@ -1,10 +1,10 @@
 {
-  "name": "proofline",
+  "name": "proofline-pw",
   "version": "0.1.0",
   "description": "Proof that your Playwright tests work: UI coverage plus a fault check that breaks your APIs and shows which tests stay green.",
   "type": "module",
   "license": "MIT",
-  "bin": { "proofline": "./dist/cli.js" },
+  "bin": { "proofline": "./dist/cli.js", "proofline-pw": "./dist/cli.js" },
   "exports": {
     "./playwright": { "types": "./dist/playwright/index.d.ts", "default": "./dist/playwright/index.js" },
     "./reporter": { "types": "./dist/playwright/reporter.d.ts", "default": "./dist/playwright/reporter.js" }
@@ -23,6 +23,7 @@
     "demo:scan": "npm run build && cd demo && node ../dist/cli.js scan",
     "demo:check": "node scripts/check-demo-scan.ts",
     "demo:merge": "npm run build && node scripts/demo-merge.ts",
+    "smoke": "node scripts/smoke-consumer.ts",
     "shop": "node demo/shop/server.ts"
   },
   "peerDependencies": { "@playwright/test": ">=1.45.0" },

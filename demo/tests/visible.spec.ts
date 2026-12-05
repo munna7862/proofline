@@ -4,7 +4,7 @@
  *  - The preferences form is filled from GET /api/prefs; the test never checks the value.
  *  - The welcome greeting from GET /api/greeting is on a page the test leaves before it ends.
  */
-import { test, expect } from 'proofline/playwright';
+import { test, expect } from 'proofline-pw/playwright';
 
 test('preferences page opens', async ({ page }) => {
   await page.goto('/prefs');

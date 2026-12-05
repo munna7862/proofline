@@ -6,7 +6,7 @@
  * right after the route change, while the agent still holds it: the click must still count there.
  * No API calls here, so this test never enters the fault check.
  */
-import { test, expect } from 'proofline/playwright';
+import { test, expect } from 'proofline-pw/playwright';
 
 test('faq feedback is thanked', async ({ page }) => {
   await page.goto('/help');

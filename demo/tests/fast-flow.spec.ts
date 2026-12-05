@@ -1,4 +1,4 @@
-import { test, expect } from 'proofline/playwright';
+import { test, expect } from 'proofline-pw/playwright';
 
 test('completes a fast intermediate view', async ({ page }) => {
   await page.goto('/flow/start');

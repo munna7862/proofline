@@ -6,7 +6,7 @@
  * and setInputFiles counts as testing it.
  * Both faults on POST /api/avatar are caught: the test asserts the saved message.
  */
-import { test, expect } from 'proofline/playwright';
+import { test, expect } from 'proofline-pw/playwright';
 
 test('avatar upload saves', async ({ page }) => {
   await page.goto('/settings/avatar');

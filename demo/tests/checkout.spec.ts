@@ -1,4 +1,4 @@
-import { test, expect } from 'proofline/playwright';
+import { test, expect } from 'proofline-pw/playwright';
 
 test('uses nested checkout controls and the renamed password field', async ({ page }) => {
   await page.goto('/checkout/form');

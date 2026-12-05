@@ -5,7 +5,7 @@
  *  - "search box accepts input"    hollow on purpose: does things, checks almost nothing
  * Expected results live in demo/expected.json. If Proofline's numbers drift, a rule broke.
  */
-import { test, expect } from 'proofline/playwright';
+import { test, expect } from 'proofline-pw/playwright';
 
 test.beforeEach(async ({ request, page }) => {
   await request.post('/api/reset');

@@ -1,4 +1,4 @@
-import { test, expect } from 'proofline/playwright';
+import { test, expect } from 'proofline-pw/playwright';
 
 test('draft editor accepts text without using it as a control label', async ({ page }) => {
   await page.goto('/settings/drafts#/editor?draft=ProoflineRouteMarker');

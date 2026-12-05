@@ -349,7 +349,7 @@ Replaying GET /api/cart with "Missing text" (headed)…</pre>
     <p class="l-brand">Proof<span>line</span></p>
     <p class="l-h">Your tests are green. Would they catch a bug?</p>
     <p class="l-p">Proofline breaks your APIs on purpose during a Playwright run and shows which tests stay green anyway.</p>
-    <pre class="l-code">npm i -D proofline
+    <pre class="l-code">npm i -D proofline-pw
 npx playwright test
 npx proofline scan</pre>
     <span class="l-btn">Get started</span>
@@ -359,7 +359,7 @@ npx proofline scan</pre>
 </div>
 <h2 id="4-architecture">4. Architecture</h2>
 <pre><code>            your Playwright tests
-                    │  import { test } from 'proofline/playwright'
+                    │  import { test } from 'proofline-pw/playwright'
                     ▼
    ┌──────────── adapter (src/playwright) ─────────────┐
    │ auto fixture: mode from PROOFLINE_MODE            │

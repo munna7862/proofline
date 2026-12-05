@@ -7,7 +7,7 @@
  * Nobody clicks "Back to shop": its destination (/) is opened by page.goto in shop.spec.ts,
  * so it is untested with "Destination visited by URL, link never clicked".
  */
-import { test, expect } from 'proofline/playwright';
+import { test, expect } from 'proofline-pw/playwright';
 
 test('profile shows the username', async ({ page }) => {
   await page.goto('/users/asha_rao');

@@ -4,7 +4,7 @@
  * status as "failed" to Proofline. /outage and its Retry button must stay out of the coverage.
  * No API calls here, so this test never enters the fault check.
  */
-import { test, expect } from 'proofline/playwright';
+import { test, expect } from 'proofline-pw/playwright';
 
 test('outage page shows recovery', async ({ page }) => {
   test.fail();

@@ -1,7 +1,7 @@
 /**
  * Playwright Test adapter.
  *
- *   import { test, expect } from 'proofline/playwright';
+ *   import { test, expect } from 'proofline-pw/playwright';
  *
  * One auto fixture does everything, switched by PROOFLINE_MODE:
  *   coverage (default)  record UI coverage for the HTML report

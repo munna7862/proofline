@@ -17,7 +17,7 @@ Coverage includes controls in open shadow roots, including nested roots. Control
 
 ## Status
 
-Version `0.1.0`, pre-release. **Not published to npm yet** (the unscoped name `proofline` on npm belongs to an unrelated package; install from source as shown below).
+Version `0.1.0`, pre-release. **Not published to npm yet** — publishing as `proofline-pw` (`proofline` on npm belongs to an unrelated package; install from source as shown below until `0.1.0` is live).
 
 - Phase 0 (foundations) and Phase 1 (UI coverage on real suites) are done: the engine runs end to end in the real Playwright runner, matches `demo/expected.json` in CI, and handles SPAs, same-origin iframes, open shadow roots, repeated lists, and CI shard merges.
 - Phase 2 (trustworthy fault check & report polish) is done: baseline-twice flaky filtering, "no visible effect" triage, deterministic round-robin `--max-mutants`, `--budget`, per-test strength table, survivor-only `replay`, and stale-summary notices.
@@ -35,20 +35,20 @@ Version `0.1.0`, pre-release. **Not published to npm yet** (the unscoped name `p
 
 ## Use it in a Playwright project
 
-1. Build a tarball and install it:
+1. Install `proofline-pw` (once published: `npm i -D proofline-pw`), or build a tarball from source:
    ```bash
    git clone https://github.com/munna7862/proofline.git
    cd proofline && npm ci && npm pack          # prepack builds dist/
    cd ../your-project
-   npm i -D ../proofline/proofline-0.1.0.tgz
+   npm i -D ../proofline/proofline-pw-0.1.0.tgz
    ```
 2. Change the import in your tests:
    ```ts
-   import { test, expect } from 'proofline/playwright';
+   import { test, expect } from 'proofline-pw/playwright';
    ```
-3. Add the reporter in `playwright.config.ts` (if your config sets a string like `reporter: 'html'`, wrap it as `[['html'], ['proofline/reporter']]`):
+3. Add the reporter in `playwright.config.ts` (if your config sets a string like `reporter: 'html'`, wrap it as `[['html'], ['proofline-pw/reporter']]`):
    ```ts
-   reporter: [['list'], ['proofline/reporter']],
+   reporter: [['list'], ['proofline-pw/reporter']],
    ```
 4. Run:
    ```bash
@@ -63,7 +63,7 @@ Version `0.1.0`, pre-release. **Not published to npm yet** (the unscoped name `p
 
 ```ts
 import { mergeTests } from '@playwright/test';
-import { test as proofline } from 'proofline/playwright';
+import { test as proofline } from 'proofline-pw/playwright';
 import { test as mine } from './fixtures';
 export const test = mergeTests(mine, proofline);
 ```
