@@ -45,7 +45,7 @@
   - Progress line `[i/n] ... about M min left`.
   - Unit tests for the budget decision and estimate.
 
-- [ ] **S6-T5 Sprint demo: capped scans on both trial suites (2 h)**
+- [x] **S6-T5 Sprint demo: capped scans on both trial suites (2 h)**
   Accept:
   - `npx proofline scan --max-mutants 20` on Buggy Books and Epic Stack with this package; STATUS table against the Sprint 4 scans, every number with its denominator.
 

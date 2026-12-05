@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proofline — Prove your Playwright tests work</title>
+<style>
+:root{
+  --paper:#f4f6f8;--card:#fff;--ink:#17202b;--muted:#5b6876;--line:#d7dde3;
+  --brand:#2a3fd6;--good:#17795a;--good-bg:#e3f4ec;--bad:#b42318;--bad-bg:#fde8e6;
+  --code-bg:#e9edf2;--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#11161c;--card:#19212a;--ink:#e6ebf0;--muted:#97a3b0;--line:#2c3742;
+  --brand:#8b9bff;--good:#5fd0a5;--good-bg:#12382b;--bad:#ff8a7a;--bad-bg:#43191a;--code-bg:#222c38;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans)}
+a{color:var(--brand);text-decoration:none}
+a:hover{text-decoration:underline}
+code,pre{font-family:var(--mono);font-size:.9em}
+code{background:var(--code-bg);padding:.1em .35em;border-radius:5px}
+pre{background:var(--code-bg);padding:14px 16px;border-radius:10px;overflow-x:auto;line-height:1.5;margin:10px 0 0}
+pre code{background:none;padding:0;font-size:inherit}
+main{max-width:1020px;margin:0 auto;padding:36px 20px 72px}
+header.nav{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:22px;letter-spacing:-.02em;margin:0}
+.brand span{color:var(--brand)}
+nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;font-weight:600}
+.hero{padding:42px 0 28px}
+.eyebrow{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--brand);margin:0 0 10px}
+h1{font-size:clamp(30px,4.5vw,44px);line-height:1.12;letter-spacing:-.03em;margin:0 0 14px;max-width:20ch}
+.lede{font-size:18px;color:var(--muted);max-width:62ch;margin:0 0 24px}
+.actions{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-block;padding:10px 18px;border-radius:8px;font-weight:600;font-size:15px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.btn-primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn:hover{text-decoration:none;opacity:.92}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:28px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.card h2,.card h3{margin:0 0 8px;font-size:18px}
+.muted{color:var(--muted)}
+section{margin-top:42px}
+section h2{font-size:22px;letter-spacing:-.02em;margin:0 0 10px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.pill-good{background:var(--good-bg);color:var(--good)}
+.pill-bad{background:var(--bad-bg);color:var(--bad)}
+footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+</style>
+</head>
+<body>
+<main>
+  <header class="nav">
+    <p class="brand">Proof<span>line</span></p>
+    <nav>
+      <a href="sample-report/index.html">Sample report</a>
+      <a href="BUILD_GUIDE.html">Build guide</a>
+      <a href="https://github.com/munna7862/proofline">GitHub</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <p class="eyebrow">Playwright UI Coverage + API Fault Check · v0.1.0</p>
+    <h1>Coverage tells you what your tests ran. Proofline tells you what they'd catch.</h1>
+    <p class="lede">
+      Change one import and add one reporter. Proofline tracks every button, link, and input your passing Playwright tests touch, then breaks each API they call to surface the tests that stay green while your app is broken.
+    </p>
+    <div class="actions">
+      <a class="btn btn-primary" href="sample-report/index.html">Open live sample report</a>
+      <a class="btn" href="#setup">Two-line setup</a>
+    </div>
+  </section>
+
+  <div class="grid">
+    <article class="card">
+      <h3>1. Honest UI coverage</h3>
+      <p class="muted">Counts only trusted interactions on passing tests across SPAs, same-origin iframes, open shadow roots, and collapsed dynamic lists. Links reached only by URL stay flagged as untested.</p>
+    </article>
+    <article class="card">
+      <h3>2. Targeted API fault check</h3>
+      <p class="muted">Injects 500s, network failures, empty results, wrong numbers, and missing text at runtime without touching app code. Re-runs only dependent tests with zero retries.</p>
+    </article>
+    <article class="card">
+      <h3>3. Noise filtering &amp; replay</h3>
+      <p class="muted">Runs two baselines to exclude flaky tests, triages unchanged page text as "no visible effect", ranks tests weakest-first, and replays any slipped fault headed with <code>proofline replay &lt;id&gt;</code>.</p>
+    </article>
+  </div>
+
+  <section id="setup">
+    <h2>Two changes and you're done</h2>
+    <p class="muted">Local-first, MIT licensed, zero runtime dependencies. Nothing leaves your machine or CI runner.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>1. Swap your test import</h3>
+        <pre><code>import { test, expect } from 'proofline/playwright';</code></pre>
+        <p class="muted" style="margin-top:10px">Already have custom fixtures? Combine them with Playwright's <code>mergeTests</code>.</p>
+      </div>
+      <div class="card">
+        <h3>2. Add the reporter</h3>
+        <pre><code>// playwright.config.ts
+reporter: [['list'], ['proofline/reporter']],</code></pre>
+      </div>
+    </div>
+    <pre><code>npx playwright test                                   # UI coverage -&gt; .proofline/report/index.html
+npx proofline scan                                    # baseline twice + targeted fault check
+npx proofline replay &lt;id&gt;                             # watch the green tests fail-to-fail, headed
+npx proofline check --min-coverage 50 --min-proof 70  # CI gate</code></pre>
+  </section>
+
+  <section>
+    <h2>Measured results</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Suite</th>
+          <th>UI coverage</th>
+          <th>Fault check</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Demo Shop</strong> (calibration)</td>
+          <td><code>38.8%</code> (59 of 152)</td>
+          <td><span class="pill pill-bad">68.2%</span> (15 caught, 7 slipped)</td>
+          <td>4 no visible effect, 1 unstable, 15 n/a; exact match with <code>demo/expected.json</code></td>
+        </tr>
+        <tr>
+          <td><strong>Buggy Books</strong> (Express + React, 55 tests)</td>
+          <td><code>33.1%</code> (46 of 139)</td>
+          <td><span class="pill pill-good">84.2%</span> (16 caught, 3 slipped)</td>
+          <td><code>--max-mutants 20</code> across 14 endpoints; 1 baseline-flaky test excluded</td>
+        </tr>
+        <tr>
+          <td><strong>Epic Stack</strong> (React Router 7, 24 tests)</td>
+          <td><code>31.5%</code> (74 of 235)</td>
+          <td><span class="pill pill-good">100%</span> (19 caught, 0 slipped)</td>
+          <td><code>--max-mutants 20</code> across 13 endpoints; 1 fault not reached</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>
+    <span>Proofline · MIT License · Local-first, zero runtime dependencies</span>
+    <span><a href="sample-report/index.html">Sample HTML report</a> · <a href="https://github.com/munna7862/proofline">Source on GitHub</a></span>
+  </footer>
+</main>
+</body>
+</html>

@@ -21,23 +21,25 @@ Planned in [SPRINT_05.md](SPRINT_05.md).
 - [x] S3-10 `schemaVersion` on both summaries (S5-T4, ADR-007)
 
 ## Sprint 6: Trustworthy fault results (week 6)
-Planned in [SPRINT_06.md](SPRINT_06.md). Phase 1 closed 2026-11-29 (see STATUS.md).
-- "No visible effect" triage + ground truth in demo; investigate React Router `.data` fallbacks with `replay`
-- `--budget`, `--concurrency`, progress with ETA, option to stop a fault run at the first failure
-- Baseline twice, reconsidered with the S3-T4 "unstable" data; S4-8 not-reached flips with dev-server timing
-- Learned `:param` for endpoints (per-user faults reached); `--max-mutants` ordered by dependent tests, round-robin, deterministic
-- Agent overhead measurement on a 100-test suite (optimize scan debounce if > 5%); second public suite trial
+Planned and completed in [SPRINT_06.md](SPRINT_06.md). Phase 1 closed 2026-11-29 (see STATUS.md).
+- [x] "No visible effect" triage + ground truth in demo (`S6-T1`)
+- [x] Baseline twice + flaky-in-baseline exclusion (`S6-T2`)
+- [x] Deterministic round-robin `--max-mutants` ordered by dependent tests (`S6-T3`)
+- [x] `--budget` time limit and minutes-left estimate (`S6-T4`; `--concurrency` stayed out to avoid shared-state flakiness)
+- [x] Trial capped scans (`--max-mutants 20`) on Buggy Books and Epic Stack (`S6-T5`)
 
 ## Sprint 7: Report and CI polish (week 7)
+Planned and completed in [SPRINT_07.md](SPRINT_07.md). Phase 2 closed 2026-12-05 (see STATUS.md).
 - [x] `proofline report` with no raw coverage records clears the stale coverage summary and says so (S7-T3)
 - [x] Say in the HTML report and Markdown when a summary was ignored (ADR-007) (S7-T3)
 - [x] Per-test strength table in the report (S7-T1)
 - [x] `replay` defaults to survivors only (S7-T2)
 - [x] GitHub Actions example + job summary (S7-T4, examples/github-actions.yml)
-- README rewrite with real screenshots: `mergeTests` recipe, string-reporter line, Git Bash leading-slash note, clearer "No coverage recorded" message; 60-second quickstart video (OBS, free)
+- [x] README pass (`mergeTests`, string-reporter note, Git Bash leading-slash note, current status/results), STATUS, BACKLOG, Sprint 8 drafted (`S7-T5`); real screenshots + 60-second quickstart video (OBS) move into Sprint 8 (`S8-T2`).
 
 ## Sprint 8: Launch 0.1 (week 8)
-- npm publish, GitHub release, docs on GitHub Pages
+Planned in [SPRINT_08.md](SPRINT_08.md).
+- npm publish (resolve name clash first), GitHub release, refreshed sample report + screenshots + docs on GitHub Pages
 - Findings write-up from a public suite (shared privately with maintainers first)
 - Launch posts (see GO_TO_MARKET.md)
 
@@ -52,5 +54,6 @@ Planned in [SPRINT_06.md](SPRINT_06.md). Phase 1 closed 2026-11-29 (see STATUS.m
 - Shared header/nav on 3+ views as one "Shared" view; S3-7 "Destination reached another way" copy (moved from Sprint 7: changes the denominator, needs trial evidence)
 - Virtualized lists and hover-only controls: demo cases and ground truth (left from the Phase 1 list)
 - Turbo-stream aware body operators for React Router/Remix `.data`, or document the limitation (S2 candidate #8)
+- Learned `:param` for API endpoints (per-user endpoints reached), stop-on-first-failure fault run option, and agent overhead measurement on a 100-test suite (unscheduled items from Sprint 6 draft)
 - S3-9 never-enabled list flicker between runs: accepted as is (outside the score); revisit if a user reports it
 - 5 more validation conversations: follow S1-T5 replies, no fixed sprint
