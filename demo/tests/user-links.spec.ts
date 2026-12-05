@@ -1,4 +1,4 @@
-import { test, expect } from 'proofline/playwright';
+import { test, expect } from 'proofline-pw/playwright';
 
 for (const user of ['asha_rao', 'ben_okafor', 'chen_li']) {
   test(`shows links for ${user}`, async ({ page }) => {

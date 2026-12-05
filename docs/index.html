@@ -96,13 +96,13 @@ footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font-si
     <div class="grid">
       <div class="card">
         <h3>1. Swap your test import</h3>
-        <pre><code>import { test, expect } from 'proofline/playwright';</code></pre>
+        <pre><code>import { test, expect } from 'proofline-pw/playwright';</code></pre>
         <p class="muted" style="margin-top:10px">Already have custom fixtures? Combine them with Playwright's <code>mergeTests</code>.</p>
       </div>
       <div class="card">
         <h3>2. Add the reporter</h3>
         <pre><code>// playwright.config.ts
-reporter: [['list'], ['proofline/reporter']],</code></pre>
+reporter: [['list'], ['proofline-pw/reporter']],</code></pre>
       </div>
     </div>
     <pre><code>npx playwright test                                   # UI coverage -&gt; .proofline/report/index.html

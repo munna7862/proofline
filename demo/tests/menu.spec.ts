@@ -1,4 +1,4 @@
-import { test, expect } from 'proofline/playwright';
+import { test, expect } from 'proofline-pw/playwright';
 
 test('opens the user menu on pointerdown and selects an item', async ({ page }) => {
   await page.goto('/settings/menu');

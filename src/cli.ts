@@ -171,7 +171,7 @@ function cmdScan(): void {
     const records = readJsonDir<TestNetworkRecord>(paths.network);
     if (!records.length) {
       // An empty run (web server did not start, crash) would make every test look flaky.
-      console.error(`Baseline run ${run} recorded no tests. Check that the app starts and that tests import { test } from "proofline/playwright".`);
+      console.error(`Baseline run ${run} recorded no tests. Check that the app starts and that tests import { test } from "proofline-pw/playwright".`);
       process.exit(2);
     }
     runs.push(records);
@@ -184,7 +184,7 @@ function cmdScan(): void {
   }
   const passing = baseline.filter((b) => b.status === 'passed');
   if (!passing.length) {
-    console.error('No passing tests recorded. Check that tests import { test } from "proofline/playwright" and pass on their own.');
+    console.error('No passing tests recorded. Check that tests import { test } from "proofline-pw/playwright" and pass on their own.');
     process.exit(2);
   }
 
@@ -294,10 +294,10 @@ function cmdInit(): void {
   console.log(`Two changes and you're done:
 
 1. In your tests, change the import:
-     import { test, expect } from 'proofline/playwright';
+     import { test, expect } from 'proofline-pw/playwright';
 
 2. In playwright.config.ts, add the reporter:
-     reporter: [['list'], ['proofline/reporter']],
+     reporter: [['list'], ['proofline-pw/reporter']],
 
 Then:
   npx playwright test        -> UI coverage report in .proofline/report/index.html

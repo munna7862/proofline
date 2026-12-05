@@ -1,4 +1,4 @@
-import { test, expect } from 'proofline/playwright';
+import { test, expect } from 'proofline-pw/playwright';
 
 test('uses same-origin embedded controls', async ({ page }) => {
   await page.goto('/embedded');

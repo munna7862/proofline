@@ -5,7 +5,7 @@
  * Joining shows a toast (Sonner markup) with a Dismiss button: never an app element.
  * No API calls here, so this test never enters the fault check.
  */
-import { test, expect } from 'proofline/playwright';
+import { test, expect } from 'proofline-pw/playwright';
 
 test('joining greets and a post opens', async ({ page }) => {
   await page.goto('/community');

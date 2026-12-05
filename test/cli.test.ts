@@ -202,3 +202,10 @@ test('a report with a fault check but no coverage says why the coverage section 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('init prints the published proofline-pw imports and reporter', () => {
+  const res = spawnSync(process.execPath, [CLI, 'init'], { encoding: 'utf8' });
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stdout, /from 'proofline-pw\/playwright'/);
+  assert.match(res.stdout, /\['proofline-pw\/reporter'\]/);
+});

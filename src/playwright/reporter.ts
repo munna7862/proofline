@@ -1,6 +1,6 @@
 /**
  * Playwright reporter. Add to playwright.config.ts:
- *   reporter: [['list'], ['proofline/reporter']]
+ *   reporter: [['list'], ['proofline-pw/reporter']]
  *
  * Verified in the real Playwright runner on the demo suite (Sprint 1).
  */
@@ -40,7 +40,7 @@ export default class ProoflineReporter implements Reporter {
     const records = readJsonDir<TestCoverageRecord>(paths.coverage);
     if (!records.length) {
       // Keep no earlier coverage on show as if it came from this run.
-      const note = 'No coverage recorded in this run, so this report shows no UI coverage. Did your tests import { test } from "proofline/playwright"?';
+      const note = 'No coverage recorded in this run, so this report shows no UI coverage. Did your tests import { test } from "proofline-pw/playwright"?';
       console.log(`[proofline] ${note}`);
       writeReport({ clearCoverage: true }, undefined, [note]);
       return;

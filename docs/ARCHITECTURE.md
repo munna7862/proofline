@@ -2,7 +2,7 @@
 
 ```
             your Playwright tests
-                    │  import { test } from 'proofline/playwright'
+                    │  import { test } from 'proofline-pw/playwright'
                     ▼
    ┌──────────── adapter (src/playwright) ─────────────┐
    │ auto fixture: picks mode from PROOFLINE_MODE      │

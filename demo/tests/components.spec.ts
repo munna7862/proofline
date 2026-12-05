@@ -1,4 +1,4 @@
-import { test, expect } from 'proofline/playwright';
+import { test, expect } from 'proofline-pw/playwright';
 
 test('uses preferences inside open shadow roots', async ({ page }) => {
   await page.goto('/components');

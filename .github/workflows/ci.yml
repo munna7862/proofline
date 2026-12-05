@@ -19,6 +19,8 @@ jobs:
         run: npm run demo && npm run demo:scan
       - name: Real runner matches ground truth
         run: npm run demo:check
+      - name: Clean tarball consumer smoke test (Playwright 1.45.0)
+        run: npm run smoke
       - uses: actions/upload-artifact@v4
         if: always()
         with:

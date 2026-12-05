@@ -6,7 +6,7 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   use: { baseURL: 'http://localhost:4173' },
-  reporter: [['list'], ['proofline/reporter']],
+  reporter: [['list'], ['proofline-pw/reporter']],
   webServer: {
     command: 'node shop/server.ts',
     url: 'http://localhost:4173',
