@@ -321,6 +321,23 @@ export function timeLeftNote(done: number, total: number, elapsedMs: number, bud
   return `, about ${minutes} min left`;
 }
 
+/**
+ * The tests `replay` runs (S7-T2): the ones that stayed green with the fault, which is what a
+ * lead wants to watch; every planned test with `all`, or when none stayed green.
+ */
+export function replayTargets(result: MutantResult, all = false): TestRef[] {
+  return !all && result.survivors.length ? result.survivors : result.mutant.tests;
+}
+
+type Strength = { test: TestRef; faults: number; caught: number };
+
+/** Weakest test first: lowest share caught, then most faults, then title, file, line, id. Deterministic. */
+export function weakestFirst(a: Strength, b: Strength): number {
+  const cmp = (x: string | number, y: string | number) => (x < y ? -1 : x > y ? 1 : 0);
+  return a.caught / a.faults - b.caught / b.faults || b.faults - a.faults || cmp(a.test.title, b.test.title) ||
+    cmp(a.test.file, b.test.file) || cmp(a.test.line, b.test.line) || cmp(a.test.testId, b.test.testId);
+}
+
 /** One-line CLI result. A score over zero judged faults is meaningless, so it reads "n/a" instead of 0%. */
 export function proofHeadline(p: ProofSummary): string {
   const na = (p.noVisibleEffect ? `, ${p.noVisibleEffect} no visible effect` : '') + (p.notRun ? `, ${p.notRun} not run (budget)` : '') + (p.unstable ? `, ${p.unstable} unstable` : '') + (p.notApplicable ? `, ${p.notApplicable} not applicable` : '');
@@ -374,7 +391,7 @@ export function summarizeProof(results: MutantResult[], extra: { flakyInBaseline
     errors: count('error'),
     results,
     weakestTests: [...weak.values()].sort((a, b) => b.survivedFaults - a.survivedFaults),
-    testStrength: [...strength.values()].sort((a, b) => a.caught / a.faults - b.caught / b.faults),
+    testStrength: [...strength.values()].sort(weakestFirst),
     ...(extra.flakyInBaseline?.length ? { flakyInBaseline: extra.flakyInBaseline } : {}),
   };
 }

@@ -1,0 +1,92 @@
+# Proofline in GitHub Actions: copy to .github/workflows/proofline.yml and adjust the marked lines.
+#
+#   1. coverage   runs your Playwright suite in shards; each shard uploads its .proofline folder
+#   2. report     merges the shards into one coverage report, gates on UI coverage
+#   3. scan       breaks your APIs one at a time (nightly or on demand: it re-runs tests many times)
+#
+# Every report also goes to the job summary (GITHUB_STEP_SUMMARY) and to a downloadable artifact.
+# Each coverage shard's job summary covers only that shard; the report job's summary is the total.
+# Proofline must be a devDependency of your project (npm ci installs it), and cache: npm needs a
+# package-lock.json.
+# Nothing leaves the runner: Proofline makes no network calls of its own.
+name: proofline
+
+on:
+  pull_request:
+  schedule:
+    - cron: '0 2 * * *' # nightly fault check
+  workflow_dispatch:
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4] # adjust: one entry per shard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Playwright with Proofline coverage
+        run: npx playwright test --shard=${{ matrix.shard }}/4 # adjust the shard count
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proofline-shard-${{ matrix.shard }}
+          path: .proofline/
+          include-hidden-files: true # .proofline is a hidden folder; without this the artifact is empty
+
+  report:
+    needs: coverage
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: proofline-shard-* # only the shards: other artifacts hold no coverage records
+          path: shards
+      - name: Merge the shards into one coverage report
+        run: npx proofline merge shards/proofline-shard-*
+      - name: Gate on UI coverage
+        run: npx proofline check --min-coverage 50 # adjust
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proofline-report
+          path: .proofline/report/
+          include-hidden-files: true
+          overwrite: true # re-running the job replaces the earlier report
+
+  scan:
+    # The fault check re-runs the tests that call each API, so keep it off the pull-request path.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Fault check
+        run: npx proofline scan --max-mutants 40 --budget 45 --min-proof 70 # adjust
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proofline-fault-check
+          path: .proofline/report/
+          include-hidden-files: true
+          overwrite: true

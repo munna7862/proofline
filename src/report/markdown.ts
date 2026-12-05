@@ -1,10 +1,15 @@
 import type { CoverageSummary, ProofSummary } from '../types.ts';
 import { OPERATORS } from '../proof/operators.ts';
+import { weakestFirst } from '../proof/plan.ts';
 import { endpointLabel, REACHED_BY_URL } from './html.ts';
 
 /** Short Markdown for $GITHUB_STEP_SUMMARY or a PR comment. Keep it under ~40 lines. */
-export function renderMarkdown(c?: CoverageSummary, p?: ProofSummary): string {
+/** A table cell: a pipe in a test title would end the cell. */
+const cell = (s: string) => s.replace(/\|/g, '\\|');
+
+export function renderMarkdown(c?: CoverageSummary, p?: ProofSummary, notices: string[] = []): string {
   const lines: string[] = ['## Proofline', ''];
+  for (const n of notices) lines.push(`> ${n}`, '');
   if (c) {
     const na = c.neverEnabled ? `, ${c.neverEnabled} not applicable (never enabled)` : '';
     lines.push(`**UI coverage ${Math.round(c.score)}%** · ${c.tested} of ${c.total} interactive elements touched by ${c.tests} tests${na}`);
@@ -25,10 +30,18 @@ export function renderMarkdown(c?: CoverageSummary, p?: ProofSummary): string {
     lines.push('### Faults no test noticed', '', '| Endpoint | Fault | Tests that stayed green | Replay |', '|---|---|---|---|');
     for (const r of slipped.slice(0, 10)) {
       lines.push(
-        `| \`${endpointLabel(r)}\` | ${OPERATORS[r.mutant.operator].label} | ${r.survivors.map((t) => t.title).join('<br>')} | \`npx proofline replay ${r.mutant.id}\` |`,
+        `| \`${endpointLabel(r)}\` | ${OPERATORS[r.mutant.operator].label} | ${r.survivors.map((t) => cell(t.title)).join('<br>')} | \`npx proofline replay ${r.mutant.id}\` |`,
       );
     }
     if (slipped.length > 10) lines.push('', `…and ${slipped.length - 10} more in the HTML report.`);
+    lines.push('');
+  }
+
+  const strength = [...(p?.testStrength ?? [])].filter((t) => t.faults > 0).sort(weakestFirst);
+  if (strength.length) {
+    lines.push('### Weakest tests', '', '| Test | Faults received | Caught | Slipped through |', '|---|---|---|---|');
+    for (const t of strength.slice(0, 5)) lines.push(`| ${cell(t.test.title)} | ${t.faults} | ${t.caught} | ${t.faults - t.caught} |`);
+    if (strength.length > 5) lines.push('', `…and ${strength.length - 5} more in the HTML report.`);
     lines.push('');
   }
 

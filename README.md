@@ -53,7 +53,7 @@ Version `0.1.0`, pre-release. **Not published to npm yet** (the unscoped name `p
    ```bash
    npx playwright test                                   # UI coverage -> .proofline/report/index.html
    npx proofline scan                                    # adds the fault check
-   npx proofline replay <id>                             # watch one fault in a headed browser
+   npx proofline replay <id>                             # watch the tests that stayed green with one fault, headed (--all: every test)
    npx proofline check --min-coverage 50 --min-proof 70  # CI gate, exits 1 below the thresholds or without a valid summary
    ```
 
@@ -94,6 +94,7 @@ The Playwright reporter, `npx proofline report` and `npx proofline scan` read `p
 
 - **Caught**: at least one test failed while the API was broken. **Slipped through**: the response changed and every test that received it passed. Score = caught / (caught + slipped through).
 - **No visible effect**: the response changed, every test passed, and every one ended on exactly the page text and form values it ended on without the fault, still on the page that received the change. The app may not show that data at all, so it is outside the score. Changes shown only in images, charts (canvas), attributes or styles are not seen, so the report lists the tests that received each of these faults for you to check. Only a hash of the page is kept.
+- The report's **Test strength** table lists every test that received a caught or slipped fault, weakest first: faults received, caught, slipped through.
 - **Unstable**, **not applicable**, **not reached** and **not run** (scan budget used up) are listed and outside the score too.
 
 ### Fault check options
@@ -104,6 +105,10 @@ The Playwright reporter, `npx proofline report` and `npx proofline scan` read `p
 - `--max-mutants N` (default 60): keeps N faults, starting with the endpoints most tests depend on and giving every endpoint one fault before any gets a second. The same baseline always gets the same faults.
 - `--budget <minutes>`: stops starting new faults once the scan has run this long (baseline included). Faults it did not start are "not run", counted and outside the score. Each progress line estimates the minutes left.
 - `--operators http-500,network-fail,...`, `--include <substring>`, `--exclude <substring>` (repeatable), `--workers N` (default 2), `--min-proof N` (exit 1 below N%).
+
+### GitHub Actions
+
+[`examples/github-actions.yml`](examples/github-actions.yml) is a complete workflow: sharded coverage on every pull request, merged into one report and gated with `check`, plus a nightly fault check with a cap and a time budget. The report job's summary is the merged total; each shard's own summary covers only that shard. Proofline must be a devDependency of your project. Copy it to `.github/workflows/` and adjust the marked lines.
 
 ### Sharded CI
 

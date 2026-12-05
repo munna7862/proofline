@@ -39,7 +39,10 @@ export default class ProoflineReporter implements Reporter {
     if (!this.active) return;
     const records = readJsonDir<TestCoverageRecord>(paths.coverage);
     if (!records.length) {
-      console.log('[proofline] No coverage recorded. Did your tests import { test } from "proofline/playwright"?');
+      // Keep no earlier coverage on show as if it came from this run.
+      const note = 'No coverage recorded in this run, so this report shows no UI coverage. Did your tests import { test } from "proofline/playwright"?';
+      console.log(`[proofline] ${note}`);
+      writeReport({ clearCoverage: true }, undefined, [note]);
       return;
     }
     const summary = aggregateCoverage(records, this.options);

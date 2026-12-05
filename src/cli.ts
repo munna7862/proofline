@@ -5,7 +5,7 @@
  *   report                     rebuild the HTML report from .proofline/raw
  *   merge <dir>...             combine coverage records from CI shards, then rebuild the report
  *   scan [opts] [-- pw args]   fault check: baseline run, then one targeted run per injected fault
- *   replay <mutantId>          re-run one fault headed, to watch the test stay green
+ *   replay <mutantId> [--all]  re-run one fault headed: the tests that stayed green (--all: every test)
  *   check [--min-coverage N] [--min-proof N]   CI gate, exits 1 below thresholds
  *   init                       print the two lines to add to your project
  *
@@ -17,7 +17,7 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { aggregateCoverage } from './coverage/aggregate.ts';
 import { loadConfig, loadCoverageConfig, scanExcludes } from './config.ts';
-import { applyRecheck, baselineTextHashes, flakyInBaseline, notRunResult, timeLeftNote, withinBudget, judgeMutant, stableBaseline, plannedResult, planMutants, proofHeadline, recheckTargets, pathOf, skippedEndpoints, skippedNote, summarizeProof } from './proof/plan.ts';
+import { applyRecheck, replayTargets, baselineTextHashes, flakyInBaseline, notRunResult, timeLeftNote, withinBudget, judgeMutant, stableBaseline, plannedResult, planMutants, proofHeadline, recheckTargets, pathOf, skippedEndpoints, skippedNote, summarizeProof } from './proof/plan.ts';
 import { DEFAULT_OPERATORS, OPERATORS } from './proof/operators.ts';
 import { loadSummaries, writeReport } from './report/write.ts';
 import { displayPath, paths, readJsonDir, resetDir } from './util/store.ts';
@@ -65,7 +65,10 @@ function cmdReport(): void {
   }
   const records = readJsonDir<TestCoverageRecord>(paths.coverage);
   const coverage = records.length ? aggregateCoverage(records, options) : undefined;
-  const file = writeReport({ coverage });
+  // With no records, an older coverage summary would be shown as if it were current.
+  const empty = `No coverage records in ${displayPath(paths.coverage)}, so this report shows no UI coverage. Run your Playwright tests first.`;
+  if (!records.length) console.error(`[proofline] ${empty}`);
+  const file = coverage ? writeReport({ coverage }) : writeReport({ clearCoverage: true }, undefined, [empty]);
   console.log(`Report: ${displayPath(file)}`);
 }
 
@@ -245,7 +248,8 @@ function cmdScan(): void {
 }
 
 function cmdReplay(): void {
-  const id = rest[0];
+  const { values: opts, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { all: { type: 'boolean' } } });
+  const id = positionals[0];
   const { proof } = loadSummaries();
   const result = proof?.results.find((r) => r.mutant.id === id);
   if (!result) {
@@ -254,7 +258,9 @@ function cmdReplay(): void {
   }
   const m = result.mutant;
   console.log(`Replaying ${m.method} ${m.pattern} with "${OPERATORS[m.operator].label}" (headed)…`);
-  const targets = [...new Set(m.tests.map((t) => `${t.file}:${t.line}`))];
+  const tests = replayTargets(result, opts.all);
+  if (!opts.all && result.survivors.length && result.survivors.length < m.tests.length) console.log(`Running the ${tests.length} ${tests.length === 1 ? 'test that stayed' : 'tests that stayed'} green with this fault; add --all for every test that calls the endpoint.`);
+  const targets = [...new Set(tests.map((t) => `${t.file}:${t.line}`))];
   const code = runPlaywright(['--headed', '--retries=0', '--workers=1', ...passThrough, ...targets], {
     PROOFLINE_MODE: 'mutant',
     PROOFLINE_MUTANT: JSON.stringify(m),

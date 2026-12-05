@@ -29,12 +29,11 @@ Planned in [SPRINT_06.md](SPRINT_06.md). Phase 1 closed 2026-11-29 (see STATUS.m
 - Agent overhead measurement on a 100-test suite (optimize scan debounce if > 5%); second public suite trial
 
 ## Sprint 7: Report and CI polish (week 7)
-- `proofline report` with no raw coverage records keeps the previous coverage summary on show; say so or clear it
-- Say in the HTML report and Markdown when a summary was ignored (ADR-007), instead of only dropping its section (needs report approval)
-- Per-test strength table in the report
-- Shared header/nav on 3+ views as one "Shared" view; S3-7 "Destination reached another way" copy (both need report approval)
-- `replay` defaults to survivors only
-- GitHub Actions example + job summary
+- [x] `proofline report` with no raw coverage records clears the stale coverage summary and says so (S7-T3)
+- [x] Say in the HTML report and Markdown when a summary was ignored (ADR-007) (S7-T3)
+- [x] Per-test strength table in the report (S7-T1)
+- [x] `replay` defaults to survivors only (S7-T2)
+- [x] GitHub Actions example + job summary (S7-T4, examples/github-actions.yml)
 - README rewrite with real screenshots: `mergeTests` recipe, string-reporter line, Git Bash leading-slash note, clearer "No coverage recorded" message; 60-second quickstart video (OBS, free)
 
 ## Sprint 8: Launch 0.1 (week 8)
@@ -50,6 +49,7 @@ Planned in [SPRINT_06.md](SPRINT_06.md). Phase 1 closed 2026-11-29 (see STATUS.m
 - PR baseline gate, history, offline license keys, payments, onboarding call script, first 3 paying teams
 
 ## Backlog (Phase 2+)
+- Shared header/nav on 3+ views as one "Shared" view; S3-7 "Destination reached another way" copy (moved from Sprint 7: changes the denominator, needs trial evidence)
 - Virtualized lists and hover-only controls: demo cases and ground truth (left from the Phase 1 list)
 - Turbo-stream aware body operators for React Router/Remix `.data`, or document the limitation (S2 candidate #8)
 - S3-9 never-enabled list flicker between runs: accepted as is (outside the score); revisit if a user reports it
