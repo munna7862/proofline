@@ -19,9 +19,10 @@ Coverage includes controls in open shadow roots, including nested roots. Control
 
 Version `0.1.0`, pre-release. **Not published to npm yet** (the unscoped name `proofline` on npm belongs to an unrelated package; install from source as shown below).
 
-- Phase 0 (foundations) is done: the engine runs end to end in the real Playwright runner and matches the ground truth in `demo/expected.json` in CI.
-- Phase 1 (UI coverage on real suites) is in progress, in Sprint 5. Trials run against two real suites: [buggy-books](https://github.com/munna7862/buggy-books) and epic-stack.
-- Later phases (npm release, VS Code extension, paid tier) are planned. `vscode-extension/` is a skeleton and has not been run.
+- Phase 0 (foundations) and Phase 1 (UI coverage on real suites) are done: the engine runs end to end in the real Playwright runner, matches `demo/expected.json` in CI, and handles SPAs, same-origin iframes, open shadow roots, repeated lists, and CI shard merges.
+- Phase 2 (trustworthy fault check & report polish) is done: baseline-twice flaky filtering, "no visible effect" triage, deterministic round-robin `--max-mutants`, `--budget`, per-test strength table, survivor-only `replay`, and stale-summary notices.
+- Verified on two public Playwright suites (`--max-mutants 20`): [buggy-books](https://github.com/munna7862/buggy-books) (`33.1%`, 46 of 139 UI coverage; `84.2%`, 16 of 19 faults caught, 3 slipped, 1 not applicable, 1 baseline-flaky test excluded) and epic-stack (`31.5%`, 74 of 235 UI coverage; `100%`, 19 of 19 faults caught, 1 not reached).
+- Next up: Sprint 8 (Launch `0.1`: npm publish, GitHub release, GitHub Pages docs). `vscode-extension/` is a skeleton and has not been run.
 
 `docs/STATUS.md` logs every verified task and its result. The roadmap is in `docs/MASTER_PLAN.md`.
 
@@ -45,13 +46,14 @@ Version `0.1.0`, pre-release. **Not published to npm yet** (the unscoped name `p
    ```ts
    import { test, expect } from 'proofline/playwright';
    ```
-3. Add the reporter in `playwright.config.ts`:
+3. Add the reporter in `playwright.config.ts` (if your config sets a string like `reporter: 'html'`, wrap it as `[['html'], ['proofline/reporter']]`):
    ```ts
    reporter: [['list'], ['proofline/reporter']],
    ```
 4. Run:
    ```bash
    npx playwright test                                   # UI coverage -> .proofline/report/index.html
+   npx proofline report                                  # rebuild report from .proofline/raw (clears stale coverage if empty)
    npx proofline scan                                    # adds the fault check
    npx proofline replay <id>                             # watch the tests that stayed green with one fault, headed (--all: every test)
    npx proofline check --min-coverage 50 --min-proof 70  # CI gate, exits 1 below the thresholds or without a valid summary
@@ -105,6 +107,7 @@ The Playwright reporter, `npx proofline report` and `npx proofline scan` read `p
 - `--max-mutants N` (default 60): keeps N faults, starting with the endpoints most tests depend on and giving every endpoint one fault before any gets a second. The same baseline always gets the same faults.
 - `--budget <minutes>`: stops starting new faults once the scan has run this long (baseline included). Faults it did not start are "not run", counted and outside the score. Each progress line estimates the minutes left.
 - `--operators http-500,network-fail,...`, `--include <substring>`, `--exclude <substring>` (repeatable), `--workers N` (default 2), `--min-proof N` (exit 1 below N%).
+- **Windows Git Bash note:** drop the leading slash in `--include notes` or `--exclude api/test/` (Git Bash rewrites leading-slash arguments into Windows paths), or prefix `MSYS_NO_PATHCONV=1`.
 
 ### GitHub Actions
 

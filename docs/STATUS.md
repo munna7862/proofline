@@ -96,6 +96,8 @@ One line per finished task: date, task id, result, the verify summary line.
 - 2026-11-29 S7-T1 test strength table and S7-T2 replay of the tests that stayed green (founder pre-approved 2026-11-29; Sprint 7 planned in docs/sprints/SPRINT_07.md). The fault check section lists every test that received a changed response, weakest first, with faults received, caught and slipped through; the Markdown summary shows the five weakest. `replay <id>` now runs only the tests that stayed green with that fault (`--all` runs every test that calls the endpoint; a fault with none runs all). Unit tests. Verified with the S7-T3 change below.
 
 - 2026-11-29 S7-T3 no silent stale data and S7-T4 GitHub Actions example (founder pre-approved 2026-11-29). The HTML report and Markdown summary now open with a note for every summary that is missing for a reason: one ignored under ADR-007 (other version, invalid JSON), and a `proofline report` rebuild that found no raw coverage records, which now also removes the stale coverage summary instead of showing it. `examples/github-actions.yml` runs sharded coverage, `proofline merge`, a coverage gate and a nightly capped, budgeted scan, with job summaries and artifacts (`include-hidden-files`). The Playwright reporter does the same when a coverage run records nothing (it only runs in coverage mode, so a scan never clears it). After the SDET review: the example's shard artifacts are `proofline-shard-*` so the merge never picks up the report or fault-check artifacts; Markdown table cells escape `|`; one deterministic weakest-first order (`weakestFirst`: share caught, faults, title, file, line, id) feeds the strength table, the Markdown and "Fix these first"; the strength copy says "caught or slipped". CLI tests for the notices and the reporter. Verify passed with 105 of 105 unit tests; calibration unchanged.
+- 2026-12-05 S6-T5 done: capped fault scans (`--max-mutants 20`) run on both trial suites from a fresh tarball (`sprint7`, local only). Buggy Books: `84.2% (16/19)`, `16 caught, 3 slipped, 1 not applicable`, 53 stable baseline tests (`VIS_REG_01` excluded as baseline-flaky), `/socket.io` skipped, spread across 14 endpoints (vs 5 in Sprint 4); Epic Stack: `100% (19/19)`, `19 caught, 0 slipped, 1 not reached`, 24 of 24 baseline tests, spread across 13 endpoints (vs 7 in Sprint 4). Comparison table in "Sprint 6/7 capped trial scans" below.
+- 2026-12-05 S7-T5 done: Sprint 7 close-out and Phase 2 exit. Updated `README.md` (Phase 1 & 2 status, trial numbers, string-reporter and Git Bash notes), `BACKLOG.md`, `STATUS.md`, and drafted `docs/sprints/SPRINT_08.md` (Launch 0.1). Verify: `UI coverage 38.8% (59/152) | Fault check 68.2% (15 caught, 7 slipped, 4 no visible effect, 1 unstable, 15 n/a)`, 106/106 unit tests.
 
 ## Phase 1 exit (2026-11-29)
 
@@ -108,6 +110,34 @@ One line per finished task: date, task id, result, the verify summary line.
 | Shard merge works | `proofline merge` (S5-T2); `npm run demo:merge` runs the real demo suite as two shards and the merged coverage matches demo/expected.json (58 of 150 from 32 tests; 33 since S6-T2 added the baseline-flaky banner test). |
 
 Also closed in Phase 1: open shadow roots, `proofline.config.json` (views, elements, endpoints), infrastructure endpoint excludes, versioned summaries (ADR-007), every reported view has a visitor. Still open from the Phase 1 list: virtualized lists and controls that appear only on hover have no demo case; they move to the Phase 2 backlog.
+
+## Phase 2 exit (2026-12-05)
+
+| Criterion | Evidence |
+|---|---|
+| Scan verified in real runner | `npm run demo:scan` + `npm run demo:check` match `demo/expected.json` in CI; capped `--max-mutants 20` scans completed on Buggy Books (`84.2%`, 16/19) and Epic Stack (`100%`, 19/19). |
+| Baseline twice & flaky filtering | `--baseline-runs 2` (default) drops baseline-flaky tests and lists them (`S6-T2`), verified in calibration (`GET /api/banner`) and on Buggy Books (`VIS_REG_01` excluded). |
+| "No visible effect" triage | End-of-test visible text + form-value hash prefix compares against baseline (`S6-T1`); 4 demo faults triaged out of "slipped" in `demo/expected.json`. |
+| Time budget & ETA | `--budget <minutes>` stops starting new faults once used and marks the rest `not-run`, with minutes-left progress estimates (`S6-T4`). (`--concurrency` stayed out to avoid shared-state flakiness.) |
+| Report polish & CI example | Per-test strength table + weakest-5 Markdown (`S7-T1`), survivor-only `replay` (`S7-T2`), stale/missing summary notices (`S7-T3`), and `examples/github-actions.yml` (`S7-T4`). |
+
+## Sprint 6/7 capped trial scans (S6-T5, 2026-12-05)
+
+Both trial suites ran `npx proofline scan --max-mutants 20` from a fresh tarball (`proofline-0.1.0.tgz` built from `sprint7/s7-t1-t2-strength-replay`, default 2 workers, default `--baseline-runs 2`). Local logs and reports are under `.proofline/trials/<suite>/.proofline-sprint7-scan/scan`.
+
+| Suite & Measure | Sprint 4 (`--max-mutants 20`) | Sprint 6/7 (`--max-mutants 20`) |
+|---|---|---|
+| **Buggy Books** baseline | 52 of 54 passing (1 baseline) | 53 of 54 passing (`VIS_REG_01` flaky across 2 baselines, excluded) |
+| **Buggy Books** endpoint spread | 20 faults across 5 endpoints (`/socket.io` not auto-skipped) | 20 faults across 14 endpoints (`/socket.io` skipped as infrastructure) |
+| **Buggy Books** fault outcomes | 10 caught, 5 slipped, 0 unstable, 5 n/a, 0 not reached | 16 caught, 3 slipped, 0 unstable, 0 no visible effect, 1 n/a, 0 not reached |
+| **Buggy Books** fault score | `66.7%` (10 of 15) | **`84.2%` (16 of 19)** (54m 28s) |
+| **Epic Stack** baseline | 24 of 24 passing (1 baseline) | 24 of 24 passing (2 baselines) |
+| **Epic Stack** endpoint spread | 20 faults across 7 endpoints | 20 faults across 13 endpoints |
+| **Epic Stack** fault outcomes | 18 caught, 0 slipped, 0 unstable, 0 n/a, 2 not reached | 19 caught, 0 slipped, 0 unstable, 0 no visible effect, 0 n/a, 1 not reached |
+| **Epic Stack** fault score | `100%` (18 of 18) | **`100%` (19 of 19)** (11m 40s) |
+
+- **Buggy Books slipped faults (3):** `POST /api/logout` 500 (6 passing tests stayed green — client clears local session state even when logout fails), `POST /api/test/config` 500 (1 test), and `POST /api/test/reset` 500 (1 test; the suite's own chaos test endpoints, filterable via `ignoreEndpoints`).
+- **Epic Stack not-reached (1):** `POST /auth/github.data` 500 across its dependent tests. Under round-robin capping (`S6-T3`), 13 distinct endpoints received faults instead of clustering on 7.
 
 ## Sprint 4 local trial rerun
 

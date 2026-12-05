@@ -24,6 +24,6 @@
 - [x] **S7-T2 Replay the tests that stayed green (1 h)** — `replay` targets survivors by default, `--all` for every planned test; unit test of the target choice; README.
 - [x] **S7-T3 No silent stale data in the report (2 h)** — notices for ignored summaries and empty rebuilds; stale coverage summary removed; unit and CLI tests.
 - [x] **S7-T4 GitHub Actions example (2 h)** — `examples/github-actions.yml` and a README section; the repository's own CI unchanged.
-- [ ] **S7-T5 Sprint close (2 h)** — README pass for the new commands and results, STATUS, BACKLOG, Sprint 8 drafted.
+- [x] **S7-T5 Sprint close (2 h)** — README pass for the new commands and results, STATUS, BACKLOG, Sprint 8 drafted.
 
 **Total: 9 h**
