@@ -2,7 +2,7 @@
 
 Versions follow [semver](https://semver.org/). While Proofline is 0.x, a minor version may change options or the report layout.
 
-## Unreleased
+## 0.1.1
 
 - Fixed: the report's fault filters (Slipped through, Caught and so on) also emptied the Test strength table, and did nothing on a phone-width screen.
 - Fixed: "Fix these first" said "1 elements".

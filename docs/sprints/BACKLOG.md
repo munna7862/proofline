@@ -39,11 +39,14 @@ Planned and completed in [SPRINT_07.md](SPRINT_07.md). Phase 2 closed 2026-12-05
 
 ## Sprint 8: Launch 0.1 (week 8)
 Planned in [SPRINT_08.md](SPRINT_08.md).
-- npm publish (resolve name clash first), GitHub release, refreshed sample report + screenshots + docs on GitHub Pages
-- Findings write-up from a public suite (shared privately with maintainers first)
-- Launch posts (see GO_TO_MARKET.md)
+- [x] npm publish as `proofline-pw` (0.1.0, 2026-12-05)
+- [x] Consumer smoke test in CI on Windows and Linux at the minimum versions
+- [x] Sample report, screenshots, quickstart page, changelog
+- [ ] Publish 0.1.1 and the GitHub releases; turn on GitHub Pages; 60-second video (founder)
+- [ ] Findings write-up from a public suite, shared privately with maintainers first, then the launch posts (founder; drafts ready)
 
 ## Sprints 9–10: VS Code Lens
+Sprint 9 drafted in [SPRINT_09.md](SPRINT_09.md).
 - Compile, test with Extension Development Host, publish to Marketplace + Open VSX
 - The lens checks `schemaVersion` (ADR-007) before reading a summary
 
