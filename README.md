@@ -186,6 +186,7 @@ docs/                  architecture, decisions, master plan, sprints, status log
 1. `npm run verify`: typecheck, unit tests and engine calibration.
 2. `npm run demo` and `npm run demo:scan`: Proofline run against its own demo suite.
 3. `npm run demo:check`: the real-runner results must match `demo/expected.json`.
+4. `npm test` and `npm run smoke` on Linux and Windows with Node.js 22.18.0: a fresh project installs the packed tarball next to `@playwright/test` 1.45.0 and runs coverage, `scan` and `check` in the current Chromium.
 
 The HTML reports are uploaded as the `proofline-report` artifact.
 
