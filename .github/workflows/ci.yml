@@ -19,8 +19,6 @@ jobs:
         run: npm run demo && npm run demo:scan
       - name: Real runner matches ground truth
         run: npm run demo:check
-      - name: Clean tarball consumer smoke test (Playwright 1.45.0)
-        run: npm run smoke
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -28,3 +26,26 @@ jobs:
           path: |
             demo/.proofline/report
             .proofline-calibration/report
+
+  # A fresh project installs the packed tarball with the oldest versions package.json allows
+  # (Node 22.18, @playwright/test 1.45.0) and runs coverage, scan and check. 22.18.0 is quoted
+  # so it stays the exact minimum.
+  consumer:
+    name: consumer smoke test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18.0'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Unit tests
+        run: npm test
+      - name: Clean tarball in a fresh project (Playwright 1.45.0)
+        run: npm run smoke
