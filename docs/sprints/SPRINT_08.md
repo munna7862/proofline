@@ -16,7 +16,7 @@
 
 ## Tasks
 
-- [ ] **S8-T1 npm publish & GitHub release (3 h)** — 0.1.0 published 2026-12-05; consumer smoke test runs in CI on Windows and Linux at the minimum versions. **Left (founder):** publish 0.1.1, create the `v0.1.0` and `v0.1.1` releases.
+- [ ] **S8-T1 npm publish & GitHub release (3 h)** — 0.1.0 published 2026-12-05; consumer smoke test runs in CI on Windows and Linux at the minimum versions. **Left (founder):** publish 0.1.1, then create the releases: `v0.1.0` on `73d75d7` (the commit npm's 0.1.0 was built from) and `v0.1.1` on the published commit.
   Accept:
   - Package name clash resolved (`docs/RISKS.md`) and `package.json`, `README.md`, `examples/github-actions.yml`, `src/cli.ts` (`init`) updated if renamed.
   - Clean tarball consumer smoke test passes on Windows and Linux with the declared minimum `@playwright/test` (`1.45.0`) and Node (`22.18+`).
@@ -28,7 +28,7 @@
   - Real report screenshots and a 60-second quickstart video (OBS) added to `README.md`.
   - GitHub Pages docs live and linked from `README.md` and the repo description.
 
-- [ ] **S8-T3 Public suite findings write-up (2.5 h)** — drafted outside this repository from the logged trial results. **Left (founder):** replay the slipped faults once more, share with the maintainers, then publish.
+- [ ] **S8-T3 Public suite findings write-up (2.5 h)** — drafted outside this repository from the logged trial results: Epic Stack for what a strong suite catches (19 of 19, nothing slipped), and our own Buggy Books for the gaps. **Left (founder):** re-run the Buggy Books faults it quotes, show the Epic Stack part to its maintainers, then publish.
   Accept:
   - Findings write-up drafted from a public Playwright suite run (leading with what the suite already catches, then real gaps with `replay` verification).
   - Shared privately with the repo maintainers before publication (`docs/GO_TO_MARKET.md`).
