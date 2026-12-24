@@ -4,6 +4,9 @@
   "description": "Proof that your Playwright tests work: UI coverage plus a fault check that breaks your APIs and shows which tests stay green.",
   "type": "module",
   "license": "MIT",
+  "homepage": "https://github.com/munna7862/proofline#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/munna7862/proofline.git" },
+  "bugs": { "url": "https://github.com/munna7862/proofline/issues" },
   "bin": { "proofline": "./dist/cli.js", "proofline-pw": "./dist/cli.js" },
   "exports": {
     "./playwright": { "types": "./dist/playwright/index.d.ts", "default": "./dist/playwright/index.js" },
