@@ -37,6 +37,7 @@ section h2{font-size:22px;letter-spacing:-.02em;margin:0 0 10px}
 .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
 .pill-good{background:var(--good-bg);color:var(--good)}
 .pill-bad{background:var(--bad-bg);color:var(--bad)}
+.shot{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;margin:14px 0 0}
 footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
 
 ol.steps{padding-left:22px;margin:0}
@@ -89,11 +90,13 @@ reporter: [['list'], ['proofline-pw/reporter']],</code></pre>
         <h2>Run your tests: UI coverage</h2>
         <pre><code>npx playwright test</code></pre>
         <p class="muted">Open <code>.proofline/report/index.html</code>. Each page of your app lists the buttons, links and inputs no passing test touched.</p>
+        <img class="shot" src="images/ui-coverage.png" width="2000" height="354" loading="lazy" alt="One page in the report: 2 of 7 elements touched, five listed as never touched by a test">
       </li>
       <li>
         <h2>Break the APIs: fault check</h2>
         <pre><code>npx proofline scan --max-mutants 20</code></pre>
         <p class="muted">Proofline runs your suite twice as a baseline, then breaks one API at a time and re-runs only the tests that call it. A cap of 20 keeps the first scan short; the default is 60, and <code>--budget 30</code> stops starting new faults after 30 minutes.</p>
+        <img class="shot" src="images/fault-check.png" width="2000" height="1014" loading="lazy" alt="The fault check table filtered to seven faults that slipped through, each with its endpoint, fault, test and replay id">
       </li>
       <li>
         <h2>Watch a test miss a broken app</h2>
