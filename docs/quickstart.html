@@ -97,6 +97,7 @@ reporter: [['list'], ['proofline-pw/reporter']],</code></pre>
         <pre><code>npx proofline scan --max-mutants 20</code></pre>
         <p class="muted">Proofline runs your suite twice as a baseline, then breaks one API at a time and re-runs only the tests that call it. A cap of 20 keeps the first scan short; the default is 60, and <code>--budget 30</code> stops starting new faults after 30 minutes.</p>
         <img class="shot" src="images/fault-check.png" width="2000" height="1014" loading="lazy" alt="The fault check table filtered to seven faults that slipped through, each with its endpoint, fault, test and replay id">
+        <p class="muted">From the demo shop's full scan.</p>
       </li>
       <li>
         <h2>Watch a test miss a broken app</h2>

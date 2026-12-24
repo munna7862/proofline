@@ -301,6 +301,7 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
   thead{display:none}
   tr{display:block;padding:10px 4px;border-bottom:1px solid var(--line)}
   tr:last-child{border-bottom:0}
+  tr[hidden]{display:none}
   td{display:flex;gap:12px;border:0;padding:3px 10px}
   td::before{content:attr(data-label);flex:0 0 72px;color:var(--muted);font-size:12px;padding-top:2px}
   .score-value{font-size:38px}

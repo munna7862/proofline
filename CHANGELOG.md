@@ -4,7 +4,7 @@ Versions follow [semver](https://semver.org/). While Proofline is 0.x, a minor v
 
 ## Unreleased
 
-- Fixed: the report's fault filters (Slipped through, Caught and so on) also emptied the Test strength table.
+- Fixed: the report's fault filters (Slipped through, Caught and so on) also emptied the Test strength table, and did nothing on a phone-width screen.
 - Fixed: "Fix these first" said "1 elements".
 - The README on npm shows the published install command, and the package links to its repository and issue tracker.
 
