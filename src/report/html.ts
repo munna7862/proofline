@@ -201,7 +201,7 @@ function fixFirst(c?: CoverageSummary, p?: ProofSummary): string {
   const worstView = c?.views.find((v) => v.total > 0 && v.tested < v.total);
   if (worstView) {
     const gaps = worstView.elements.filter((e) => !e.tested).slice(0, 3).map((e) => esc(e.name || e.role));
-    items.push(`<li><strong><code>${esc(worstView.view)}</code></strong> has ${worstView.total - worstView.tested} elements no test touches, starting with ${gaps.join(', ')}.</li>`);
+    items.push(`<li><strong><code>${esc(worstView.view)}</code></strong> has ${worstView.total - worstView.tested} ${worstView.total - worstView.tested === 1 ? 'element' : 'elements'} no test touches, starting with ${gaps.join(', ')}.</li>`);
   }
   if (!items.length) return '';
   return `<section id="fix-first"><h2>Fix these first</h2><ol class="fix">${items.join('')}</ol></section>`;
@@ -301,6 +301,7 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
   thead{display:none}
   tr{display:block;padding:10px 4px;border-bottom:1px solid var(--line)}
   tr:last-child{border-bottom:0}
+  tr[hidden]{display:none}
   td{display:flex;gap:12px;border:0;padding:3px 10px}
   td::before{content:attr(data-label);flex:0 0 72px;color:var(--muted);font-size:12px;padding-top:2px}
   .score-value{font-size:38px}
@@ -325,7 +326,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 document.querySelectorAll('.filter').forEach(function(b){b.addEventListener('click',function(){
   document.querySelectorAll('.filter').forEach(function(x){x.classList.toggle('is-on',x===b)});
   var f=b.getAttribute('data-filter');
-  document.querySelectorAll('tbody tr').forEach(function(r){r.hidden=!(f==='all'||r.getAttribute('data-outcome')===f)});
+  document.querySelectorAll('tr[data-outcome]').forEach(function(r){r.hidden=!(f==='all'||r.getAttribute('data-outcome')===f)});
 })});
 document.querySelectorAll('.copy').forEach(function(b){b.addEventListener('click',function(){
   var t=b.getAttribute('data-copy');

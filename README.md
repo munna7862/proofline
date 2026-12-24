@@ -9,6 +9,16 @@ Proofline checks whether your Playwright tests would actually catch a broken app
 
 Everything runs locally. Nothing is sent anywhere.
 
+Broken APIs that no test noticed, with the tests that stayed green and an id to replay each one:
+
+![Fault check table filtered to the 7 faults that slipped through on the demo shop, each with its endpoint, fault, test and replay id](https://raw.githubusercontent.com/munna7862/proofline/main/docs/images/fault-check.png)
+
+Controls on a page that no passing test touched:
+
+![UI coverage of the demo shop's home page: 2 of 7 elements touched, with Subscribe, About us, Cart, Returns policy and Email listed as never touched](https://raw.githubusercontent.com/munna7862/proofline/main/docs/images/ui-coverage.png)
+
+Both come from the [sample report](docs/sample-report/index.html) on this repository's demo shop.
+
 Coverage uses labels and field metadata for contenteditable controls, keeps draft text private when an editor becomes read-only, and omits destinations of links inside draft content. View URLs omit query parameters, including in hash routes. If you generated a coverage report with an older build, rerun your Playwright tests to regenerate its raw records and report before sharing.
 
 Visible same-origin frames contribute UI coverage. URL-backed frames use their own view paths. Inline frames use the embedding path at load and a positional suffix such as `#frame-2`. Cross-origin and opaque sandboxed frames are outside UI coverage.
@@ -144,6 +154,7 @@ npm run demo         # coverage on the demo suite in the real runner
 npm run demo:scan    # fault check on the demo suite
 npm run demo:check   # compare real-runner results with demo/expected.json
 npm run demo:merge   # run the demo suite as two shards, merge them, compare with demo/expected.json
+npm run screenshots  # redraw docs/images from docs/sample-report
 npm run shop         # start the demo shop on its own
 ```
 

@@ -4,7 +4,7 @@ import { aggregateCoverage } from '../src/coverage/aggregate.ts';
 import { renderMarkdown } from '../src/report/markdown.ts';
 import { renderReport } from '../src/report/html.ts';
 import { acceptSummary } from '../src/report/write.ts';
-import type { TestCoverageRecord } from '../src/types.ts';
+import type { ProofSummary, TestCoverageRecord } from '../src/types.ts';
 
 const el = (role: string, name: string, href?: string) => ({ key: `${role}|${name}|`, tag: 'x', role, name, href, path: 'x' });
 const recs: TestCoverageRecord[] = [
@@ -73,4 +73,28 @@ test('reports retain the visited destination note for grouped untouched links wi
   assert.match(renderMarkdown(c), /link per test \(3 seen\) †/);
   assert.match(renderReport({ project: 'p', coverage: c }), /Destination visited by URL, link never clicked/);
   assert.equal(c.views[0]!.elements[0]!.href, '/profile');
+});
+
+test('the fault filter only targets fault rows, so the Test strength table stays readable', () => {
+  const ref = { testId: 'a', title: 'A', file: 'f', line: 1 };
+  const html = renderReport({
+    project: 'p',
+    proof: { schemaVersion: 1, generatedAt: '', killed: 1, survived: 0, unstable: 0, notReached: 0, notApplicable: 0, errors: 0, score: 100, weakestTests: [],
+      results: [{ mutant: { id: 'm1', operator: 'http-500', method: 'GET', pattern: 'http://x/api/a', tests: [ref] }, outcome: 'killed', survivors: [], killers: [ref], durationMs: 1 }],
+      testStrength: [{ test: ref, faults: 1, caught: 1 }] } as unknown as ProofSummary,
+  });
+  const strength = html.slice(html.indexOf('<h3>Test strength</h3>'));
+  assert.match(html, /<tr data-outcome="killed">/);
+  assert.match(html, /tr\[hidden\]\{display:none\}/); // phone width sets tr{display:block}, which beats the hidden attribute
+  assert.match(strength, /<tr><td data-label="Test">A /); // a strength row carries no data-outcome
+  assert.match(html, /querySelectorAll\('tr\[data-outcome\]'\)/);
+  assert.doesNotMatch(html, /querySelectorAll\('tbody tr'\)/);
+});
+
+test('"Fix these first" counts one untouched element in the singular', () => {
+  const c = aggregateCoverage([
+    { testId: 'a', title: 'A', file: 'f', line: 1, views: ['/'], inventory: { '/': [el('button', 'Buy')] }, interactions: {} },
+  ]);
+  assert.match(renderReport({ project: 'p', coverage: aggregateCoverage(recs) }), /has 2 elements no test touches, starting with /);
+  assert.match(renderReport({ project: 'p', coverage: c }), /has 1 element no test touches, starting with Buy\./);
 });
