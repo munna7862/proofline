@@ -17,12 +17,12 @@ Coverage includes controls in open shadow roots, including nested roots. Control
 
 ## Status
 
-Version `0.1.0`, pre-release. **Not published to npm yet** — publishing as `proofline-pw` (`proofline` on npm belongs to an unrelated package; install from source as shown below until `0.1.0` is live).
+Version `0.1.0` is on npm as [`proofline-pw`](https://www.npmjs.com/package/proofline-pw). The plain `proofline` package on npm is unrelated. Early release: options and report layout may still change between 0.x versions ([CHANGELOG.md](CHANGELOG.md)).
 
 - Phase 0 (foundations) and Phase 1 (UI coverage on real suites) are done: the engine runs end to end in the real Playwright runner, matches `demo/expected.json` in CI, and handles SPAs, same-origin iframes, open shadow roots, repeated lists, and CI shard merges.
 - Phase 2 (trustworthy fault check & report polish) is done: baseline-twice flaky filtering, "no visible effect" triage, deterministic round-robin `--max-mutants`, `--budget`, per-test strength table, survivor-only `replay`, and stale-summary notices.
 - Verified on two public Playwright suites (`--max-mutants 20`): [buggy-books](https://github.com/munna7862/buggy-books) (`33.1%`, 46 of 139 UI coverage; `84.2%`, 16 of 19 faults caught, 3 slipped, 1 not applicable, 1 baseline-flaky test excluded) and epic-stack (`31.5%`, 74 of 235 UI coverage; `100%`, 19 of 19 faults caught, 1 not reached).
-- Next up: Sprint 8 (Launch `0.1`: npm publish, GitHub release, GitHub Pages docs). `vscode-extension/` is a skeleton and has not been run.
+- Next up: the rest of Sprint 8 (Launch `0.1`: GitHub release, GitHub Pages docs, launch write-up). `vscode-extension/` is a skeleton and has not been run.
 
 `docs/STATUS.md` logs every verified task and its result. The roadmap is in `docs/MASTER_PLAN.md`.
 
@@ -35,12 +35,9 @@ Version `0.1.0`, pre-release. **Not published to npm yet** — publishing as `pr
 
 ## Use it in a Playwright project
 
-1. Install `proofline-pw` (once published: `npm i -D proofline-pw`), or build a tarball from source:
+1. Install it next to `@playwright/test` (1.45 or newer) on Node.js 22.18 or newer:
    ```bash
-   git clone https://github.com/munna7862/proofline.git
-   cd proofline && npm ci && npm pack          # prepack builds dist/
-   cd ../your-project
-   npm i -D ../proofline/proofline-pw-0.1.0.tgz
+   npm i -D proofline-pw
    ```
 2. Change the import in your tests:
    ```ts
@@ -59,7 +56,7 @@ Version `0.1.0`, pre-release. **Not published to npm yet** — publishing as `pr
    npx proofline check --min-coverage 50 --min-proof 70  # CI gate, exits 1 below the thresholds or without a valid summary
    ```
 
-`npx proofline init` prints these steps. If you already have custom fixtures, merge them:
+`npx proofline init` prints these steps. The `proofline` command comes with `proofline-pw`, so run it inside a project that has it installed; anywhere else `npx proofline` would fetch the unrelated npm package. If you already have custom fixtures, merge them:
 
 ```ts
 import { mergeTests } from '@playwright/test';
@@ -147,6 +144,8 @@ npm run demo:check   # compare real-runner results with demo/expected.json
 npm run demo:merge   # run the demo suite as two shards, merge them, compare with demo/expected.json
 npm run shop         # start the demo shop on its own
 ```
+
+To try an unreleased build in another project, run `npm pack` here (it builds `dist/` first) and install the resulting `proofline-pw-<version>.tgz` there.
 
 ## Project structure
 

@@ -57,8 +57,8 @@ footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font-si
   <header class="nav">
     <p class="brand">Proof<span>line</span></p>
     <nav>
+      <a href="quickstart.html">Quickstart</a>
       <a href="sample-report/index.html">Sample report</a>
-      <a href="BUILD_GUIDE.html">Build guide</a>
       <a href="https://github.com/munna7862/proofline">GitHub</a>
     </nav>
   </header>
@@ -71,7 +71,7 @@ footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font-si
     </p>
     <div class="actions">
       <a class="btn btn-primary" href="sample-report/index.html">Open live sample report</a>
-      <a class="btn" href="#setup">Two-line setup</a>
+      <a class="btn" href="quickstart.html">Quickstart</a>
     </div>
   </section>
 
@@ -105,9 +105,10 @@ footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font-si
 reporter: [['list'], ['proofline-pw/reporter']],</code></pre>
       </div>
     </div>
-    <pre><code>npx playwright test                                   # UI coverage -&gt; .proofline/report/index.html
+    <pre><code>npm i -D proofline-pw
+npx playwright test                                   # UI coverage -&gt; .proofline/report/index.html
 npx proofline scan                                    # baseline twice + targeted fault check
-npx proofline replay &lt;id&gt;                             # watch the green tests fail-to-fail, headed
+npx proofline replay &lt;id&gt;                             # watch the tests that stayed green, headed
 npx proofline check --min-coverage 50 --min-proof 70  # CI gate</code></pre>
   </section>
 
