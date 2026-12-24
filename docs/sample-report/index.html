@@ -94,7 +94,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
           <p class="muted">15 of 22 injected faults caught, 4 no visible effect, 1 unstable (flaky test), 15 not applicable</p>
           <p class="muted">1 test was flaky in the baseline and judged no fault: sale banner shows</p>
         </div></div>
-  <section id="fix-first"><h2>Fix these first</h2><ol class="fix"><li><strong>search box accepts input</strong> caught 0 of 8 faults in the APIs it calls. It passes even when its data is broken, so assert on what the page shows. <span class="muted">tests/shop.spec.ts:28</span></li><li><strong>preferences page opens</strong> caught 0 of 3 faults in the APIs it calls. It passes even when its data is broken, so assert on what the page shows. <span class="muted">tests/visible.spec.ts:9</span></li><li><strong>welcome leads on</strong> caught 0 of 3 faults in the APIs it calls. It passes even when its data is broken, so assert on what the page shows. <span class="muted">tests/visible.spec.ts:15</span></li><li><strong><code>/users/:param/notes</code></strong> has 1 elements no test touches, starting with Back to shop.</li></ol></section>
+  <section id="fix-first"><h2>Fix these first</h2><ol class="fix"><li><strong>search box accepts input</strong> caught 0 of 8 faults in the APIs it calls. It passes even when its data is broken, so assert on what the page shows. <span class="muted">tests/shop.spec.ts:28</span></li><li><strong>preferences page opens</strong> caught 0 of 3 faults in the APIs it calls. It passes even when its data is broken, so assert on what the page shows. <span class="muted">tests/visible.spec.ts:9</span></li><li><strong>welcome leads on</strong> caught 0 of 3 faults in the APIs it calls. It passes even when its data is broken, so assert on what the page shows. <span class="muted">tests/visible.spec.ts:15</span></li><li><strong><code>/users/:param/notes</code></strong> has 1 element no test touches, starting with Back to shop.</li></ol></section>
   <section id="proof">
     <h2>Fault check</h2>
     <p class="lede">Proofline broke each API your tests depend on, one way at a time, and re-ran only the tests that call it. A fault that slips through means no test noticed the app was broken.</p>
@@ -855,7 +855,7 @@ footer{margin-top:48px;color:var(--muted);font-size:13px}
 document.querySelectorAll('.filter').forEach(function(b){b.addEventListener('click',function(){
   document.querySelectorAll('.filter').forEach(function(x){x.classList.toggle('is-on',x===b)});
   var f=b.getAttribute('data-filter');
-  document.querySelectorAll('tbody tr').forEach(function(r){r.hidden=!(f==='all'||r.getAttribute('data-outcome')===f)});
+  document.querySelectorAll('tr[data-outcome]').forEach(function(r){r.hidden=!(f==='all'||r.getAttribute('data-outcome')===f)});
 })});
 document.querySelectorAll('.copy').forEach(function(b){b.addEventListener('click',function(){
   var t=b.getAttribute('data-copy');

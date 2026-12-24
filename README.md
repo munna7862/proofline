@@ -145,6 +145,7 @@ npm run demo         # coverage on the demo suite in the real runner
 npm run demo:scan    # fault check on the demo suite
 npm run demo:check   # compare real-runner results with demo/expected.json
 npm run demo:merge   # run the demo suite as two shards, merge them, compare with demo/expected.json
+npm run screenshots  # redraw docs/images from docs/sample-report
 npm run shop         # start the demo shop on its own
 ```
 
