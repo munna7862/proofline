@@ -28,8 +28,7 @@ jobs:
             .proofline-calibration/report
 
   # A fresh project installs the packed tarball with the oldest versions package.json allows
-  # (Node 22.18, @playwright/test 1.45.0) and runs coverage, scan and check. 22.18.0 is quoted
-  # so it stays the exact minimum.
+  # (Node 22.18.0, @playwright/test 1.45.0) and runs coverage, scan and check in the current Chromium.
   consumer:
     name: consumer smoke test (${{ matrix.os }})
     strategy:
@@ -37,6 +36,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,7 +44,8 @@ jobs:
           node-version: '22.18.0'
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      # On Windows --with-deps only adds a media feature, which takes minutes and is not needed here.
+      - run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
       - name: Unit tests
         run: npm test
       - name: Clean tarball in a fresh project (Playwright 1.45.0)
