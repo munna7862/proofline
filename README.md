@@ -65,6 +65,8 @@ import { test as mine } from './fixtures';
 export const test = mergeTests(mine, proofline);
 ```
 
+Keep that in its own file and import `test` from it in your specs.
+
 Coverage reports group three or more different labels at the same control location in a view as “per test (N seen)” when each label appears in exactly one test. Labels seen by multiple tests keep their own entries.
 
 When Proofline learns a per-test URL parameter, views such as `/users/:param` and `/users/:param/notes` use the same parameter position. Top-level paths such as `/help` and `/tips` keep their names.
@@ -94,7 +96,7 @@ The Playwright reporter, `npx proofline report` and `npx proofline scan` read `p
 - **Caught**: at least one test failed while the API was broken. **Slipped through**: the response changed and every test that received it passed. Score = caught / (caught + slipped through).
 - **No visible effect**: the response changed, every test passed, and every one ended on exactly the page text and form values it ended on without the fault, still on the page that received the change. The app may not show that data at all, so it is outside the score. Changes shown only in images, charts (canvas), attributes or styles are not seen, so the report lists the tests that received each of these faults for you to check. Only a hash of the page is kept.
 - The report's **Test strength** table lists every test that received a caught or slipped fault, weakest first: faults received, caught, slipped through.
-- **Unstable**, **not applicable**, **not reached** and **not run** (scan budget used up) are listed and outside the score too.
+- **Unstable** and **not applicable** faults and run errors are listed, **not reached** and **not run** (scan budget used up) are counted, and all of them stay outside the score.
 
 ### Fault check options
 

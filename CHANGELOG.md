@@ -11,8 +11,8 @@ Versions follow [semver](https://semver.org/). While Proofline is 0.x, a minor v
 First public release, on npm as `proofline-pw`.
 
 - **UI coverage:** which buttons, links and inputs the passing tests touch, page by page, in single-page apps, same-origin iframes, open shadow roots and repeated lists.
-- **Fault check** (`proofline scan`): five faults per API (server error, network failure, empty result, wrong numbers, missing text), re-running only the tests that call it. The baseline runs twice, so flaky tests judge nothing.
-- **Triage:** faults that change nothing visible, flaky catches, and faults never reached are listed outside the score.
+- **Fault check** (`proofline scan`): five faults per API (server error, network failure, empty result, wrong numbers, missing text), re-running only the tests that call it. The baseline runs twice, and a test whose result differs judges nothing.
+- **Triage:** faults that change nothing visible, flaky catches, and faults never reached stay outside the score.
 - **Report:** one offline HTML file with the test strength table, plus a Markdown summary for the GitHub Actions job summary.
 - **Commands:** `report`, `merge` (CI shards), `scan`, `replay`, `check` (CI gate) and `init`.
 - Needs Node.js 22.18 or newer and `@playwright/test` 1.45 or newer. No runtime dependencies.

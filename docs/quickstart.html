@@ -29,24 +29,11 @@ header.nav{display:flex;justify-content:space-between;align-items:center;gap:16p
 .brand{font-weight:800;font-size:22px;letter-spacing:-.02em;margin:0}
 .brand span{color:var(--brand)}
 nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;font-weight:600}
-.hero{padding:42px 0 28px}
-.eyebrow{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--brand);margin:0 0 10px}
 h1{font-size:clamp(30px,4.5vw,44px);line-height:1.12;letter-spacing:-.03em;margin:0 0 14px;max-width:20ch}
 .lede{font-size:18px;color:var(--muted);max-width:62ch;margin:0 0 24px}
-.actions{display:flex;gap:12px;flex-wrap:wrap}
-.btn{display:inline-block;padding:10px 18px;border-radius:8px;font-weight:600;font-size:15px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-.btn-primary{background:var(--brand);border-color:var(--brand);color:#fff}
-.btn:hover{text-decoration:none;opacity:.92}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin:28px 0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
-.card h2,.card h3{margin:0 0 8px;font-size:18px}
 .muted{color:var(--muted)}
 section{margin-top:42px}
 section h2{font-size:22px;letter-spacing:-.02em;margin:0 0 10px}
-table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px}
-th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
-tr:last-child td{border-bottom:0}
 .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
 .pill-good{background:var(--good-bg);color:var(--good)}
 .pill-bad{background:var(--bad-bg);color:var(--bad)}
@@ -54,13 +41,12 @@ footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);font-si
 
 ol.steps{padding-left:22px;margin:0}
 ol.steps>li{margin:0 0 26px;padding-left:4px}
-ol.steps h3{margin:0 0 4px;font-size:17px}
+ol.steps h2{margin:0 0 4px;font-size:17px}
 ol.steps p{margin:6px 0 0}
 dl{display:grid;grid-template-columns:minmax(150px,max-content) 1fr;gap:10px 18px;margin:12px 0 0}
 dt{font-weight:600}
 dd{margin:0;color:var(--muted)}
 @media (max-width:560px){dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:12px}}
-.table-wrap{overflow-x:auto}
 </style>
 </head>
 <body>
@@ -79,38 +65,40 @@ dd{margin:0;color:var(--muted)}
     <p class="lede">One import, one reporter line, then your usual Playwright command. You need Node.js 22.18 or newer and <code>@playwright/test</code> 1.45 or newer. Your app does not change, and nothing leaves your machine.</p>
     <ol class="steps">
       <li>
-        <h3>Install it in your Playwright project</h3>
+        <h2>Install it in your Playwright project</h2>
         <pre><code>npm i -D proofline-pw</code></pre>
         <p class="muted">The package is <code>proofline-pw</code>; the command it installs is <code>proofline</code>. Run it inside that project: the plain <code>proofline</code> package on npm is unrelated.</p>
       </li>
       <li>
-        <h3>Change the import in your tests</h3>
+        <h2>Change the import in your tests</h2>
         <pre><code>import { test, expect } from 'proofline-pw/playwright';</code></pre>
-        <p class="muted">Already exporting your own <code>test</code> with fixtures? Merge the two once and keep importing yours:</p>
-        <pre><code>import { mergeTests } from '@playwright/test';
+        <p class="muted">Already exporting your own <code>test</code> with fixtures? Merge the two in a new file, then import <code>test</code> from that file in your specs instead of <code>./fixtures</code>:</p>
+        <pre><code>// tests/proofline-fixtures.ts
+import { mergeTests } from '@playwright/test';
 import { test as proofline } from 'proofline-pw/playwright';
 import { test as mine } from './fixtures';
-export const test = mergeTests(mine, proofline);</code></pre>
+export const test = mergeTests(mine, proofline);
+export { expect } from '@playwright/test';</code></pre>
       </li>
       <li>
-        <h3>Add the reporter</h3>
+        <h2>Add the reporter</h2>
         <pre><code>// playwright.config.ts
 reporter: [['list'], ['proofline-pw/reporter']],</code></pre>
       </li>
       <li>
-        <h3>Run your tests: UI coverage</h3>
+        <h2>Run your tests: UI coverage</h2>
         <pre><code>npx playwright test</code></pre>
         <p class="muted">Open <code>.proofline/report/index.html</code>. Each page of your app lists the buttons, links and inputs no passing test touched.</p>
       </li>
       <li>
-        <h3>Break the APIs: fault check</h3>
+        <h2>Break the APIs: fault check</h2>
         <pre><code>npx proofline scan --max-mutants 20</code></pre>
         <p class="muted">Proofline runs your suite twice as a baseline, then breaks one API at a time and re-runs only the tests that call it. A cap of 20 keeps the first scan short; the default is 60, and <code>--budget 30</code> stops starting new faults after 30 minutes.</p>
       </li>
       <li>
-        <h3>Watch a test miss a broken app</h3>
+        <h2>Watch a test miss a broken app</h2>
         <pre><code>npx proofline replay &lt;id&gt;</code></pre>
-        <p class="muted">Copy an id from the report. The tests that stayed green run again, headed, with that one fault on.</p>
+        <p class="muted">Click an id in the report to copy this whole command. The tests that stayed green run again, headed, with that one fault on.</p>
       </li>
     </ol>
   </section>
@@ -119,26 +107,29 @@ reporter: [['list'], ['proofline-pw/reporter']],</code></pre>
     <h2>Reading the fault check</h2>
     <dl>
       <dt><span class="pill pill-good">Caught</span></dt><dd>At least one test failed while the API was broken. That is what you want.</dd>
-      <dt><span class="pill pill-bad">Slipped through</span></dt><dd>The page changed and every test that received the broken response still passed. Add an assertion on what the page shows.</dd>
+      <dt><span class="pill pill-bad">Slipped through</span></dt><dd>The response changed and every test that received it still passed. Add an assertion on what the page shows.</dd>
       <dt>No visible effect</dt><dd>Every test ended on the same page text and form values as without the fault, so the app may not show that data. Outside the score, listed for you to check.</dd>
       <dt>Unstable</dt><dd>The test that failed passed when re-run with the same fault, so the failure was flakiness, not a catch. Outside the score.</dd>
-      <dt>Not applicable, not reached, not run</dt><dd>The fault does not fit the response, no test got that far, or the budget ran out. Outside the score.</dd>
+      <dt>Not applicable, not reached, not run</dt><dd>The fault does not fit the response, no test got that far, or the budget ran out. Counted outside the score.</dd>
+      <dt>Run error</dt><dd>The re-run recorded no result. Outside the score.</dd>
     </dl>
     <p class="muted">Score = caught / (caught + slipped through). The <a href="sample-report/index.html">sample report</a> shows each of these on the demo shop except not reached and not run.</p>
   </section>
 
   <section id="ci">
     <h2>In CI</h2>
-    <pre><code>npx proofline check --min-coverage 50 --min-proof 70   # exits 1 below either number</code></pre>
+    <pre><code>npx proofline check --min-coverage 50 --min-proof 70</code></pre>
+    <p class="muted">Run it after your tests and a <code>scan</code>. It exits 1 below either number, or when the coverage or fault check result is missing; leave out <code>--min-proof</code> in jobs that do not scan.</p>
     <p class="muted">Copy <a href="https://github.com/munna7862/proofline/blob/main/examples/github-actions.yml">the GitHub Actions example</a> for sharded coverage on pull requests and a nightly fault check. In GitHub Actions, the results also go to the job summary.</p>
   </section>
 
   <section id="limits">
     <h2>What it does not see</h2>
     <ul class="muted">
-      <li>Data your server loads before it sends the page. Proofline breaks requests the browser makes.</li>
-      <li>Cross-origin and sandboxed frames.</li>
-      <li>Changes shown only in images, charts, attributes or styles. Those faults read "no visible effect".</li>
+      <li>Anything but <code>fetch</code> and XHR calls the page makes. Data your server loads before it sends the page, form posts and WebSockets are not broken.</li>
+      <li>Calls from Playwright's <code>request</code> fixture, pages in contexts you open yourself with <code>browser.newContext()</code>, and endpoints your tests already mock with <code>page.route</code>.</li>
+      <li>UI coverage in cross-origin frames, and in sandboxed frames without <code>allow-same-origin</code>.</li>
+      <li>Changes shown only in images, charts, attributes or styles. Unless a test checks for them, those faults read "no visible effect".</li>
     </ul>
     <p class="muted">Settings, exclusions and every scan option are in the <a href="https://github.com/munna7862/proofline#readme">README</a>. Found something wrong? <a href="https://github.com/munna7862/proofline/issues">Open an issue</a>.</p>
   </section>
