@@ -35,7 +35,7 @@ try {
   if (!(await page.locator('#proof .table-wrap').last().locator('tbody tr').first().isVisible())) {
     throw new Error('the fault filter hid the Test strength rows');
   }
-  await shoot(page, 'fault-check', page.locator('#proof > h2'), page.locator('#proof .table-wrap').first());
+  await shoot(page, 'fault-check', page.locator('#proof > h2'), page.locator('#proof .table-wrap').first(), 8);
   const home = page.locator('.view').filter({ has: page.getByRole('heading', { name: '/', exact: true }) });
   await shoot(page, 'ui-coverage', home, home, 6); // 6: the gap to the next view is 12
 } finally {
