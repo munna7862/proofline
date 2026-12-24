@@ -27,12 +27,12 @@ Coverage includes controls in open shadow roots, including nested roots. Control
 
 ## Status
 
-Version `0.1.0` is on npm as [`proofline-pw`](https://www.npmjs.com/package/proofline-pw). The plain `proofline` package on npm is unrelated. Early release: options and report layout may still change between 0.x versions ([CHANGELOG.md](CHANGELOG.md)).
+On npm as [`proofline-pw`](https://www.npmjs.com/package/proofline-pw) since 2026-12-05. The plain `proofline` package on npm is unrelated. Early release: options and report layout may still change between 0.x versions ([CHANGELOG.md](CHANGELOG.md)).
 
 - Phase 0 (foundations) and Phase 1 (UI coverage on real suites) are done: the engine runs end to end in the real Playwright runner, matches `demo/expected.json` in CI, and handles SPAs, same-origin iframes, open shadow roots, repeated lists, and CI shard merges.
 - Phase 2 (trustworthy fault check & report polish) is done: baseline-twice flaky filtering, "no visible effect" triage, deterministic round-robin `--max-mutants`, `--budget`, per-test strength table, survivor-only `replay`, and stale-summary notices.
 - Verified on two public Playwright suites (`--max-mutants 20`): [buggy-books](https://github.com/munna7862/buggy-books) (`33.1%`, 46 of 139 UI coverage; `84.2%`, 16 of 19 faults caught, 3 slipped, 1 not applicable, 1 baseline-flaky test excluded) and epic-stack (`31.5%`, 74 of 235 UI coverage; `100%`, 19 of 19 faults caught, 1 not reached).
-- Next up: the rest of Sprint 8 (Launch `0.1`: GitHub release, GitHub Pages docs, launch write-up). `vscode-extension/` is a skeleton and has not been run.
+- Next up: the `0.1` launch (GitHub release, GitHub Pages, write-up), then the VS Code lens. `vscode-extension/` is a skeleton and has not been run.
 
 `docs/STATUS.md` logs every verified task and its result. The roadmap is in `docs/MASTER_PLAN.md`.
 

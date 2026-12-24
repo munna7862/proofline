@@ -1,6 +1,6 @@
 {
   "name": "proofline-pw",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Proof that your Playwright tests work: UI coverage plus a fault check that breaks your APIs and shows which tests stay green.",
   "type": "module",
   "license": "MIT",
