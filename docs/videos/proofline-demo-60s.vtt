@@ -1,0 +1,40 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:04.850
+Your Playwright tests are green. But would they notice if the app broke?
+
+00:00:05.850 --> 00:00:10.777
+Here is a normal suite. This test adds a book and opens the cart.
+
+00:00:10.777 --> 00:00:11.990
+Both tests pass.
+
+00:00:12.950 --> 00:00:14.840
+Install Proofline in your project.
+
+00:00:16.450 --> 00:00:19.240
+Change one import. Your tests stay the same.
+
+00:00:20.750 --> 00:00:22.070
+Then add one reporter.
+
+00:00:24.450 --> 00:00:30.750
+Now run the scan. Proofline breaks one API at a time, and runs the tests that use it again.
+
+00:00:32.150 --> 00:00:37.750
+Five of twelve faults slipped through. The app was broken, and the tests stayed green.
+
+00:00:38.750 --> 00:00:42.045
+Replay one. The cart should say thirty dollars.
+
+00:00:42.045 --> 00:00:45.270
+It says thirty-one, and the test still passes.
+
+00:00:46.650 --> 00:00:53.090
+So check what the page shows. Two new assertions, and the score goes from fifty-eight to eighty-three percent.
+
+00:00:54.350 --> 00:00:57.477
+Proofline. Prove your Playwright tests work.
+
+00:00:57.477 --> 00:00:58.970
+Free and open source.

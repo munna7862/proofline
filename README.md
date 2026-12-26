@@ -9,6 +9,8 @@ Proofline checks whether your Playwright tests would actually catch a broken app
 
 Everything runs locally. Nothing is sent anywhere.
 
+Watch it: [60 seconds](https://munna7862.github.io/proofline/#demo) or [every step in two minutes](https://munna7862.github.io/proofline/quickstart.html#demo).
+
 Broken APIs that no test noticed, with the tests that stayed green and an id to replay each one:
 
 ![Fault check table filtered to the 7 faults that slipped through on the demo shop, each with its endpoint, fault, test and replay id](https://raw.githubusercontent.com/munna7862/proofline/main/docs/images/fault-check.png)

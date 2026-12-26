@@ -1,0 +1,70 @@
+WEBVTT
+
+00:00:00.350 --> 00:00:05.010
+Your Playwright tests are green. But would they notice if the app broke?
+
+00:00:05.950 --> 00:00:12.795
+Here is a normal suite with two tests. This one adds a book, opens the cart, and checks the heading.
+
+00:00:12.795 --> 00:00:13.480
+Both pass.
+
+00:00:14.550 --> 00:00:18.256
+Step one. Install Proofline in your Playwright project.
+
+00:00:18.256 --> 00:00:19.940
+Your app does not change.
+
+00:00:20.950 --> 00:00:26.240
+Step two. Change one import. Your tests and page objects stay as they are.
+
+00:00:27.350 --> 00:00:33.560
+Already have your own fixtures? Merge them with Proofline in one small file, and import test from there.
+
+00:00:35.750 --> 00:00:40.190
+Step three. Add the Proofline reporter, next to the ones you already use.
+
+00:00:41.550 --> 00:00:47.760
+Step four. Run your tests as usual. You also get a UI coverage report, on your own machine.
+
+00:00:48.750 --> 00:00:53.231
+It lists every button, link and input that no test touches.
+
+00:00:53.231 --> 00:00:55.510
+Here, no test clicks Checkout.
+
+00:00:56.550 --> 00:01:06.456
+Step five. Run the scan. Proofline breaks one API at a time: server errors, no network, empty results, wrong numbers, missing text.
+
+00:01:06.456 --> 00:01:10.010
+Then it runs the tests that use that API again.
+
+00:01:11.150 --> 00:01:14.020
+Seven faults were caught. Five slipped through.
+
+00:01:14.020 --> 00:01:16.890
+The app was broken, and the tests stayed green.
+
+00:01:18.950 --> 00:01:23.772
+Step six. Replay one of them. The cart total should be thirty dollars.
+
+00:01:23.772 --> 00:01:26.940
+It says thirty-one, and the test still passes.
+
+00:01:28.350 --> 00:01:31.826
+Step seven. Fix the test. Check what the page really shows.
+
+00:01:31.826 --> 00:01:36.540
+Two new assertions, and the score goes from fifty-eight to eighty-three percent.
+
+00:01:38.150 --> 00:01:41.128
+Step eight. Add the check to your CI pipeline.
+
+00:01:41.128 --> 00:01:44.430
+If a score drops below your limit, the build fails.
+
+00:01:46.350 --> 00:01:49.095
+Proofline. Prove your Playwright tests work.
+
+00:01:49.095 --> 00:01:52.650
+It is free, open source, and nothing leaves your machine.
