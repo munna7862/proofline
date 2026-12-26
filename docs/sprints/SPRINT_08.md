@@ -16,13 +16,13 @@
 
 ## Tasks
 
-- [ ] **S8-T1 npm publish & GitHub release (3 h)** — 0.1.0 published 2026-12-05; consumer smoke test runs in CI on Windows and Linux at the minimum versions. **Left (founder):** publish 0.1.1, then create the releases: `v0.1.0` on `73d75d7` (the commit npm's 0.1.0 was built from) and `v0.1.1` on the published commit.
+- [x] **S8-T1 npm publish & GitHub release (3 h)** — 0.1.0 published 2026-12-05 and 0.1.1 on 2026-12-26; GitHub releases `v0.1.0` (on `73d75d7`) and `v0.1.1` (on `1c85ddd`, latest); consumer smoke test runs in CI on Windows and Linux at the minimum versions.
   Accept:
   - Package name clash resolved (`docs/RISKS.md`) and `package.json`, `README.md`, `examples/github-actions.yml`, `src/cli.ts` (`init`) updated if renamed.
   - Clean tarball consumer smoke test passes on Windows and Linux with the declared minimum `@playwright/test` (`1.45.0`) and Node (`22.18+`).
   - `0.1.0` published to npm; GitHub release `v0.1.0` tagged with changelog and `npm run verify` green.
 
-- [ ] **S8-T2 Sample report, screenshots & GitHub Pages docs (3 h)** — sample report current, screenshots, `docs/quickstart.html` and the demo videos in place, GitHub Pages on since 2026-12-26 and linked from `README.md`. **Left (founder):** link the site from the repo description.
+- [x] **S8-T2 Sample report, screenshots & GitHub Pages docs (3 h)** — sample report current, screenshots, `docs/quickstart.html` and the demo videos in place, GitHub Pages on since 2026-12-26 and linked from `README.md` and the website field on the GitHub repo page.
   Accept:
   - `docs/sample-report/index.html` refreshed from the current demo run (replaces the Sprint 1 sample).
   - Real report screenshots and a 60-second quickstart video added to `README.md`.
