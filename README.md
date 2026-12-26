@@ -29,12 +29,12 @@ Coverage includes controls in open shadow roots, including nested roots. Control
 
 ## Status
 
-On npm as [`proofline-pw`](https://www.npmjs.com/package/proofline-pw) since 2026-12-05. The plain `proofline` package on npm is unrelated. Early release: options and report layout may still change between 0.x versions ([CHANGELOG.md](CHANGELOG.md)).
+On npm as [`proofline-pw`](https://www.npmjs.com/package/proofline-pw) since 2026-12-05 ([releases](https://github.com/munna7862/proofline/releases)). The plain `proofline` package on npm is unrelated. Early release: options and report layout may still change between 0.x versions ([CHANGELOG.md](CHANGELOG.md)).
 
 - Phase 0 (foundations) and Phase 1 (UI coverage on real suites) are done: the engine runs end to end in the real Playwright runner, matches `demo/expected.json` in CI, and handles SPAs, same-origin iframes, open shadow roots, repeated lists, and CI shard merges.
 - Phase 2 (trustworthy fault check & report polish) is done: baseline-twice flaky filtering, "no visible effect" triage, deterministic round-robin `--max-mutants`, `--budget`, per-test strength table, survivor-only `replay`, and stale-summary notices.
-- Verified on two public Playwright suites (`--max-mutants 20`): [buggy-books](https://github.com/munna7862/buggy-books) (`33.1%`, 46 of 139 UI coverage; `84.2%`, 16 of 19 faults caught, 3 slipped, 1 not applicable, 1 baseline-flaky test excluded) and epic-stack (`31.5%`, 74 of 235 UI coverage; `100%`, 19 of 19 faults caught, 1 not reached).
-- Next up: the `0.1` launch (GitHub release, GitHub Pages, write-up), then the VS Code lens. `vscode-extension/` is a skeleton and has not been run.
+- Verified on two public Playwright suites (`--max-mutants 20`, fault checks from 2026-12-05): [buggy-books](https://github.com/munna7862/buggy-books) (`33.1%`, 46 of 139 UI coverage; `84.2%`, 16 of 19 faults caught, 3 slipped, 1 not applicable, 1 baseline-flaky test excluded) and epic-stack (`31.5%`, 74 of 235 UI coverage; `100%`, 19 of 19 faults caught, 1 not reached).
+- Phase 3 (launch) is under way: the npm package, GitHub releases, [website](https://munna7862.github.io/proofline/) and demo videos are out. Next are a findings write-up from the two suites above and the launch posts, then the VS Code lens. `vscode-extension/` is a skeleton and has not been run.
 
 `docs/STATUS.md` logs every verified task and its result. The roadmap is in `docs/MASTER_PLAN.md`.
 
@@ -188,7 +188,8 @@ docs/                  architecture, decisions, master plan, sprints, status log
 1. `npm run verify`: typecheck, unit tests and engine calibration.
 2. `npm run demo` and `npm run demo:scan`: Proofline run against its own demo suite.
 3. `npm run demo:check`: the real-runner results must match `demo/expected.json`.
-4. `npm test` and `npm run smoke` on Linux and Windows with Node.js 22.18.0: a fresh project installs the packed tarball next to `@playwright/test` 1.45.0 and runs coverage, `scan` and `check` in the current Chromium.
+4. `npm run screenshots`: the report's fault filter works in a real browser.
+5. `npm test` and `npm run smoke` on Linux and Windows with Node.js 22.18.0: a fresh project installs the packed tarball next to `@playwright/test` 1.45.0 and runs coverage, `scan` and `check` in the current Chromium.
 
 The HTML reports are uploaded as the `proofline-report` artifact.
 

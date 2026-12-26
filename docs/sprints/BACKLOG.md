@@ -35,14 +35,14 @@ Planned and completed in [SPRINT_07.md](SPRINT_07.md). Phase 2 closed 2026-12-05
 - [x] Per-test strength table in the report (S7-T1)
 - [x] `replay` defaults to survivors only (S7-T2)
 - [x] GitHub Actions example + job summary (S7-T4, examples/github-actions.yml)
-- [x] README pass (`mergeTests`, string-reporter note, Git Bash leading-slash note, current status/results), STATUS, BACKLOG, Sprint 8 drafted (`S7-T5`); real screenshots + 60-second quickstart video (OBS) move into Sprint 8 (`S8-T2`).
+- [x] README pass (`mergeTests`, string-reporter note, Git Bash leading-slash note, current status/results), STATUS, BACKLOG, Sprint 8 drafted (`S7-T5`); real screenshots and the 60-second quickstart video moved into Sprint 8 (`S8-T2`, done).
 
 ## Sprint 8: Launch 0.1 (week 8)
 Planned in [SPRINT_08.md](SPRINT_08.md).
 - [x] npm publish as `proofline-pw` (0.1.0, 2026-12-05)
 - [x] Consumer smoke test in CI on Windows and Linux at the minimum versions
 - [x] Sample report, screenshots, quickstart page, changelog
-- [ ] Publish 0.1.1 and the GitHub releases; turn on GitHub Pages; 60-second video (founder)
+- [x] 0.1.1 on npm, GitHub releases `v0.1.0` and `v0.1.1`, GitHub Pages, 60-second and two-minute demo videos (2026-12-26)
 - [ ] Findings write-up from a public suite, shared privately with maintainers first, then the launch posts (founder; drafts ready)
 
 ## Sprints 9–10: VS Code Lens
