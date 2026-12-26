@@ -22,10 +22,10 @@
   - Clean tarball consumer smoke test passes on Windows and Linux with the declared minimum `@playwright/test` (`1.45.0`) and Node (`22.18+`).
   - `0.1.0` published to npm; GitHub release `v0.1.0` tagged with changelog and `npm run verify` green.
 
-- [ ] **S8-T2 Sample report, screenshots & GitHub Pages docs (3 h)** — sample report current, screenshots and `docs/quickstart.html` in place. **Left (founder):** turn on Pages (`main`, `/docs`), record the 60-second video, then link the site from `README.md` and the repo description.
+- [ ] **S8-T2 Sample report, screenshots & GitHub Pages docs (3 h)** — sample report current, screenshots, `docs/quickstart.html` and the demo videos in place, GitHub Pages on since 2026-12-26 and linked from `README.md`. **Left (founder):** link the site from the repo description.
   Accept:
   - `docs/sample-report/index.html` refreshed from the current demo run (replaces the Sprint 1 sample).
-  - Real report screenshots and a 60-second quickstart video (OBS) added to `README.md`.
+  - Real report screenshots and a 60-second quickstart video added to `README.md`.
   - GitHub Pages docs live and linked from `README.md` and the repo description.
 
 - [ ] **S8-T3 Public suite findings write-up (2.5 h)** — drafted outside this repository from the logged trial results: Epic Stack for what a strong suite catches (19 of 19, nothing slipped), and our own Buggy Books for the gaps. **Left (founder):** re-run the Buggy Books faults it quotes, show the Epic Stack part to its maintainers, then publish.

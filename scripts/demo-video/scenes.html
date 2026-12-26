@@ -1,0 +1,134 @@
+<!doctype html>
+<!-- The demo video's scenes. record.ts sets window.DATA, then calls show(scene, seconds) for every frame. -->
+<html lang="en"><head><meta charset="utf-8"><title>Proofline demo video</title>
+<style>
+:root{--paper:#f4f6f8;--card:#fff;--ink:#17202b;--muted:#566473;--line:#d3dae1;--brand:#2a3fd6;--good:#17795a;--good-bg:#dff3ea;--bad:#b42318;--bad-bg:#fde8e6;
+  --term:#141a22;--mono:"Cascadia Mono",Consolas,monospace;--sans:"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;width:1920px;height:1080px;overflow:hidden;background:var(--paper);color:var(--ink);font-family:var(--sans)}
+.scene{position:absolute;inset:0;padding:64px 96px 60px;display:flex;flex-direction:column}
+.head{display:flex;align-items:flex-start;gap:32px;margin-bottom:40px}
+.num{flex:none;width:92px;height:92px;border-radius:24px;background:var(--brand);color:#fff;font-size:54px;font-weight:700;display:grid;place-items:center}
+h1{font-size:62px;line-height:1.12;letter-spacing:-.025em;margin:0;font-weight:700}
+.sub{font-size:33px;line-height:1.35;color:var(--muted);margin:10px 0 0}
+.stage{flex:1;min-height:0;display:flex;gap:40px;align-items:flex-start}
+.win{border-radius:18px;overflow:hidden;box-shadow:0 18px 50px #17202b26;border:1px solid var(--line);background:var(--card);flex:1;min-width:0}
+.bar{height:56px;display:flex;align-items:center;padding:0 24px;font:600 24px var(--sans);background:#e6eaef;color:var(--muted)}
+.term .bar{background:#222b36;color:#aab6c3}
+.term{background:var(--term);border-color:#141a22}
+pre{margin:0;padding:28px 30px;font-family:var(--mono);font-size:29px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.term pre{color:#dbe3ec;min-height:150px}
+.term .cmd{color:#fff;font-weight:600}.term .cmd::before{content:"> ";color:#7f93ff}
+.term .ok{color:#6fdcae}.term .bad{color:#ff9d8f}.term .key{color:#ffd98a}
+.code pre{padding:24px 0}.code .l{display:block;position:relative;padding:0 30px 0 64px;min-height:1.5em}
+.large pre{font-size:38px}.tight pre{font-size:27px;line-height:1.45}
+.add{background:var(--good-bg)}.add::before,.del::before{position:absolute;left:28px}.add::before{content:"+";color:var(--good);font-weight:700}
+.del{background:var(--bad-bg);color:#8d5650;text-decoration:line-through;text-decoration-color:#b4231888}.del::before{content:"-";color:var(--bad);font-weight:700}
+.str{color:#17795a}.kw{color:#2a3fd6}.com{color:#6d7a88}
+.shot{position:relative;padding:28px;overflow:hidden;background:var(--paper)}.shot.app{padding:0}.shot img{display:block;width:100%}
+.tag{font-size:32px;font-weight:700;padding:14px 26px;border-radius:14px;margin-top:24px;display:inline-block}
+.tag.good{background:var(--good-bg);color:var(--good)}.tag.bad{background:var(--bad-bg);color:var(--bad)}
+.column{flex-direction:column;gap:26px}
+.col{flex:1;min-width:0}
+.score{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 34px;margin-bottom:24px}
+.score b{display:block;font-size:96px;line-height:1.1;letter-spacing:-.03em}.score span{font-size:30px;color:var(--muted)}
+.scores{display:flex;gap:40px;width:100%}.scores .score{flex:1;margin:0;display:flex;align-items:baseline;gap:26px;padding:12px 34px}
+.score.good b{color:var(--good)}.score.bad b{color:var(--bad)}
+.center{justify-content:center;align-items:flex-start;padding:0 150px}
+.center h1{font-size:94px}.center .brand{font-size:58px;font-weight:800;letter-spacing:-.02em;margin-bottom:46px}
+.brand i{font-style:normal;color:var(--brand)}
+.center .big{color:var(--brand)}.center code{font:600 44px var(--mono);background:#e1e6ec;border-radius:14px;padding:18px 30px;display:inline-block;margin:44px 0 30px}
+.center p{font-size:38px;color:var(--muted);margin:8px 0}
+</style></head><body><script>
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const tint = (s) => esc(s).replace(/(\/\/.*$)|('[^']*')|\b(import|from|export|const|await|async|test|run)\b/g, (m, c, q) => `<span class="${c ? 'com' : q ? 'str' : 'kw'}">${m}</span>`);
+const at = (t, html, tag = 'div') => `<${tag} data-at="${t}">${html}</${tag}>`;
+const head = (n, title, sub = '') => `<div class="head">${n ? `<div class="num">${n}</div>` : ''}<div><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div></div>`;
+/** Lines are strings, or [kind, text, seconds] for a changed line. */
+const code = (file, lines) => `<div class="win code"><div class="bar">${file}</div><pre>${lines.map((l) => typeof l === 'string' ? `<span class="l">${tint(l)}</span>` : `<span class="l ${l[0]}" data-at="${l[2]}">${tint(l[1])}</span>`).join('')}</pre></div>`;
+const mark = (l) => esc(l).replace(/\bpassed\b|\bkilled\b|\bcaught\b|\bok\b/g, '<span class="ok">$&</span>').replace(/\bsurvived\b|\bslipped through\b|\bFAIL\b/g, '<span class="bad">$&</span>').replace(/\d+(\.\d+)?%/g, '<span class="key">$&</span>');
+/** Types the command, then prints the captured lines from `from` on, `gap` seconds apart. */
+const term = (cmd, lines, from = 2, gap = 0.35, start = 0.5) => `<div class="win term"><div class="bar">PowerShell</div><pre><span class="cmd" data-type="${start}">${esc(cmd)}</span>\n${lines.map((l, i) => `<span data-at="${from + i * gap}">${mark(l)}\n</span>`).join('')}</pre></div>`;
+const shot = (img, height, kind = '') => `<div class="win shot ${kind}" style="height:${height}px"><img src="${img}"></div>`;
+
+/** The 60-second cut: [scene of the full video, seconds, speed, step number]. */
+const SHORT = [[0, 4, 1], [1, 6.5, 1.3], [2, 3.5, 1.6, 1], [3, 4.5, 1.3, 2], [5, 4, 1.3, 3], [8, 8, 1.6, 4], [9, 7, 1], [10, 9, 1.4, 5], [11, 8, 1.3, 6], [13, 5.5, 1]];
+let scenes = [];
+function build(d, short = false, voice = null) {
+  const lines = (key) => d[key].split('\n').map((l) => l.trimEnd());
+  const pick = (key, re) => lines(key).filter((l) => re.test(l)).map((l) => l.replace(/\\/g, '/').trim());
+  const body = (spec) => d[spec].split('\n').slice(d[spec].split('\n').findIndex((l) => l.includes("'added book")));
+  const cartTest = body('specBefore').filter(Boolean);
+  const fixed = body('specAfter').filter(Boolean).map((l) => cartTest.includes(l) ? l : ['add', l, l.includes('total') ? 2.2 : 1.4]);
+  const plainImport = "import { test, expect } from '@playwright/test';";
+  const summary = (key) => pick(key, /caught, \d+ slipped/)[0];
+  const score = (key) => /(\d+(?:\.\d+)?)%/.exec(summary(key))[1];
+  const counts = (key) => { const m = /(\d+) caught, (\d+) slipped/.exec(summary(key)); return `${m[1]} of ${+m[1] + +m[2]} faults caught`; };
+  scenes = [
+    [5, `<div class="scene center"><div class="brand">Proof<i>line</i></div><h1>Your Playwright tests are green.</h1>${at(1.6, '<h1 class="big">Would they notice if the app broke?</h1>')}</div>`],
+    [8.5, `<div class="scene">${head('', 'A normal suite: two tests, both pass', 'This one adds a book and opens the cart.')}<div class="stage">
+      ${code('tests/shop.spec.ts', [plainImport, '', ...cartTest])}</div><div style="margin-top:28px;display:flex">${term('npx playwright test', pick('plain', /passed/), 3, 0.35, 1.2)}</div></div>`],
+    [6, `<div class="scene">${head(1, 'Install it in your Playwright project', 'Node.js 22.18 or newer, @playwright/test 1.45 or newer. Your app does not change.')}<div class="stage large">
+      ${term('npm i -D proofline-pw', pick('install', /^added/), 2.4)}</div></div>`],
+    [7, `<div class="scene">${head(2, 'Change one import', 'Your tests and page objects stay as they are.')}<div class="stage">
+      ${code('tests/shop.spec.ts', [['del', plainImport, 1], ['add', "import { test, expect } from 'proofline-pw/playwright';", 1.8], '', ...cartTest])}</div></div>`],
+    [9, `<div class="scene">${head('', 'Already have your own fixtures? Merge them once', 'Then import test from this new file in your specs.')}<div class="stage large">
+      ${code('tests/proofline-fixtures.ts', ["import { mergeTests } from '@playwright/test';", "import { test as proofline } from 'proofline-pw/playwright';", "import { test as mine } from './fixtures';", '', 'export const test = mergeTests(mine, proofline);', "export { expect } from '@playwright/test';"])}</div></div>`],
+    [6.5, `<div class="scene">${head(3, 'Add one reporter', 'Keep the reporters you already use.')}<div class="stage large">
+      ${code('playwright.config.ts', ['export default defineConfig({', "  testDir: './tests',", ['del', "  reporter: [['list']],", 1], ['add', "  reporter: [['list'], ['proofline-pw/reporter']],", 1.8], '  // ...', '});'])}</div></div>`],
+    [7, `<div class="scene">${head(4, 'Run your tests as usual', 'You get a UI coverage report, on your machine only.')}<div class="stage large">
+      ${term('npx playwright test', pick('before.test', /ok +\d|✓|passed|proofline\]/), 2.2, 0.5)}</div></div>`],
+    [7.5, `<div class="scene">${head('', 'UI coverage: what no test touches', 'Page by page, every button, link and input.')}<div class="stage">
+      ${shot('capture/coverage.png', 780)}</div></div>`],
+    [11, `<div class="scene">${head(5, 'Now break the APIs, one at a time', `Killed: caught by a test. Survived: all tests stayed green. Sped up from ${d.scanTime}.`)}<div class="stage">
+      ${term('npx proofline scan', pick('before.scan', /Planned|\[\d+\/|caught, \d+ slipped/).map((l) => l.replace(/, about .*$/, '')), 2, 0.42)}</div></div>`],
+    [9, `<div class="scene">${head('', 'The app was broken. The tests stayed green.', 'Each row is a bug this suite would miss.')}<div class="stage">
+      ${shot('capture/slipped-before.png', 788)}</div></div>`],
+    [11, `<div class="scene">${head(6, 'Watch it happen', 'Replay runs the test again with that one fault, in a real browser.')}
+      <div style="display:flex;margin-bottom:28px">${term('npx proofline replay ' + d.replayId, pick('replay', /passed/), 2.4)}</div><div class="stage">
+      <div class="col" data-at="3.4">${shot('capture/cart-ok.png', 430, 'app')}<span class="tag good">Real app: total $30</span></div>
+      <div class="col" data-at="4.4">${shot('capture/cart-broken.png', 430, 'app')}<span class="tag bad">Broken API: total $31, test still passes</span></div></div></div>`],
+    [11, `<div class="scene">${head(7, 'Fix the test: check what the page shows', 'Two assertions, then scan again.')}<div class="stage column">
+      <div class="tight" style="display:flex;width:100%">${code('tests/shop.spec.ts', fixed)}</div>
+      <div class="scores"><div class="score bad" data-at="0.6"><span>Before</span><b>${score('before.scan')}%</b><span>${counts('before.scan')}</span></div>
+      <div class="score good" data-at="4"><span>After</span><b>${score('after.scan')}%</b><span>${counts('after.scan')}</span></div></div></div></div>`],
+    [9, `<div class="scene">${head(8, 'Keep it that way in CI', 'Run it nightly. The build fails when a score drops below your number.')}<div class="stage large" style="flex-direction:column;gap:28px">
+      <div style="display:flex;width:100%">${code('.github/workflows/nightly.yml', ['- run: npx playwright test', '- run: npx proofline scan --max-mutants 40', '- run: npx proofline check --min-coverage 20 --min-proof 80'])}</div>
+      <div style="display:flex;width:100%">${term('npx proofline check --min-coverage 20 --min-proof 80', pick('after.check', /min/), 3.6, 0.6, 1.2)}</div></div></div>`],
+    [7, `<div class="scene center"><div class="brand">Proof<i>line</i></div><h1>Prove your Playwright tests work.</h1><code>npm i -D proofline-pw</code>
+      <p>munna7862.github.io/proofline</p><p>Free and open source. Nothing leaves your machine.</p></div>`],
+  ];
+  const step = (html, n) => n ? html.replace(/<div class="num">\d+/, `<div class="num">${n}`) : html;
+  if (voice) scenes = voice.map((v) => [v.seconds, step(scenes[v.scene][1], v.step), 1, v.cues]);
+  else if (short) scenes = SHORT.map(([i, seconds, speed, n]) => [seconds, step(scenes[i][1], n), speed]);
+  return scenes.map(([seconds]) => seconds);
+}
+
+/** Seconds on screen to seconds in the scene: straight lines between the voice cues, normal speed after the last. */
+function sceneTime(t, speed, cues) {
+  let [x0, y0] = [0, 0];
+  for (const [x, y] of cues) {
+    if (t < x) return y0 + (t - x0) * (y - y0) / (x - x0);
+    [x0, y0] = [x, y];
+  }
+  return y0 + (t - x0) * speed;
+}
+
+let current = -1;
+/** Draws one scene at a time in seconds and returns a key that changes only when the picture does. */
+function show(index, t) {
+  if (index !== current) { document.body.querySelectorAll('.scene').forEach((s) => s.remove()); document.body.insertAdjacentHTML('beforeend', scenes[index][1]); current = index; }
+  t = sceneTime(t, scenes[index][2] ?? 1, scenes[index][3] ?? []);
+  const key = [];
+  for (const el of document.querySelectorAll('[data-at]')) {
+    const v = Math.min(1, Math.max(0, (t - el.dataset.at) / 0.25));
+    el.style.opacity = v; key.push(v.toFixed(2));
+  }
+  for (const el of document.querySelectorAll('[data-type]')) {
+    el.dataset.full ??= el.textContent;
+    const n = Math.max(0, Math.floor((t - el.dataset.type) * 32));
+    el.textContent = el.dataset.full.slice(0, n); key.push(Math.min(n, el.dataset.full.length));
+  }
+  return key.join();
+}
+</script></body></html>
