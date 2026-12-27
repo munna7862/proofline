@@ -140,6 +140,8 @@ export interface MutantHitRecord extends TestRef {
 export interface ProofSummary {
   schemaVersion: typeof SUMMARY_SCHEMA_VERSION;
   generatedAt: string;
+  /** When the scan began, before its baseline. A test file edited later may have moved its lines. Absent in older summaries. */
+  startedAt?: string;
   score: number; // killed / (killed + survived), 0..100
   killed: number;
   survived: number;

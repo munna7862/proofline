@@ -16,7 +16,7 @@
   "files": ["dist", "README.md", "LICENSE"],
   "engines": { "node": ">=22.18" },
   "scripts": {
-    "test": "node --test \"test/**/*.test.ts\"",
+    "test": "node --test \"test/**/*.test.ts\" \"vscode-extension/test/**/*.test.ts\"",
     "calibrate": "node scripts/calibrate.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",

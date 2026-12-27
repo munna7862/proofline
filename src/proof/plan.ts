@@ -345,7 +345,7 @@ export function proofHeadline(p: ProofSummary): string {
   return `Fault check ${Math.round(p.score)}%: ${p.killed} caught, ${p.survived} slipped through${na}.`;
 }
 
-export function summarizeProof(results: MutantResult[], extra: { flakyInBaseline?: TestRef[] } = {}): ProofSummary {
+export function summarizeProof(results: MutantResult[], extra: { flakyInBaseline?: TestRef[]; startedAt?: number } = {}): ProofSummary {
   const count = (o: MutantResult['outcome']) => results.filter((r) => r.outcome === o).length;
   const killed = count('killed');
   const survived = count('survived');
@@ -380,6 +380,7 @@ export function summarizeProof(results: MutantResult[], extra: { flakyInBaseline
   return {
     schemaVersion: SUMMARY_SCHEMA_VERSION,
     generatedAt: new Date().toISOString(),
+    ...(extra.startedAt === undefined ? {} : { startedAt: new Date(extra.startedAt).toISOString() }),
     score: killed + survived ? Math.round((killed / (killed + survived)) * 1000) / 10 : 0,
     killed,
     survived,
