@@ -36,6 +36,7 @@
 
 - [ ] **S9-T4 Package (2 h)**
   Accept: icon, README with a screenshot, a `.vsix` built in CI and installed there on Linux, and by hand on Windows; publishing steps for both stores written down.
+  Done 2026-12-27 except by hand on Windows 11 (founder): CI installs and runs the `.vsix` on Linux and on a Windows server. Steps: [PUBLISHING_LENS.md](../PUBLISHING_LENS.md).
 
 - [ ] **S9-T5 Sprint close (1 h)**
   Accept: `STATUS.md` and `BACKLOG.md` updated, Sprint 10 (both stores) drafted.

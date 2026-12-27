@@ -2,10 +2,32 @@
   "name": "proofline-lens",
   "displayName": "Proofline Lens",
   "description": "See above each Playwright test how many injected faults it catches, and replay one it missed.",
-  "version": "0.0.1",
-  "publisher": "REPLACE_WITH_YOUR_PUBLISHER_ID",
+  "version": "0.1.0",
+  "preview": true,
+  "publisher": "munna7862",
   "private": true,
   "license": "MIT",
+  "homepage": "https://github.com/munna7862/proofline/tree/main/vscode-extension#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/munna7862/proofline.git",
+    "directory": "vscode-extension"
+  },
+  "bugs": {
+    "url": "https://github.com/munna7862/proofline/issues"
+  },
+  "keywords": [
+    "playwright",
+    "testing",
+    "mutation testing",
+    "e2e",
+    "codelens"
+  ],
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#2a3fd6",
+    "theme": "dark"
+  },
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -22,6 +44,13 @@
     "onLanguage:javascriptreact"
   ],
   "main": "./out/extension.js",
+  "files": [
+    "out/*.js",
+    "images/icon.png",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": false,
@@ -56,7 +85,9 @@
     "compile": "tsc -p .",
     "pretest:host": "npm run compile && tsc -p test/host && tsc -p test/host/tsconfig.launch.json",
     "test:host": "node test/host/launch.mts",
-    "package": "vsce package"
+    "vscode:prepublish": "npm run compile",
+    "package": "vsce package --no-dependencies",
+    "screenshot": "npm run pretest:host && node test/host/launch.mts --screenshot ../docs/images/vscode-lens.png"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

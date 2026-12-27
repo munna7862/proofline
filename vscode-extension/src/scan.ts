@@ -56,7 +56,7 @@ export function readSummary(text: string): ReadResult {
     return { problem: `it has schema version ${version} and this extension reads ${SUMMARY_SCHEMA_VERSION}. Update the Proofline Lens extension.` };
   }
   if (!isRecord(raw) || version !== SUMMARY_SCHEMA_VERSION) {
-    return { problem: `it comes from another Proofline version (this extension reads schema version ${SUMMARY_SCHEMA_VERSION}). ${RESCAN}` };
+    return { problem: `it comes from another Proofline version (this extension reads schema version ${SUMMARY_SCHEMA_VERSION}). Update proofline-pw, then run "npx proofline scan" to rebuild it.` };
   }
   const complete = isDate(raw.generatedAt) && (raw.startedAt === undefined || isDate(raw.startedAt)) &&
     Array.isArray(raw.results) && raw.results.every(isResult);

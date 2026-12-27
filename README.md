@@ -184,14 +184,14 @@ docs/                  architecture, decisions, master plan, sprints, status log
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push and pull request:
+`.github/workflows/ci.yml` runs on every pull request and on `main`:
 
 1. `npm run verify`: typecheck, unit tests and engine calibration.
 2. `npm run demo` and `npm run demo:scan`: Proofline run against its own demo suite.
 3. `npm run demo:check`: the real-runner results must match `demo/expected.json`.
 4. `npm run screenshots`: the report's fault filter works in a real browser.
 5. `npm test` and `npm run smoke` on Linux and Windows with Node.js 22.18.0: a fresh project installs the packed tarball next to `@playwright/test` 1.45.0 and runs coverage, `scan` and `check` in the current Chromium.
-6. `npm run test:host` in `vscode-extension/`: the extension in a real VS Code, on the demo scan (Linux), in the oldest supported version (Linux) and in the current one (Windows).
+6. `npm run test:host` in `vscode-extension/`: the extension in a real VS Code, on the demo scan (Linux), in the oldest supported version (Linux) and in the current one (Windows). The packed `.vsix` is installed and run in the last two as well, and kept as the `proofline-lens-vsix` artifact.
 
 The HTML reports are uploaded as the `proofline-report` artifact.
 
