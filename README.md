@@ -34,7 +34,7 @@ On npm as [`proofline-pw`](https://www.npmjs.com/package/proofline-pw) since 202
 - Phase 0 (foundations) and Phase 1 (UI coverage on real suites) are done: the engine runs end to end in the real Playwright runner, matches `demo/expected.json` in CI, and handles SPAs, same-origin iframes, open shadow roots, repeated lists, and CI shard merges.
 - Phase 2 (trustworthy fault check & report polish) is done: baseline-twice flaky filtering, "no visible effect" triage, deterministic round-robin `--max-mutants`, `--budget`, per-test strength table, survivor-only `replay`, and stale-summary notices.
 - Verified on two public Playwright suites (`--max-mutants 20`): [buggy-books](https://github.com/munna7862/buggy-books) (`33.1%`, 46 of 139 UI coverage; `85%`, 17 of 20 faults caught, 3 slipped, 3 tests failing in the baseline excluded; 2026-12-26) and epic-stack (`31.5%`, 74 of 235 UI coverage; `100%`, 19 of 19 faults caught, 1 not reached; 2026-12-05).
-- Phase 3 (launch) is under way: the npm package, GitHub releases, [website](https://munna7862.github.io/proofline/) and demo videos are out. Next are a findings write-up from the two suites above and the launch posts, then the VS Code lens. The extension in `vscode-extension/` runs in VS Code but is not published yet.
+- Phase 3 (launch) is under way: the npm package, GitHub releases, [website](https://munna7862.github.io/proofline/) and demo videos are out. Next are a findings write-up from the two suites above and the launch posts, then the VS Code extension (Phase 4): it shows what each test caught above the test, runs in VS Code on Windows and Linux, and is not in the stores yet ([`vscode-extension/`](vscode-extension/README.md)).
 
 `docs/STATUS.md` logs every verified task and its result. The roadmap is in `docs/MASTER_PLAN.md`.
 
@@ -107,6 +107,7 @@ The Playwright reporter, `npx proofline report` and `npx proofline scan` read `p
 
 - **Caught**: at least one test failed while the API was broken. **Slipped through**: the response changed and every test that received it passed. Score = caught / (caught + slipped through).
 - **No visible effect**: the response changed, every test passed, and every one ended on exactly the page text and form values it ended on without the fault, still on the page that received the change. The app may not show that data at all, so it is outside the score. Changes shown only in images, charts (canvas), attributes or styles are not seen, so the report lists the tests that received each of these faults for you to check. Only a hash of the page is kept.
+- **Only JSON gets wrong data.** Empty result, wrong numbers and missing text need a JSON response. An API that answers in another format still gets the server error and the network failure, so its score says nothing about wrong data. That includes the `.data` requests of React Router 7 and Remix (turbo-stream).
 - The report's **Test strength** table lists every test that received a caught or slipped fault, weakest first: faults received, caught, slipped through.
 - **Unstable** and **not applicable** faults and run errors are listed, **not reached** and **not run** (scan budget used up) are counted, and all of them stay outside the score.
 

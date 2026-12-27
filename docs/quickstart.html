@@ -133,6 +133,7 @@ reporter: [['list'], ['proofline-pw/reporter']],</code></pre>
     <ul class="muted">
       <li>Anything but <code>fetch</code> and XHR calls the page makes. Data your server loads before it sends the page, form posts and WebSockets are not broken.</li>
       <li>Calls from Playwright's <code>request</code> fixture, pages in contexts you open yourself with <code>browser.newContext()</code>, and endpoints your tests already mock with <code>page.route</code>.</li>
+      <li>Wrong data from an API that does not answer in JSON, such as the <code>.data</code> requests of React Router 7 and Remix. Those get only the server error and the network failure.</li>
       <li>UI coverage in cross-origin frames, and in sandboxed frames without <code>allow-same-origin</code>.</li>
       <li>Changes shown only in images, charts, attributes or styles. Unless a test checks for them, those faults read "no visible effect".</li>
     </ul>
