@@ -1,4 +1,4 @@
-# Sprint 9: VS Code Lens (draft)
+# Sprint 9: VS Code Lens
 
 **Goal:** someone writing a Playwright test sees, above it, how many faults it caught in the last scan and can replay one it missed (first half of Phase 4, `docs/MASTER_PLAN.md`).
 - The extension in `vscode-extension/` compiles and runs in VS Code against a real `proofline scan` result.
@@ -7,7 +7,9 @@
 
 **Capacity:** 14 hours (7 days × 2 h). Planned: 12 h + 2 h buffer.
 
-**Starting point:** the extension is a skeleton that has never been run. From reading the code: it does not check `schemaVersion` (ADR-007), it matches files by path ending (so `tests/shop.spec.ts` also matches `e2e/tests/shop.spec.ts`), it looks for `.proofline` only at the top of a workspace folder and opens the report of the first folder only, it runs `npx proofline`, which fetches the unrelated npm package where `proofline-pw` is not installed, it pastes the fault id from the summary file into a terminal unchecked, and `publisher` is a placeholder.
+**Closed 2026-12-27.** The extension runs, is tested in VS Code on Windows and Linux, and packs into a `.vsix`. Open: the install by hand on Windows 11 (S9-T4, founder) and launch feedback (S9-T0). What was built: `STATUS.md`.
+
+**Starting point (before the sprint):** the extension is a skeleton that has never been run. From reading the code: it does not check `schemaVersion` (ADR-007), it matches files by path ending (so `tests/shop.spec.ts` also matches `e2e/tests/shop.spec.ts`), it looks for `.proofline` only at the top of a workspace folder and opens the report of the first folder only, it runs `npx proofline`, which fetches the unrelated npm package where `proofline-pw` is not installed, it pastes the fault id from the summary file into a terminal unchecked, and `publisher` is a placeholder.
 
 ## Decisions needed (founder)
 
@@ -19,7 +21,7 @@
 
 ## Tasks
 
-- [ ] **S9-T0 Launch feedback first (1 h)**
+- [ ] **S9-T0 Launch feedback first (1 h)** — nothing to answer yet: the launch posts (S8-T4) are not out and no issue is open (2026-12-27). Moves to Sprint 10.
   Accept: every issue and reply from the 0.1 launch is answered or logged in `BACKLOG.md`; a wrong number in someone's report goes ahead of this sprint.
 
 - [x] **S9-T1 Compile and run (2 h)**
@@ -38,7 +40,7 @@
   Accept: icon, README with a screenshot, a `.vsix` built in CI and installed there on Linux, and by hand on Windows; publishing steps for both stores written down.
   Done 2026-12-27 except by hand on Windows 11 (founder): CI installs and runs the `.vsix` on Linux and on a Windows server. Steps: [PUBLISHING_LENS.md](../PUBLISHING_LENS.md).
 
-- [ ] **S9-T5 Sprint close (1 h)**
+- [x] **S9-T5 Sprint close (1 h)**
   Accept: `STATUS.md` and `BACKLOG.md` updated, Sprint 10 (both stores) drafted.
 
 **Total: 12 h**
