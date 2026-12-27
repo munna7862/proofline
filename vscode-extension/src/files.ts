@@ -1,7 +1,7 @@
 /** Reads scan summaries from disk. No `vscode` import, so node:test can check it. */
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import * as path from 'node:path';
-import { changedSinceScan, faultsByLine, foldersAbove, readSummary, SUMMARY_PATH } from './scan.ts';
+import { changedSinceScan, faultsByLine, foldersAbove, readSummary, REPORT_PATH, SUMMARY_PATH } from './scan.ts';
 import type { LineFaults, ReadResult } from './scan.ts';
 
 /** What the lens shows for one open file. */
@@ -77,6 +77,13 @@ export class ScanFiles {
     this.onProblem(file, read.problem);
     return read;
   }
+}
+
+export const reportIn = (scanFolder: string): string => path.join(scanFolder, ...REPORT_PATH);
+
+/** The report nearest to a file, from its own folder up to the workspace folder. */
+export function nearestReport(file: string, workspaceFolder: string): string | undefined {
+  return foldersAbove(file, workspaceFolder).map(reportIn).find((report) => existsSync(report));
 }
 
 function modifiedAt(file: string): number | undefined {

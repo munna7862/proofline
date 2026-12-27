@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { posix, win32 } from 'node:path';
 import { test } from 'node:test';
 import {
-  changedSinceScan, faultsByLine, foldersAbove, isFaultId, isSameFile, lineTitle, OPERATOR_LABELS, outermostFolder, readSummary, scanStart, SUMMARY_SCHEMA_VERSION,
+  changedSinceScan, faultsByLine, foldersAbove, isFaultId, isSameFile, lineTitle, OPERATOR_LABELS, outermostFolder, readSummary, replayCommand, scanStart, SUMMARY_SCHEMA_VERSION,
 } from '../src/scan.ts';
 import type { ProofSummary } from '../src/scan.ts';
 import { summarizeProof } from '../../src/proof/plan.ts';
@@ -173,4 +173,11 @@ test('without startedAt, or with one that cannot be right, the time the faults t
   assert.equal(scanStart(old), Date.parse(old.generatedAt) - 90_000);
   const future = summaryOf(results, Date.parse('2999-01-01'));
   assert.equal(scanStart(future), Date.parse(future.generatedAt) - 90_000);
+});
+
+test('the replay command holds nothing but an id Proofline wrote', () => {
+  assert.equal(replayCommand('1abc234', 'linux'), 'npx --no-install proofline replay 1abc234');
+  assert.equal(replayCommand('1abc234', 'darwin'), 'npx --no-install proofline replay 1abc234');
+  assert.equal(replayCommand('1abc234', 'win32'), 'npx.cmd --no-install proofline replay 1abc234');
+  for (const id of ['1abc234; rm -rf /', '1abc234 --all', '', undefined]) assert.equal(replayCommand(id), undefined);
 });

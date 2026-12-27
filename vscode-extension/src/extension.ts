@@ -4,12 +4,14 @@
  * Everything comes from local files that the scan wrote. No network, no telemetry.
  * The rules for what may be shown are in scan.ts and files.ts, which do not need VS Code.
  */
-import * as path from 'node:path';
+import { existsSync } from 'node:fs';
 import * as vscode from 'vscode';
-import { ScanFiles } from './files.ts';
-import { isFaultId, lineTitle, OLD_SCAN_TITLE, outermostFolder, REPORT_PATH, SUMMARY_PATH } from './scan.ts';
+import { nearestReport, reportIn, ScanFiles } from './files.ts';
+import { lineTitle, OLD_SCAN_TITLE, outermostFolder, replayCommand, REPORT_PATH, SUMMARY_PATH } from './scan.ts';
 
 const LANGUAGES = ['typescript', 'javascript', 'typescriptreact', 'javascriptreact'];
+
+const workspaceFolderOf = (file: string) => outermostFolder(file, (vscode.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath));
 
 class ProoflineLens implements vscode.CodeLensProvider {
   private changed = new vscode.EventEmitter<void>();
@@ -37,7 +39,7 @@ class ProoflineLens implements vscode.CodeLensProvider {
   }
 
   provideCodeLenses(doc: vscode.TextDocument): vscode.CodeLens[] {
-    const folder = outermostFolder(doc.uri.fsPath, (vscode.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath));
+    const folder = workspaceFolderOf(doc.uri.fsPath);
     const found = folder && this.scans.faultsOf(doc.uri.fsPath, folder, doc.isDirty);
     if (!found) return [];
     const scanned = `Scanned ${new Date(found.scannedAt).toLocaleString()}`;
@@ -64,15 +66,63 @@ class ProoflineLens implements vscode.CodeLensProvider {
   }
 }
 
-/** What the extension's own tests can see: the warnings shown so far, and each time the lenses are asked for again. */
-export interface TestHooks { warnings: string[]; onRefresh: vscode.Event<void> }
+interface ReportItem extends vscode.QuickPickItem { report: string }
+
+/** The report to open: the one of the lens clicked, else the nearest above the open file, else any in the window. */
+async function chooseReport(scanFolder: unknown, pick: TestHooks['pick']): Promise<string | 'cancelled' | undefined> {
+  if (typeof scanFolder === 'string') return reportIn(scanFolder);
+  const file = vscode.window.activeTextEditor?.document.uri;
+  const folder = file?.scheme === 'file' ? workspaceFolderOf(file.fsPath) : undefined;
+  const nearest = file && folder && nearestReport(file.fsPath, folder);
+  if (nearest) return nearest;
+  const found = await vscode.workspace.findFiles(`**/${REPORT_PATH.join('/')}`, '**/node_modules/**');
+  // findFiles leaves out what the user hides with files.exclude, so the top of each folder is checked as well.
+  const atTop = (vscode.workspace.workspaceFolders ?? []).map((f) => reportIn(f.uri.fsPath)).filter((report) => existsSync(report));
+  const reports = [...new Set([...found.map((uri) => uri.fsPath), ...atTop])].sort();
+  if (reports.length < 2) return reports[0];
+  const items = reports.map((report) => ({
+    label: vscode.workspace.asRelativePath(report, true).replace(`/${REPORT_PATH.join('/')}`, ''),
+    description: report,
+    report,
+  }));
+  return (await pick(items))?.report ?? 'cancelled';
+}
+
+async function openReport(scanFolder: unknown, { open, pick }: Pick<TestHooks, 'open' | 'pick'>): Promise<void> {
+  const report = await chooseReport(scanFolder, pick);
+  if (report === 'cancelled') return;
+  if (!report || !existsSync(report)) {
+    void vscode.window.showInformationMessage('No Proofline report here yet. Run your Playwright tests with the Proofline reporter, or "npx proofline scan".');
+    return;
+  }
+  const uri = vscode.Uri.file(report);
+  // VS Code cannot hand over a file on a remote machine, in WSL or in a container, and it encodes # and ? twice,
+  // so a path like C:\C#\shop opens nothing while openExternal still answers true.
+  if (!vscode.env.remoteName && !/[#?]/.test(report) && (await open(uri))) return;
+  const show = 'Show in Explorer';
+  const choice = await vscode.window.showInformationMessage(`VS Code cannot open the Proofline report from here. It is at ${report}`, show);
+  if (choice === show) await vscode.commands.executeCommand('revealInExplorer', uri);
+}
+
+/** What the extension's own tests can see, and what they replace so that they open no browser and wait for no click. */
+export interface TestHooks {
+  warnings: string[];
+  onRefresh: vscode.Event<void>;
+  open: (target: vscode.Uri) => Thenable<boolean>;
+  pick: (items: ReportItem[]) => Thenable<ReportItem | undefined>;
+}
 
 export function activate(context: vscode.ExtensionContext): TestHooks | undefined {
-  const warnings: string[] = [];
   const lens = new ProoflineLens((message) => {
-    warnings.push(message);
+    hooks.warnings.push(message);
     void vscode.window.showWarningMessage(message);
   });
+  const hooks: TestHooks = {
+    warnings: [],
+    onRefresh: lens.onDidChangeCodeLenses,
+    open: (target) => vscode.env.openExternal(target),
+    pick: (items) => vscode.window.showQuickPick(items, { placeHolder: 'Which Proofline report?' }),
+  };
   const watcher = vscode.workspace.createFileSystemWatcher(`**/${SUMMARY_PATH.join('/')}`);
   // Deleting a folder is reported for the folder only, not for the files in it.
   const folders = vscode.workspace.createFileSystemWatcher('**/{.proofline,.proofline/report}', true, true, false);
@@ -85,18 +135,19 @@ export function activate(context: vscode.ExtensionContext): TestHooks | undefine
     watcher.onDidDelete(() => lens.refresh()),
     folders.onDidDelete(() => lens.refresh()),
     vscode.languages.registerCodeLensProvider(LANGUAGES.map((language) => ({ language, scheme: 'file' })), lens),
-    vscode.commands.registerCommand('proofline.openReport', (scanFolder?: string) => {
-      const folder = scanFolder ?? vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-      if (folder) void vscode.env.openExternal(vscode.Uri.file(path.join(folder, ...REPORT_PATH)));
-    }),
+    vscode.commands.registerCommand('proofline.openReport', (scanFolder?: unknown) => openReport(scanFolder, hooks)),
     vscode.commands.registerCommand('proofline.replay', (scanFolder?: unknown, id?: unknown) => {
-      if (typeof scanFolder !== 'string' || !isFaultId(id)) return;
+      const command = replayCommand(id);
+      if (typeof scanFolder !== 'string' || !command) {
+        void vscode.window.showErrorMessage('Proofline did not replay this fault: its id is not one Proofline writes. Run "npx proofline scan" again.');
+        return;
+      }
       const terminal = vscode.window.createTerminal({ name: 'Proofline replay', cwd: scanFolder });
       terminal.show();
-      terminal.sendText(`npx --no-install proofline replay ${id}`);
+      terminal.sendText(command);
     }),
   );
-  return context.extensionMode === vscode.ExtensionMode.Test ? { warnings, onRefresh: lens.onDidChangeCodeLenses } : undefined;
+  return context.extensionMode === vscode.ExtensionMode.Test ? hooks : undefined;
 }
 
 export function deactivate(): void {}

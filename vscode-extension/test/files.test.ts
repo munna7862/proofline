@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
-import { ScanFiles } from '../src/files.ts';
+import { nearestReport, reportIn, ScanFiles } from '../src/files.ts';
 import { SUMMARY_PATH } from '../src/scan.ts';
 import { summarizeProof } from '../../src/proof/plan.ts';
 import { shortHash } from '../../src/util/normalize.ts';
@@ -82,4 +82,15 @@ test('a summary that is still being written is looked at again before anyone is 
   write(summary, '{"schemaVersion": 1, ', 3000);
   scans.faultsOf(spec, root);
   assert.match(problems.join(), /not valid JSON/);
+});
+
+test('the report nearest to a file, up to the workspace folder', (t) => {
+  const { root, write } = workspace(t);
+  const spec = write('web/tests/a.spec.ts', '');
+  assert.equal(nearestReport(spec, root), undefined);
+  write('.proofline/report/index.html', '');
+  assert.equal(nearestReport(spec, root), reportIn(root));
+  write('web/.proofline/report/index.html', '');
+  assert.equal(nearestReport(spec, root), reportIn(join(root, 'web')));
+  assert.equal(nearestReport(spec, join(root, 'web', 'tests')), undefined);
 });

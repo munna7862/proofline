@@ -31,7 +31,7 @@
   - A summary with another `schemaVersion`, or invalid JSON, shows one message on how to rebuild it.
   - A test file newer than the scan shows the agreed message instead of numbers.
 
-- [ ] **S9-T3 Replay and open report (2 h)**
+- [x] **S9-T3 Replay and open report (2 h)**
   Accept: "replay one it missed" runs the replay in the folder that holds `.proofline`, in PowerShell, cmd and bash, with `npx --no-install proofline`, and refuses an id that is not in Proofline's own format; "Open report" works with several workspace folders.
 
 - [ ] **S9-T4 Package (2 h)**

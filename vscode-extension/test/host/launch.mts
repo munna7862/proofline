@@ -7,6 +7,7 @@
  *   npm run test:host -- --skip-demo       only the first
  *   npm run test:host -- --vscode 1.90.0   another VS Code version (default: stable)
  */
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, existsSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -59,6 +60,18 @@ function scan(folder: string, results: MutantResult[], change: object = {}): voi
   write(join(report, 'index.html'), '<!doctype html><title>Proofline report</title>');
 }
 
+/** Installs a stand-in for proofline-pw whose `proofline` command writes down how it was started. */
+function installStandIn(folder: string): void {
+  const standIn = join(work, 'stand-in');
+  write(join(standIn, 'package.json'), JSON.stringify({ name: 'proofline-pw', version: '0.0.0', bin: { proofline: 'cli.js' } }));
+  write(join(standIn, 'cli.js'), `#!/usr/bin/env node
+require('node:fs').writeFileSync('replayed.json', JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd() }));
+`);
+  write(join(folder, 'package.json'), '{ "name": "app", "private": true }');
+  const res = spawnSync('npm install --offline --no-audit --no-fund ../stand-in', { cwd: folder, shell: true, encoding: 'utf8' });
+  if (res.status !== 0) throw new Error(`npm install failed:\n${res.stdout}\n${res.stderr}`);
+}
+
 function fixtures(): string {
   const cart = ref('cart', 'tests/shop.spec.ts', 3);
   const menu = ref('menu', 'tests/shop.spec.ts', 7);
@@ -69,6 +82,8 @@ function fixtures(): string {
   spec(join(app, 'e2e', 'tests', 'shop.spec.ts'));
   scan(app, [fault('cart', 'survived', [cart]), fault('user', 'survived', [cart]), fault('menu', 'killed', [], [cart, menu])]);
 
+  installStandIn(app);
+
   // The scan ran in a package, not at the top of the workspace folder.
   const web = join(work, 'mono', 'packages', 'web');
   spec(join(web, 'tests', 'shop.spec.ts'));
@@ -77,6 +92,13 @@ function fixtures(): string {
   // `web` is also opened on its own, inside `mono`; this scan ran at the top of `mono`.
   spec(join(work, 'mono', 'packages', 'web', 'top', 'shop.spec.ts'));
   scan(join(work, 'mono'), [fault('cart', 'killed', [], [ref('cart', 'packages/web/top/shop.spec.ts', 3)])]);
+
+  // A report below the top of its folder, which git ignores.
+  write(join(work, 'mono', '.gitignore'), '.proofline/\n');
+  scan(join(work, 'mono', 'packages', 'api'), []);
+
+  // VS Code cannot open a report under this path in the browser.
+  scan(join(work, 'mono', 'c#'), []);
 
   const old = join(work, 'old');
   spec(join(old, 'tests', 'shop.spec.ts'));
@@ -103,7 +125,13 @@ async function run(name: string, open: string, env: Record<string, string>): Pro
 }
 
 try {
-  await run('made-up projects', fixtures(), { PROOFLINE_SUITE: 'fixtures', PROOFLINE_WORK: work, PROOFLINE_FIRST_FILE: join(work, 'old', 'tests', 'shop.spec.ts') });
+  await run('made-up projects', fixtures(), {
+    PROOFLINE_SUITE: 'fixtures',
+    PROOFLINE_WORK: work,
+    PROOFLINE_FIRST_FILE: join(work, 'old', 'tests', 'shop.spec.ts'),
+    // The policy of a Windows client PC, where PowerShell runs no scripts. GitHub's runners allow them.
+    PSExecutionPolicyPreference: 'Restricted',
+  });
   if (!values['skip-demo']) {
     const summary = join(DEMO, '.proofline', 'report', 'proof-summary.json');
     if (!existsSync(summary)) throw new Error('demo/ has no scan. Run "npm run demo:scan" in the repository first, or pass --skip-demo.');
