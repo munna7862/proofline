@@ -105,10 +105,11 @@ try {
   }
   const perTest = (mode: 'off' | 'coverage', kind?: string) =>
     [...times[mode]].filter(([title]) => !kind || title.startsWith(`${kind} `)).map(([, list]) => median(list));
+  const signed = (ms: number) => `${ms < 0 ? '-' : '+'}${Math.abs(Math.round(ms))}`;
   const row = (name: string, kind?: string) => {
     const off = median(perTest('off', kind));
     const on = median(perTest('coverage', kind));
-    console.log(`${name.padEnd(28)} ${String(Math.round(off)).padStart(7)} ms ${String(Math.round(on)).padStart(7)} ms ${`+${Math.round(on - off)}`.padStart(6)} ms`);
+    console.log(`${name.padEnd(28)} ${String(Math.round(off)).padStart(7)} ms ${String(Math.round(on)).padStart(7)} ms ${signed(on - off).padStart(6)} ms`);
   };
   console.log(`\n${'median per test'.padEnd(28)} ${'without'.padStart(10)} ${'with'.padStart(10)} ${'added'.padStart(9)}`);
   for (const kind of Object.keys(KINDS)) row(kind, kind);
