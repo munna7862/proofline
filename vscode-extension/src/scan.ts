@@ -186,8 +186,9 @@ export function isFaultId(id: unknown): id is string {
 /**
  * What to type in a terminal to replay a fault, undefined for an id Proofline did not write: ids come
  * from a file and end up in a shell. `--no-install` keeps npx from fetching the unrelated `proofline`
- * package where `proofline-pw` is not installed. On Windows, `npx.cmd` works in PowerShell, cmd and
- * Git Bash; plain `npx` runs a script that PowerShell blocks under its default execution policy.
+ * package where `proofline-pw` is not installed. On Windows, `npx.cmd` works in PowerShell, cmd and Git
+ * Bash; plain `npx` is a script there, which Windows PowerShell blocks by default on a client PC.
+ * Limit: a local Windows window whose default terminal is a WSL shell cannot run `npx.cmd`.
  */
 export function replayCommand(id: unknown, platform: NodeJS.Platform = process.platform): string | undefined {
   return isFaultId(id) ? `${platform === 'win32' ? 'npx.cmd' : 'npx'} --no-install proofline replay ${id}` : undefined;

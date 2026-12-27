@@ -93,6 +93,13 @@ function fixtures(): string {
   spec(join(work, 'mono', 'packages', 'web', 'top', 'shop.spec.ts'));
   scan(join(work, 'mono'), [fault('cart', 'killed', [], [ref('cart', 'packages/web/top/shop.spec.ts', 3)])]);
 
+  // A report below the top of its folder, which git ignores.
+  write(join(work, 'mono', '.gitignore'), '.proofline/\n');
+  scan(join(work, 'mono', 'packages', 'api'), []);
+
+  // VS Code cannot open a report under this path in the browser.
+  scan(join(work, 'mono', 'c#'), []);
+
   const old = join(work, 'old');
   spec(join(old, 'tests', 'shop.spec.ts'));
   scan(old, [fault('cart', 'survived', [cart])], { schemaVersion: undefined });
@@ -118,7 +125,13 @@ async function run(name: string, open: string, env: Record<string, string>): Pro
 }
 
 try {
-  await run('made-up projects', fixtures(), { PROOFLINE_SUITE: 'fixtures', PROOFLINE_WORK: work, PROOFLINE_FIRST_FILE: join(work, 'old', 'tests', 'shop.spec.ts') });
+  await run('made-up projects', fixtures(), {
+    PROOFLINE_SUITE: 'fixtures',
+    PROOFLINE_WORK: work,
+    PROOFLINE_FIRST_FILE: join(work, 'old', 'tests', 'shop.spec.ts'),
+    // The policy of a Windows client PC, where PowerShell runs no scripts. GitHub's runners allow them.
+    PSExecutionPolicyPreference: 'Restricted',
+  });
   if (!values['skip-demo']) {
     const summary = join(DEMO, '.proofline', 'report', 'proof-summary.json');
     if (!existsSync(summary)) throw new Error('demo/ has no scan. Run "npm run demo:scan" in the repository first, or pass --skip-demo.');

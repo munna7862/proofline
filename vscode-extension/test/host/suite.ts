@@ -28,7 +28,8 @@ async function until<T>(what: string, check: () => Promise<T | undefined> | T | 
   throw new Error(`Timed out waiting for ${what}`);
 }
 
-interface Hooks { warnings: string[]; onRefresh: vscode.Event<void>; open: (target: vscode.Uri) => Thenable<boolean> }
+interface Hooks { warnings: string[]; onRefresh: vscode.Event<void>; open: (target: vscode.Uri) => Thenable<boolean>; pick: (items: Item[]) => Thenable<Item | undefined> }
+interface Item { label: string; description?: string; report: string }
 let hooks: Hooks;
 
 /** Opening a test file is enough to start the extension; nothing here starts it by hand. */
@@ -136,44 +137,63 @@ tests.fixtures!.push(
     same(await reportsOpenedBy(async () => vscode.commands.executeCommand(lens!.command, ...lens!.args)), at('my app'));
     same(await reportsOpenedBy(async () => vscode.commands.executeCommand('proofline.openReport')), at('mono', 'packages', 'web'));
   }],
-  ['asks which report when no file is open and the window has several', async () => {
+  ['lists every report once when no file is open, also one that git ignores, and opens the one chosen', async () => {
     await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-    const opened = await reportsOpenedBy(async () => {
-      let done = false;
-      const command = Promise.resolve(vscode.commands.executeCommand('proofline.openReport')).then(() => (done = true));
-      await until('a choice in the list of reports', async () => {
-        await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
-        return done;
-      });
-      await command;
-    });
-    assert.equal(opened.length, 1);
-    assert.match(opened[0]!, /index\.html$/);
+    const real = hooks.pick;
+    let labels: string[] = [];
+    try {
+      hooks.pick = (items) => {
+        labels = items.map((i) => i.label);
+        return Promise.resolve(items.find((i) => i.label === 'mono/packages/api'));
+      };
+      const [opened, ...more] = await reportsOpenedBy(async () => vscode.commands.executeCommand('proofline.openReport'));
+      assert.equal(path.relative(at('mono', 'packages', 'api', '.proofline', 'report', 'index.html'), opened!), '');
+      assert.deepEqual(more, []);
+      hooks.pick = () => Promise.resolve(undefined);
+      assert.deepEqual(await reportsOpenedBy(async () => vscode.commands.executeCommand('proofline.openReport')), [], 'nothing opens after Escape');
+    } finally {
+      hooks.pick = real;
+    }
+    assert.deepEqual([...labels].sort(), ['mono', 'mono/c#', 'mono/packages/api', 'my app', 'old', 'web']);
+  }],
+  ['does not try to open a path that VS Code would garble', async () => {
+    // The message that names the path waits for an answer, so the command is not awaited.
+    assert.deepEqual(await reportsOpenedBy(async () => {
+      void vscode.commands.executeCommand('proofline.openReport', at('mono', 'c#'));
+      await new Promise((r) => setTimeout(r, 1000));
+    }), []);
   }],
   ['replays the missed fault in the folder of the scan, in every terminal of this system', async () => {
     const replay = (await lensesOf(at(...APP_SPEC))).find((l) => l.command === 'proofline.replay')!;
-    const windows = process.platform === 'win32';
+    const [key, profiles] = ({
+      win32: ['windows', { PowerShell: /powershell|pwsh/i, 'Command Prompt': /cmd\.exe$/i, 'Git Bash': /bash\.exe$/i }],
+      darwin: ['osx', { zsh: /zsh$/ }],
+    } as Record<string, [string, Record<string, RegExp>]>)[process.platform] ?? ['linux', { bash: /bash$/ }];
     const settings = vscode.workspace.getConfiguration('terminal.integrated');
     const ran = at('my app', 'replayed.json');
-    for (const profile of windows ? ['PowerShell', 'Command Prompt', 'Git Bash'] : ['bash']) {
-      await settings.update(`defaultProfile.${windows ? 'windows' : 'linux'}`, profile, vscode.ConfigurationTarget.Global);
+    for (const [profile, program] of Object.entries(profiles)) {
+      await settings.update(`defaultProfile.${key}`, profile, vscode.ConfigurationTarget.Global);
+      // VS Code falls back to another shell without a word when it does not find the one asked for.
+      await until(`${profile} to be the terminal, not ${vscode.env.shell}`, () => program.test(vscode.env.shell));
       rmSync(ran, { force: true });
       await vscode.commands.executeCommand(replay.command, ...replay.args);
       await until(`the replay in ${profile}`, () => existsSync(ran) && readFileSync(ran, 'utf8').endsWith('}'), 60_000);
       const { args, cwd } = JSON.parse(readFileSync(ran, 'utf8')) as { args: string[]; cwd: string };
       assert.deepEqual(args, ['replay', replay.args[1]], profile);
       assert.equal(path.relative(at('my app'), cwd), '', profile);
-      console.log(`     ${profile}: ok`);
+      console.log(`     ${profile}: ok (${vscode.env.shell})`);
       for (const terminal of vscode.window.terminals) terminal.dispose();
     }
   }],
   ['starts no terminal for an id Proofline did not write', async () => {
-    const before = vscode.window.terminals.length;
+    let started = 0;
+    const listener = vscode.window.onDidOpenTerminal(() => started++);
     // The command answers with a message that stays open, so its end is not awaited.
     void vscode.commands.executeCommand('proofline.replay', at('my app'), '1abc234; echo hi');
     void vscode.commands.executeCommand('proofline.replay', undefined, '1abc234');
     await new Promise((r) => setTimeout(r, 1000));
-    assert.equal(vscode.window.terminals.length, before);
+    listener.dispose();
+    assert.equal(started, 0);
   }],
   ['draws the lenses again after a new scan, a half-written one and a deleted one', async () => {
     const file = at('broken', 'tests', 'shop.spec.ts');
@@ -206,7 +226,6 @@ tests.demo!.push(['shows every scanned demo test above its own line, with the nu
   assert.deepEqual(
     (await reportsOpenedBy(async () => vscode.commands.executeCommand('proofline.openReport'))).map((o) => path.relative(demo, o)),
     [path.join('.proofline', 'report', 'index.html')],
-    'finds the report although git ignores .proofline',
   );
   const summary = JSON.parse(readFileSync(path.join(demo, '.proofline', 'report', 'proof-summary.json'), 'utf8')) as {
     testStrength: { test: { title: string; file: string; line: number }; faults: number; caught: number }[];
