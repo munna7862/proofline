@@ -75,6 +75,11 @@ export function foldersAbove(file: string, workspaceFolder: string, p: path.Plat
   }
 }
 
+/** The workspace folder to search up to: the outermost one, since a window can also have a folder inside another open. */
+export function outermostFolder(file: string, workspaceFolders: readonly string[], p: path.PlatformPath = path): string | undefined {
+  return workspaceFolders.filter((folder) => foldersAbove(file, folder, p).length).sort((a, b) => a.length - b.length)[0];
+}
+
 /** True when a path in the summary, relative to the folder the scan ran in, is exactly this file. */
 export function isSameFile(file: string, scanFolder: string, summaryFile: string, p: path.PlatformPath = path): boolean {
   // path.relative compares as the platform does: without case on Windows, with case elsewhere.

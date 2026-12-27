@@ -74,6 +74,10 @@ function fixtures(): string {
   spec(join(web, 'tests', 'shop.spec.ts'));
   scan(web, [fault('menu', 'killed', [], [menu])]);
 
+  // `web` is also opened on its own, inside `mono`; this scan ran at the top of `mono`.
+  spec(join(work, 'mono', 'packages', 'web', 'top', 'shop.spec.ts'));
+  scan(join(work, 'mono'), [fault('cart', 'killed', [], [ref('cart', 'packages/web/top/shop.spec.ts', 3)])]);
+
   const old = join(work, 'old');
   spec(join(old, 'tests', 'shop.spec.ts'));
   scan(old, [fault('cart', 'survived', [cart])], { schemaVersion: undefined });
@@ -83,7 +87,7 @@ function fixtures(): string {
   write(join(broken, '.proofline', 'report', 'proof-summary.json'), '{"schemaVersion": 1, "gen', BEFORE);
 
   const file = join(work, 'lens.code-workspace');
-  write(file, JSON.stringify({ folders: ['my app', 'mono', 'old', 'broken'].map((path) => ({ path })) }));
+  write(file, JSON.stringify({ folders: ['my app', 'mono', 'mono/packages/web', 'old', 'broken'].map((path) => ({ path })) }));
   return file;
 }
 
@@ -99,12 +103,12 @@ async function run(name: string, open: string, env: Record<string, string>): Pro
 }
 
 try {
-  await run('made-up projects', fixtures(), { PROOFLINE_SUITE: 'fixtures', PROOFLINE_WORK: work });
+  await run('made-up projects', fixtures(), { PROOFLINE_SUITE: 'fixtures', PROOFLINE_WORK: work, PROOFLINE_FIRST_FILE: join(work, 'old', 'tests', 'shop.spec.ts') });
   if (!values['skip-demo']) {
     const summary = join(DEMO, '.proofline', 'report', 'proof-summary.json');
     if (!existsSync(summary)) throw new Error('demo/ has no scan. Run "npm run demo:scan" in the repository first, or pass --skip-demo.');
     console.log(`Demo scan of ${JSON.parse(readFileSync(summary, 'utf8')).generatedAt}`);
-    await run('the demo suite after demo:scan', DEMO, { PROOFLINE_SUITE: 'demo' });
+    await run('the demo suite after demo:scan', DEMO, { PROOFLINE_SUITE: 'demo', PROOFLINE_FIRST_FILE: join(DEMO, 'playwright.config.ts') });
   }
   console.log('\nThe extension works in VS Code.');
 } catch (error) {

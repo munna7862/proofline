@@ -7,7 +7,7 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { ScanFiles } from './files.ts';
-import { isFaultId, lineTitle, OLD_SCAN_TITLE, REPORT_PATH, SUMMARY_PATH } from './scan.ts';
+import { isFaultId, lineTitle, OLD_SCAN_TITLE, outermostFolder, REPORT_PATH, SUMMARY_PATH } from './scan.ts';
 
 const LANGUAGES = ['typescript', 'javascript', 'typescriptreact', 'javascriptreact'];
 
@@ -37,8 +37,8 @@ class ProoflineLens implements vscode.CodeLensProvider {
   }
 
   provideCodeLenses(doc: vscode.TextDocument): vscode.CodeLens[] {
-    const folder = vscode.workspace.getWorkspaceFolder(doc.uri);
-    const found = folder && this.scans.faultsOf(doc.uri.fsPath, folder.uri.fsPath, doc.isDirty);
+    const folder = outermostFolder(doc.uri.fsPath, (vscode.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath));
+    const found = folder && this.scans.faultsOf(doc.uri.fsPath, folder, doc.isDirty);
     if (!found) return [];
     const scanned = `Scanned ${new Date(found.scannedAt).toLocaleString()}`;
     const at = (line: number, command: vscode.Command) => new vscode.CodeLens(new vscode.Range(line, 0, line, 0), command);
@@ -64,20 +64,26 @@ class ProoflineLens implements vscode.CodeLensProvider {
   }
 }
 
-/** Only the extension's own tests get something back: the warnings shown so far. */
-export function activate(context: vscode.ExtensionContext): { warnings: string[] } | undefined {
+/** What the extension's own tests can see: the warnings shown so far, and each time the lenses are asked for again. */
+export interface TestHooks { warnings: string[]; onRefresh: vscode.Event<void> }
+
+export function activate(context: vscode.ExtensionContext): TestHooks | undefined {
   const warnings: string[] = [];
   const lens = new ProoflineLens((message) => {
     warnings.push(message);
     void vscode.window.showWarningMessage(message);
   });
   const watcher = vscode.workspace.createFileSystemWatcher(`**/${SUMMARY_PATH.join('/')}`);
+  // Deleting a folder is reported for the folder only, not for the files in it.
+  const folders = vscode.workspace.createFileSystemWatcher('**/{.proofline,.proofline/report}', true, true, false);
   context.subscriptions.push(
     lens,
     watcher,
+    folders,
     watcher.onDidChange(() => lens.refresh()),
     watcher.onDidCreate(() => lens.refresh()),
     watcher.onDidDelete(() => lens.refresh()),
+    folders.onDidDelete(() => lens.refresh()),
     vscode.languages.registerCodeLensProvider(LANGUAGES.map((language) => ({ language, scheme: 'file' })), lens),
     vscode.commands.registerCommand('proofline.openReport', (scanFolder?: string) => {
       const folder = scanFolder ?? vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
@@ -90,7 +96,7 @@ export function activate(context: vscode.ExtensionContext): { warnings: string[]
       terminal.sendText(`npx --no-install proofline replay ${id}`);
     }),
   );
-  return context.extensionMode === vscode.ExtensionMode.Test ? { warnings } : undefined;
+  return context.extensionMode === vscode.ExtensionMode.Test ? { warnings, onRefresh: lens.onDidChangeCodeLenses } : undefined;
 }
 
 export function deactivate(): void {}

@@ -1,6 +1,6 @@
 /** Runs inside VS Code's extension host. launch.mts prepares the folders and starts it. */
 import * as assert from 'node:assert/strict';
-import { appendFileSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 
@@ -28,10 +28,29 @@ async function until<T>(what: string, check: () => Promise<T | undefined> | T | 
   throw new Error(`Timed out waiting for ${what}`);
 }
 
-async function warnings(): Promise<string[]> {
-  const extension = vscode.extensions.all.find((e) => e.packageJSON.name === 'proofline-lens');
+interface Hooks { warnings: string[]; onRefresh: vscode.Event<void> }
+let hooks: Hooks;
+
+/** Opening a test file is enough to start the extension; nothing here starts it by hand. */
+async function waitForActivation(file: string): Promise<void> {
+  const extension = vscode.extensions.all.find((e) => e.packageJSON.name === 'proofline-lens') as vscode.Extension<Hooks> | undefined;
   assert.ok(extension, 'the extension is loaded');
-  return ((await extension.activate()) as { warnings: string[] }).warnings;
+  assert.equal(extension.isActive, false, 'it waits for a file it can use');
+  await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(file)));
+  await until('the extension to start', () => extension.isActive);
+  hooks = extension.exports;
+}
+
+/** Runs `change`, then waits until the extension asks VS Code to draw the lenses again. */
+async function refreshAfter(what: string, change: () => void): Promise<void> {
+  let refreshed = false;
+  const listener = hooks.onRefresh(() => (refreshed = true));
+  try {
+    change();
+    await until(`a refresh after ${what}`, () => refreshed);
+  } finally {
+    listener.dispose();
+  }
 }
 
 const at = (...parts: string[]) => path.join(process.env.PROOFLINE_WORK!, ...parts);
@@ -53,19 +72,25 @@ tests.fixtures!.push(
   }],
   ['shows nothing on a file with the same ending that was not scanned', async () => {
     assert.deepEqual(titles(await lensesOf(at('my app', 'e2e', 'tests', 'shop.spec.ts'))), []);
+    assert.deepEqual(titles(await lensesOf(at(...APP_SPEC))), APP_LENSES);
   }],
   ['finds a scan that ran in a package of a monorepo', async () => {
     const lenses = await lensesOf(at('mono', 'packages', 'web', 'tests', 'shop.spec.ts'));
     assert.deepEqual(titles(lenses), ['7: Proofline: caught 1 of 1 fault']);
     assert.equal(path.relative(at('mono', 'packages', 'web'), lenses[0]!.args[0] as string), '');
   }],
+  ['finds a scan above a folder that is also open on its own', async () => {
+    const lenses = await lensesOf(at('mono', 'packages', 'web', 'top', 'shop.spec.ts'));
+    assert.deepEqual(titles(lenses), ['3: Proofline: caught 1 of 1 fault']);
+    assert.equal(path.relative(at('mono'), lenses[0]!.args[0] as string), '');
+  }],
   ['says once how to rebuild a summary it cannot read', async () => {
     for (const [folder, why] of [['old', /another Proofline version/], ['broken', /not valid JSON/]] as const) {
       const file = at(folder, 'tests', 'shop.spec.ts');
       assert.deepEqual(titles(await lensesOf(file)), []);
       await lensesOf(file);
-      const said = (await warnings()).filter((w) => why.test(w));
-      assert.equal(said.length, 1, `one warning for ${folder}: ${JSON.stringify(await warnings())}`);
+      const said = hooks.warnings.filter((w) => why.test(w));
+      assert.equal(said.length, 1, `one warning for ${folder}: ${JSON.stringify(hooks.warnings)}`);
       assert.match(said[0]!, /proof-summary\.json.*npx proofline scan/);
     }
   }],
@@ -87,10 +112,28 @@ tests.fixtures!.push(
     utimesSync(file, before, before);
     assert.deepEqual(titles(await lensesOf(file)), ['7: Proofline: caught 1 of 1 fault']);
   }],
-  ['picks up a new scan without a reload', async () => {
+  ['draws the lenses again after a new scan, a half-written one and a deleted one', async () => {
+    const file = at('broken', 'tests', 'shop.spec.ts');
     const summary = at('broken', '.proofline', 'report', 'proof-summary.json');
-    writeFileSync(summary, readFileSync(at('my app', '.proofline', 'report', 'proof-summary.json')));
-    assert.deepEqual(titles(await lensesOf(at('broken', 'tests', 'shop.spec.ts'))), APP_LENSES);
+    const good = readFileSync(at('my app', '.proofline', 'report', 'proof-summary.json'), 'utf8');
+    await refreshAfter('a new scan', () => writeFileSync(summary, good));
+    assert.deepEqual(titles(await lensesOf(file)), APP_LENSES);
+
+    const said = hooks.warnings.length;
+    await refreshAfter('a half-written scan', () => writeFileSync(summary, good.slice(0, 200)));
+    assert.deepEqual(titles(await lensesOf(file)), []);
+    assert.equal(hooks.warnings.length, said, 'nobody is told while the file may still be written');
+    await refreshAfter('the rest was written', () => writeFileSync(summary, good));
+    assert.deepEqual(titles(await lensesOf(file)), APP_LENSES);
+
+    writeFileSync(summary, good.slice(0, 200));
+    assert.deepEqual(titles(await lensesOf(file)), []);
+    await until('one warning when the rest never came', async () => (await lensesOf(file), hooks.warnings.length > said));
+    await lensesOf(file);
+    assert.equal(hooks.warnings.length, said + 1);
+
+    await refreshAfter('.proofline was deleted', () => rmSync(at('broken', '.proofline'), { recursive: true }));
+    assert.deepEqual(titles(await lensesOf(file)), []);
   }],
 );
 
@@ -126,11 +169,12 @@ tests.demo!.push(['shows every scanned demo test above its own line, with the nu
     missed += replays.length;
   }
   console.log(`   ${shown} demo tests in ${files.length} files, ${missed} with a fault to replay`);
-  assert.deepEqual(await warnings(), []);
+  assert.deepEqual(hooks.warnings, []);
 }]);
 
 export async function run(): Promise<void> {
   const failed: string[] = [];
+  await waitForActivation(process.env.PROOFLINE_FIRST_FILE!);
   for (const [name, test] of tests[process.env.PROOFLINE_SUITE!]!) {
     try {
       await test();

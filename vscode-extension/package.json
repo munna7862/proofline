@@ -1,7 +1,7 @@
 {
   "name": "proofline-lens",
   "displayName": "Proofline Lens",
-  "description": "See above each Playwright test how many injected faults it catches and what UI it touches.",
+  "description": "See above each Playwright test how many injected faults it catches, and replay one it missed.",
   "version": "0.0.1",
   "publisher": "REPLACE_WITH_YOUR_PUBLISHER_ID",
   "private": true,
