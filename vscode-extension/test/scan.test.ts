@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { posix, win32 } from 'node:path';
 import { test } from 'node:test';
 import {
-  changedSinceScan, faultsByLine, foldersAbove, isFaultId, isSameFile, lineTitle, OPERATOR_LABELS, readSummary, scanStart, SUMMARY_SCHEMA_VERSION,
+  changedSinceScan, faultsByLine, foldersAbove, isFaultId, isSameFile, lineTitle, OPERATOR_LABELS, outermostFolder, readSummary, scanStart, SUMMARY_SCHEMA_VERSION,
 } from '../src/scan.ts';
 import type { ProofSummary } from '../src/scan.ts';
 import { summarizeProof } from '../../src/proof/plan.ts';
@@ -91,6 +91,12 @@ test('looks for a scan in every folder from the file up to the workspace folder,
   assert.deepEqual(foldersAbove('/a.spec.ts', '/', posix), ['/']);
   assert.deepEqual(foldersAbove('/elsewhere/a.spec.ts', '/work/mono', posix), []);
   assert.deepEqual(foldersAbove('d:\\a.spec.ts', 'C:\\mono', win32), []);
+});
+
+test('with a folder open inside another, the search goes up to the outer one', () => {
+  assert.equal(outermostFolder('/repo/web/tests/a.spec.ts', ['/repo/web', '/other', '/repo'], posix), '/repo');
+  assert.equal(outermostFolder('c:\\repo\\web\\a.spec.ts', ['C:\\repo\\web', 'C:\\repo'], win32), 'C:\\repo');
+  assert.equal(outermostFolder('/elsewhere/a.spec.ts', ['/repo'], posix), undefined);
 });
 
 test('two test files with the same ending never share numbers', () => {

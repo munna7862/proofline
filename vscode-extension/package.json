@@ -1,27 +1,68 @@
 {
   "name": "proofline-lens",
   "displayName": "Proofline Lens",
-  "description": "See above each Playwright test how many injected faults it catches and what UI it touches.",
+  "description": "See above each Playwright test how many injected faults it catches, and replay one it missed.",
   "version": "0.0.1",
   "publisher": "REPLACE_WITH_YOUR_PUBLISHER_ID",
+  "private": true,
   "license": "MIT",
-  "engines": { "vscode": "^1.90.0" },
-  "categories": ["Testing"],
-  "activationEvents": ["workspaceContains:**/.proofline/report/proof-summary.json", "onLanguage:typescript", "onLanguage:javascript"],
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Testing"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "onLanguage:typescript",
+    "onLanguage:javascript",
+    "onLanguage:typescriptreact",
+    "onLanguage:javascriptreact"
+  ],
   "main": "./out/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Replaying a fault runs the workspace's own tests."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "Proofline reads the files a scan wrote to disk."
+    }
+  },
   "contributes": {
     "commands": [
-      { "command": "proofline.openReport", "title": "Proofline: Open report" },
-      { "command": "proofline.replay", "title": "Proofline: Replay fault" }
-    ]
+      {
+        "command": "proofline.openReport",
+        "title": "Proofline: Open report"
+      },
+      {
+        "command": "proofline.replay",
+        "title": "Proofline: Replay fault"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "proofline.replay",
+          "when": "false"
+        }
+      ]
+    }
   },
   "scripts": {
     "compile": "tsc -p .",
-    "package": "npx @vscode/vsce package"
+    "pretest:host": "npm run compile && tsc -p test/host && tsc -p test/host/tsconfig.launch.json",
+    "test:host": "node test/host/launch.mts",
+    "package": "vsce package"
   },
   "devDependencies": {
-    "@types/vscode": "^1.90.0",
     "@types/node": "^22.0.0",
+    "@types/vscode": "~1.90.0",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
     "typescript": "^5.9.0"
   }
 }

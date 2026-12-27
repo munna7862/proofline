@@ -379,7 +379,7 @@ These are targets for a bet, not promises. The milestones exist so you can decid
 - The Playwright fixture and reporter inside the real test runner.
 - `proofline scan` and `replay` spawning Playwright.
 - `npm run build` and the package self-reference used by `demo/`.
-- The VS Code extension skeleton (Phase 4).
+- The VS Code extension (Phase 4), a skeleton at handover, running in VS Code since Sprint 9.
 
 These were written against Playwright's documented APIs; the sandbox used to build the starter had no access to the `@playwright/test` runner. Sprint 1 is planned around closing exactly this gap.
 
@@ -419,7 +419,7 @@ proofline/
 ├── demo/                shop/server.ts, tests/shop.spec.ts, playwright.config.ts, expected.json
 ├── scripts/calibrate.ts
 ├── test/                4 unit test files, 15 tests
-├── vscode-extension/    Phase 4 skeleton
+├── vscode-extension/    VS Code lens (Phase 4)
 └── docs/                MASTER_PLAN, PERSONAS, ARCHITECTURE, DECISIONS, STATUS,
                          GO_TO_MARKET, RISKS, phases/, sprints/
 ```

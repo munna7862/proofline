@@ -1,74 +1,102 @@
 /**
- * Proofline Lens (Phase 4 skeleton, not yet run).
- * Shows a CodeLens above each test that appears in .proofline/report/proof-summary.json:
- *   "Caught 0 of 8 faults · replay"      (red when under 50%)
- * Data comes only from local files written by `proofline scan`. No network, no telemetry.
+ * Proofline Lens: above each Playwright test, how many faults it caught in the last `proofline scan`.
+ *   Proofline: caught 1 of 5 faults | Replay one it missed
+ * Everything comes from local files that the scan wrote. No network, no telemetry.
+ * The rules for what may be shown are in scan.ts and files.ts, which do not need VS Code.
  */
-import * as vscode from 'vscode';
-import * as fs from 'node:fs';
 import * as path from 'node:path';
+import * as vscode from 'vscode';
+import { ScanFiles } from './files.ts';
+import { isFaultId, lineTitle, OLD_SCAN_TITLE, outermostFolder, REPORT_PATH, SUMMARY_PATH } from './scan.ts';
 
-interface Strength { test: { title: string; file: string; line: number }; faults: number; caught: number }
-interface ProofSummary { testStrength: Strength[]; results: { mutant: { id: string; tests: { file: string; line: number }[] }; outcome: string }[] }
-
-function loadSummary(root: string): ProofSummary | undefined {
-  const file = path.join(root, '.proofline', 'report', 'proof-summary.json');
-  if (!fs.existsSync(file)) return undefined;
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8')) as ProofSummary;
-  } catch {
-    return undefined;
-  }
-}
+const LANGUAGES = ['typescript', 'javascript', 'typescriptreact', 'javascriptreact'];
 
 class ProoflineLens implements vscode.CodeLensProvider {
   private changed = new vscode.EventEmitter<void>();
+  private retry: NodeJS.Timeout | undefined;
+  private scans: ScanFiles;
   readonly onDidChangeCodeLenses = this.changed.event;
-  refresh() { this.changed.fire(); }
+
+  constructor(warn: (message: string) => void) {
+    this.scans = new ScanFiles(
+      (file, problem) => warn(`Proofline cannot use ${vscode.workspace.asRelativePath(file)}: ${problem}`),
+      (retryInMs) => {
+        clearTimeout(this.retry);
+        this.retry = setTimeout(() => this.refresh(), retryInMs);
+      },
+    );
+  }
+
+  refresh() {
+    this.changed.fire();
+  }
+
+  dispose() {
+    clearTimeout(this.retry);
+    this.changed.dispose();
+  }
 
   provideCodeLenses(doc: vscode.TextDocument): vscode.CodeLens[] {
-    const folder = vscode.workspace.getWorkspaceFolder(doc.uri);
-    if (!folder) return [];
-    const summary = loadSummary(folder.uri.fsPath);
-    if (!summary) return [];
-    const rel = path.relative(folder.uri.fsPath, doc.uri.fsPath).replace(/\\/g, '/');
-    return summary.testStrength
-      .filter((s) => rel.endsWith(s.test.file) || s.test.file.endsWith(rel))
-      .map((s) => {
-        const line = Math.max(0, s.test.line - 1);
-        const range = new vscode.Range(line, 0, line, 0);
-        const ratio = s.faults ? s.caught / s.faults : 1;
-        const firstSurvivor = summary.results.find(
-          (r) => r.outcome === 'survived' && r.mutant.tests.some((t) => t.line === s.test.line && rel.endsWith(t.file)),
-        );
-        const label = `${ratio < 0.5 ? '⚠ ' : ''}Proofline: caught ${s.caught} of ${s.faults} faults`;
-        return new vscode.CodeLens(range, {
-          title: firstSurvivor ? `${label} · replay one it missed` : label,
-          command: firstSurvivor ? 'proofline.replay' : 'proofline.openReport',
-          arguments: firstSurvivor ? [firstSurvivor.mutant.id] : [],
-        });
+    const folder = outermostFolder(doc.uri.fsPath, (vscode.workspace.workspaceFolders ?? []).map((f) => f.uri.fsPath));
+    const found = folder && this.scans.faultsOf(doc.uri.fsPath, folder, doc.isDirty);
+    if (!found) return [];
+    const scanned = `Scanned ${new Date(found.scannedAt).toLocaleString()}`;
+    const at = (line: number, command: vscode.Command) => new vscode.CodeLens(new vscode.Range(line, 0, line, 0), command);
+    if (found.outOfDate) {
+      // Lines may have moved, so any number could sit above the wrong test. An empty command is plain text.
+      return [at(0, { title: OLD_SCAN_TITLE, command: '', tooltip: `${scanned}. Run "npx proofline scan" to check it again.` })];
+    }
+    return found.lines.flatMap((l) => {
+      const caught = at(l.line - 1, {
+        title: `${l.caught * 2 < l.faults ? '$(warning) ' : ''}${lineTitle(l)}`,
+        command: 'proofline.openReport',
+        arguments: [found.scanFolder],
+        tooltip: `${scanned}. Open the report.`,
       });
+      if (!l.missed) return [caught];
+      return [caught, at(l.line - 1, {
+        title: 'Replay one it missed',
+        command: 'proofline.replay',
+        arguments: [found.scanFolder, l.missed.id],
+        tooltip: `${l.missed.what}: watch the tests stay green in a headed browser.`,
+      })];
+    });
   }
 }
 
-export function activate(context: vscode.ExtensionContext) {
-  const lens = new ProoflineLens();
+/** What the extension's own tests can see: the warnings shown so far, and each time the lenses are asked for again. */
+export interface TestHooks { warnings: string[]; onRefresh: vscode.Event<void> }
+
+export function activate(context: vscode.ExtensionContext): TestHooks | undefined {
+  const warnings: string[] = [];
+  const lens = new ProoflineLens((message) => {
+    warnings.push(message);
+    void vscode.window.showWarningMessage(message);
+  });
+  const watcher = vscode.workspace.createFileSystemWatcher(`**/${SUMMARY_PATH.join('/')}`);
+  // Deleting a folder is reported for the folder only, not for the files in it.
+  const folders = vscode.workspace.createFileSystemWatcher('**/{.proofline,.proofline/report}', true, true, false);
   context.subscriptions.push(
-    vscode.languages.registerCodeLensProvider([{ language: 'typescript' }, { language: 'javascript' }], lens),
-    vscode.commands.registerCommand('proofline.openReport', () => {
-      const root = vscode.workspace.workspaceFolders?.[0]?.uri;
-      if (root) vscode.env.openExternal(vscode.Uri.joinPath(root, '.proofline', 'report', 'index.html'));
+    lens,
+    watcher,
+    folders,
+    watcher.onDidChange(() => lens.refresh()),
+    watcher.onDidCreate(() => lens.refresh()),
+    watcher.onDidDelete(() => lens.refresh()),
+    folders.onDidDelete(() => lens.refresh()),
+    vscode.languages.registerCodeLensProvider(LANGUAGES.map((language) => ({ language, scheme: 'file' })), lens),
+    vscode.commands.registerCommand('proofline.openReport', (scanFolder?: string) => {
+      const folder = scanFolder ?? vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+      if (folder) void vscode.env.openExternal(vscode.Uri.file(path.join(folder, ...REPORT_PATH)));
     }),
-    vscode.commands.registerCommand('proofline.replay', (id: string) => {
-      const term = vscode.window.createTerminal('Proofline replay');
-      term.show();
-      term.sendText(`npx proofline replay ${id}`);
+    vscode.commands.registerCommand('proofline.replay', (scanFolder?: unknown, id?: unknown) => {
+      if (typeof scanFolder !== 'string' || !isFaultId(id)) return;
+      const terminal = vscode.window.createTerminal({ name: 'Proofline replay', cwd: scanFolder });
+      terminal.show();
+      terminal.sendText(`npx --no-install proofline replay ${id}`);
     }),
   );
-  const watcher = vscode.workspace.createFileSystemWatcher('**/.proofline/report/*.json');
-  watcher.onDidChange(() => lens.refresh());
-  watcher.onDidCreate(() => lens.refresh());
-  context.subscriptions.push(watcher);
+  return context.extensionMode === vscode.ExtensionMode.Test ? { warnings, onRefresh: lens.onDidChangeCodeLenses } : undefined;
 }
 
-export function deactivate() {}
+export function deactivate(): void {}

@@ -13,8 +13,8 @@
 
 | Task | Decision | Recommendation |
 |---|---|---|
-| S9-T1 | `@vscode/vsce` as a dev dependency of the extension (today its `package` script fetches it through `npx`). | Yes, only in `vscode-extension/`, with an ADR. The published package keeps zero runtime dependencies. |
-| S9-T2 | What the lens says when the test file changed after the scan. | "Scan is older than this file" in place of the numbers. Line numbers may have moved, so the numbers could sit above the wrong test. |
+| S9-T1 (decided 2026-12-27: yes) | `@vscode/vsce` as a dev dependency of the extension (today its `package` script fetches it through `npx`). | Yes, only in `vscode-extension/`, with an ADR. The published package keeps zero runtime dependencies. |
+| S9-T2 (as recommended) | What the lens says when the test file changed after the scan. | "Scan is older than this file" in place of the numbers. Line numbers may have moved, so the numbers could sit above the wrong test. |
 | S9-T4 | Publisher id, and accounts on the VS Code Marketplace and Open VSX. | Founder creates both. Needed only for publishing (Sprint 10). |
 
 ## Tasks
@@ -22,10 +22,10 @@
 - [ ] **S9-T0 Launch feedback first (1 h)**
   Accept: every issue and reply from the 0.1 launch is answered or logged in `BACKLOG.md`; a wrong number in someone's report goes ahead of this sprint.
 
-- [ ] **S9-T1 Compile and run (2 h)**
+- [x] **S9-T1 Compile and run (2 h)**
   Accept: `npm run compile` passes in CI; the lens shows on the demo suite in an Extension Development Host with `demo/` opened as the folder, after `npm run demo:scan`; ADR for `@vscode/vsce` in `docs/DECISIONS.md`.
 
-- [ ] **S9-T2 Numbers the lens can stand behind (4 h)**
+- [x] **S9-T2 Numbers the lens can stand behind (4 h)**
   Accept:
   - Matching a summary to an open file moves to a pure function without `vscode` imports, with `node:test` unit tests: exact path from the folder that holds `.proofline`, Windows paths, two files with the same ending, monorepo subfolders.
   - A summary with another `schemaVersion`, or invalid JSON, shows one message on how to rebuild it.
