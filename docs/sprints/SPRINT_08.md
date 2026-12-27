@@ -28,7 +28,7 @@
   - Real report screenshots and a 60-second quickstart video added to `README.md`.
   - GitHub Pages docs live and linked from `README.md` and the repo description.
 
-- [ ] **S8-T3 Public suite findings write-up (2.5 h)** — drafted outside this repository from the logged trial results: Epic Stack for what a strong suite catches (19 of 19, nothing slipped), and our own Buggy Books for the gaps. **Left (founder):** re-run the Buggy Books faults it quotes, show the Epic Stack part to its maintainers, then publish.
+- [ ] **S8-T3 Public suite findings write-up (2.5 h)** — drafted outside this repository from the logged trial results: Epic Stack for what a strong suite catches (19 of 19, nothing slipped), and our own Buggy Books for the gaps. Buggy Books re-run on 2026-12-26 with 0.1.1 from npm, slipped faults replayed (see `STATUS.md`). **Left (founder):** show the Epic Stack part to its maintainers, then publish.
   Accept:
   - Findings write-up drafted from a public Playwright suite run (leading with what the suite already catches, then real gaps with `replay` verification).
   - Shared privately with the repo maintainers before publication (`docs/GO_TO_MARKET.md`).
