@@ -38,7 +38,9 @@ async function waitForActivation(file: string): Promise<void> {
   const extension = vscode.extensions.all.find((e) => e.packageJSON.name === 'proofline-lens') as vscode.Extension<Hooks> | undefined;
   assert.ok(extension, 'the extension is loaded');
   const installed = process.env.PROOFLINE_EXTENSIONS;
-  if (installed) assert.ok(!path.relative(installed, extension.extensionPath).startsWith('..'), `runs from the installed copy, not ${extension.extensionPath}`);
+  const inside = path.relative(installed ?? extension.extensionPath, extension.extensionPath);
+  assert.ok(!inside.startsWith('..') && !path.isAbsolute(inside), `runs from the installed copy, not ${extension.extensionPath}`);
+  if (process.env.PROOFLINE_SUITE !== 'screenshot') assert.equal(extension.isActive, false, 'it waits for a file it can use');
   await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(file)));
   await until('the extension to start', () => extension.isActive);
   hooks = extension.exports;
@@ -288,7 +290,8 @@ tests.screenshot!.push(['takes a picture of the window', async () => {
   assert.ok(lenses.length);
   // Squiggles for modules the picture's window did not install would say nothing about the extension.
   await new Promise((r) => setTimeout(r, 8000));
-  const shot = spawnSync('import', ['-window', 'root', process.env.PROOFLINE_SCREENSHOT!], { encoding: 'utf8' });
+  // Only the editor: the bars around it name the test window and the branch. Fits a 1280x800 display.
+  const shot = spawnSync('import', ['-window', 'root', '-crop', '1222x705+53+63', '+repage', '-strip', process.env.PROOFLINE_SCREENSHOT!], { encoding: 'utf8' });
   assert.equal(shot.status, 0, shot.stderr);
 }]);
 

@@ -4,7 +4,7 @@ See, above each Playwright test, how many broken APIs it noticed.
 
 [Proofline](https://github.com/munna7862/proofline) breaks each API your Playwright tests depend on (server error, network failure, empty result, wrong numbers, missing text) and re-runs only the tests that call it. This extension shows the result where you write the tests: what each test caught, with one click to watch a fault it missed.
 
-![A Playwright test file in VS Code with "Proofline: caught 1 of 5 faults" and "Replay one it missed" above a test](https://raw.githubusercontent.com/munna7862/proofline/main/docs/images/vscode-lens.png)
+![A Playwright test file in VS Code. Above its three tests: "Proofline: caught 5 of 8 faults", "caught 10 of 12 faults" and, with a warning sign, "caught 0 of 8 faults", each followed by "Replay one it missed"](https://raw.githubusercontent.com/munna7862/proofline/main/docs/images/vscode-lens.png)
 
 ## Set up
 
@@ -23,7 +23,7 @@ Open a test file, and the numbers are there. They update after every scan.
 - **Proofline: scan is older than this file.** The file changed since the scan. Lines may have moved, so the numbers are hidden until you scan again.
 - **(3 tests on this line)** appears for a loop, or a test that runs in several Playwright projects. Each fault counts once, and it is caught when at least one of those tests failed.
 
-A test without a line above it received no fault that counts: it calls no API, or its faults changed nothing on the page.
+A test without a line above it received no fault that counts. Most often it calls no API, or its faults changed nothing on the page. The scan may also have left it out: a failing or flaky test, an excluded endpoint, or the scan's limit on faults (`--max-mutants`, `--budget`). The scan's output and the report say more.
 
 **Proofline: Open report** in the Command Palette opens the HTML report nearest to the open file.
 

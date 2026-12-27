@@ -8,7 +8,8 @@
  *   npm run test:host -- --skip-demo       only the first
  *   npm run test:host -- --vsix <file>     only the installed extension
  *   npm run test:host -- --vscode 1.90.0   another VS Code version (default: stable)
- *   npm run screenshot                     redraws docs/images/vscode-lens.png from the demo scan (Linux, ImageMagick)
+ *   npm run screenshot                     redraws docs/images/vscode-lens.png from the demo scan (Linux, ImageMagick,
+ *                                          under xvfb-run -a -s "-screen 0 1280x800x24")
  */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, existsSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
