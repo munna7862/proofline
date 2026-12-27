@@ -86,3 +86,12 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Compile and run in VS Code
         run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} npm run test:host -- --skip-demo --vscode ${{ matrix.vscode }}
+      - name: Pack the .vsix
+        run: npm run package -- --out proofline-lens.vsix
+      - name: Install the .vsix in a clean VS Code and run it there
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} npm run test:host -- --vsix proofline-lens.vsix --vscode ${{ matrix.vscode }}
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: proofline-lens-vsix
+          path: vscode-extension/proofline-lens.vsix

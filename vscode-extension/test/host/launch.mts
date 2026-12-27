@@ -1,24 +1,34 @@
 /**
- * Runs the extension in a real VS Code, twice:
+ * Runs the extension in a real VS Code:
  *   1. on made-up projects whose summaries come from Proofline's own code (several folders in one window)
  *   2. with demo/ opened as the folder, on the result of a real `npm run demo:scan`
+ *   3. with --vsix, installed from the packed file like a user has it, in place of 1 and 2
  *
- *   npm run test:host                      both; stops if the demo was not scanned
+ *   npm run test:host                      1 and 2; stops if the demo was not scanned
  *   npm run test:host -- --skip-demo       only the first
+ *   npm run test:host -- --vsix <file>     only the installed extension
  *   npm run test:host -- --vscode 1.90.0   another VS Code version (default: stable)
+ *   npm run screenshot                     redraws docs/images/vscode-lens.png from the demo scan (Linux, ImageMagick)
  */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, existsSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { runTests } from '@vscode/test-electron';
+import { runTests, runVSCodeCommand } from '@vscode/test-electron';
 import { summarizeProof } from '../../../src/proof/plan.ts';
 import { shortHash } from '../../../src/util/normalize.ts';
 import type { MutantOutcome, MutantResult, TestRef } from '../../../src/types.ts';
 
-const { values } = parseArgs({ options: { 'skip-demo': { type: 'boolean' }, vscode: { type: 'string', default: 'stable' } } });
+const { values } = parseArgs({
+  options: {
+    'skip-demo': { type: 'boolean' },
+    vsix: { type: 'string' },
+    screenshot: { type: 'string' },
+    vscode: { type: 'string', default: 'stable' },
+  },
+});
 const EXTENSION = fileURLToPath(new URL('../..', import.meta.url));
 const DEMO = fileURLToPath(new URL('../../../demo', import.meta.url));
 // The long form of the path: Windows runners report a short 8.3 temp folder.
@@ -113,30 +123,64 @@ function fixtures(): string {
   return file;
 }
 
-async function run(name: string, open: string, env: Record<string, string>): Promise<void> {
+const SUITE = join(EXTENSION, 'out-test', 'suite.js');
+const FIXTURES = {
+  PROOFLINE_WORK: work,
+  PROOFLINE_FIRST_FILE: join(work, 'old', 'tests', 'shop.spec.ts'),
+  // The policy of a Windows client PC, where PowerShell runs no scripts. GitHub's runners allow them.
+  PSExecutionPolicyPreference: 'Restricted',
+};
+
+async function run(name: string, open: string, suite: string, env: Record<string, string>): Promise<void> {
   console.log(`\n== ${name} (VS Code ${values.vscode})`);
   await runTests({
     version: values.vscode,
     extensionDevelopmentPath: EXTENSION,
-    extensionTestsPath: join(EXTENSION, 'out-test', 'suite.js'),
-    extensionTestsEnv: env,
-    launchArgs: [open, '--disable-extensions', '--disable-workspace-trust', '--user-data-dir', join(work, `user-${env.PROOFLINE_SUITE}`)],
+    extensionTestsPath: SUITE,
+    extensionTestsEnv: { PROOFLINE_SUITE: suite, ...env },
+    launchArgs: [open, '--disable-extensions', '--disable-workspace-trust', '--user-data-dir', join(work, `user-${suite}`)],
   });
 }
 
-try {
-  await run('made-up projects', fixtures(), {
-    PROOFLINE_SUITE: 'fixtures',
-    PROOFLINE_WORK: work,
-    PROOFLINE_FIRST_FILE: join(work, 'old', 'tests', 'shop.spec.ts'),
-    // The policy of a Windows client PC, where PowerShell runs no scripts. GitHub's runners allow them.
-    PSExecutionPolicyPreference: 'Restricted',
+async function runInstalled(vsix: string): Promise<void> {
+  const extensions = join(work, 'extensions');
+  const user = join(work, 'user-installed');
+  // An empty extension carries the tests, so the one under test is only the installed one.
+  const carrier = join(work, 'carrier');
+  write(join(carrier, 'package.json'), JSON.stringify({ name: 'carrier', publisher: 'test', version: '0.0.1', engines: { vscode: '^1.90.0' } }));
+  const open = fixtures();
+  console.log(`\n== installed from ${vsix} (VS Code ${values.vscode})`);
+  const quote = (path: string) => (process.platform === 'win32' ? `"${path}"` : path);
+  const { stdout } = await runVSCodeCommand(
+    ['--install-extension', quote(vsix), `--extensions-dir=${quote(extensions)}`, `--user-data-dir=${quote(user)}`],
+    { version: values.vscode },
+  );
+  console.log(stdout.trim());
+  await runTests({
+    version: values.vscode,
+    extensionDevelopmentPath: carrier,
+    extensionTestsPath: SUITE,
+    extensionTestsEnv: { PROOFLINE_SUITE: 'installed', PROOFLINE_EXTENSIONS: extensions, ...FIXTURES },
+    launchArgs: [open, '--disable-workspace-trust', `--extensions-dir=${extensions}`, `--user-data-dir=${user}`],
   });
-  if (!values['skip-demo']) {
-    const summary = join(DEMO, '.proofline', 'report', 'proof-summary.json');
-    if (!existsSync(summary)) throw new Error('demo/ has no scan. Run "npm run demo:scan" in the repository first, or pass --skip-demo.');
-    console.log(`Demo scan of ${JSON.parse(readFileSync(summary, 'utf8')).generatedAt}`);
-    await run('the demo suite after demo:scan', DEMO, { PROOFLINE_SUITE: 'demo', PROOFLINE_FIRST_FILE: join(DEMO, 'playwright.config.ts') });
+}
+
+/** The demo scan's summary, or a message on how to get one. */
+function demoScan(): string {
+  const summary = join(DEMO, '.proofline', 'report', 'proof-summary.json');
+  if (!existsSync(summary)) throw new Error('demo/ has no scan. Run "npm run demo:scan" in the repository first, or pass --skip-demo.');
+  console.log(`Demo scan of ${JSON.parse(readFileSync(summary, 'utf8')).generatedAt}`);
+  return DEMO;
+}
+
+try {
+  if (values.vsix) {
+    await runInstalled(resolve(values.vsix));
+  } else if (values.screenshot) {
+    await run('screenshot of the demo suite', demoScan(), 'screenshot', { PROOFLINE_SCREENSHOT: resolve(values.screenshot), PROOFLINE_FIRST_FILE: join(DEMO, 'tests', 'shop.spec.ts') });
+  } else {
+    await run('made-up projects', fixtures(), 'fixtures', FIXTURES);
+    if (!values['skip-demo']) await run('the demo suite after demo:scan', demoScan(), 'demo', { PROOFLINE_FIRST_FILE: join(DEMO, 'playwright.config.ts') });
   }
   console.log('\nThe extension works in VS Code.');
 } catch (error) {

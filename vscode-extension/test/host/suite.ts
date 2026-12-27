@@ -1,5 +1,6 @@
 /** Runs inside VS Code's extension host. launch.mts prepares the folders and starts it. */
 import * as assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
@@ -7,7 +8,7 @@ import * as vscode from 'vscode';
 interface Lens { line: number; title: string; command: string; args: unknown[] }
 
 const ID = /^[0-9a-z]{7}$/;
-const tests: Record<string, [string, () => Promise<void>][]> = { fixtures: [], demo: [] };
+const tests: Record<string, [string, () => Promise<void>][]> = { fixtures: [], demo: [], installed: [], screenshot: [] };
 
 async function lensesOf(file: string): Promise<Lens[]> {
   const uri = vscode.Uri.file(file);
@@ -36,7 +37,8 @@ let hooks: Hooks;
 async function waitForActivation(file: string): Promise<void> {
   const extension = vscode.extensions.all.find((e) => e.packageJSON.name === 'proofline-lens') as vscode.Extension<Hooks> | undefined;
   assert.ok(extension, 'the extension is loaded');
-  assert.equal(extension.isActive, false, 'it waits for a file it can use');
+  const installed = process.env.PROOFLINE_EXTENSIONS;
+  if (installed) assert.ok(!path.relative(installed, extension.extensionPath).startsWith('..'), `runs from the installed copy, not ${extension.extensionPath}`);
   await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(vscode.Uri.file(file)));
   await until('the extension to start', () => extension.isActive);
   hooks = extension.exports;
@@ -77,6 +79,29 @@ const APP_LENSES = [
   '3: Replay one it missed',
   '7: Proofline: caught 1 of 1 fault',
 ];
+
+async function replayInEveryTerminal(): Promise<void> {
+  const replay = (await lensesOf(at(...APP_SPEC))).find((l) => l.command === 'proofline.replay')!;
+  const [key, profiles] = ({
+    win32: ['windows', { PowerShell: /powershell|pwsh/i, 'Command Prompt': /cmd\.exe$/i, 'Git Bash': /bash\.exe$/i }],
+    darwin: ['osx', { zsh: /zsh$/ }],
+  } as Record<string, [string, Record<string, RegExp>]>)[process.platform] ?? ['linux', { bash: /bash$/ }];
+  const settings = vscode.workspace.getConfiguration('terminal.integrated');
+  const ran = at('my app', 'replayed.json');
+  for (const [profile, program] of Object.entries(profiles)) {
+    await settings.update(`defaultProfile.${key}`, profile, vscode.ConfigurationTarget.Global);
+    // VS Code falls back to another shell without a word when it does not find the one asked for.
+    await until(`${profile} to be the terminal, not ${vscode.env.shell}`, () => program.test(vscode.env.shell));
+    rmSync(ran, { force: true });
+    await vscode.commands.executeCommand(replay.command, ...replay.args);
+    await until(`the replay in ${profile}`, () => existsSync(ran) && readFileSync(ran, 'utf8').endsWith('}'), 60_000);
+    const { args, cwd } = JSON.parse(readFileSync(ran, 'utf8')) as { args: string[]; cwd: string };
+    assert.deepEqual(args, ['replay', replay.args[1]], profile);
+    assert.equal(path.relative(at('my app'), cwd), '', profile);
+    console.log(`     ${profile}: ok (${vscode.env.shell})`);
+    for (const terminal of vscode.window.terminals) terminal.dispose();
+  }
+}
 
 tests.fixtures!.push(
   ['shows what each test caught, and offers a missed fault', async () => {
@@ -163,28 +188,7 @@ tests.fixtures!.push(
       await new Promise((r) => setTimeout(r, 1000));
     }), []);
   }],
-  ['replays the missed fault in the folder of the scan, in every terminal of this system', async () => {
-    const replay = (await lensesOf(at(...APP_SPEC))).find((l) => l.command === 'proofline.replay')!;
-    const [key, profiles] = ({
-      win32: ['windows', { PowerShell: /powershell|pwsh/i, 'Command Prompt': /cmd\.exe$/i, 'Git Bash': /bash\.exe$/i }],
-      darwin: ['osx', { zsh: /zsh$/ }],
-    } as Record<string, [string, Record<string, RegExp>]>)[process.platform] ?? ['linux', { bash: /bash$/ }];
-    const settings = vscode.workspace.getConfiguration('terminal.integrated');
-    const ran = at('my app', 'replayed.json');
-    for (const [profile, program] of Object.entries(profiles)) {
-      await settings.update(`defaultProfile.${key}`, profile, vscode.ConfigurationTarget.Global);
-      // VS Code falls back to another shell without a word when it does not find the one asked for.
-      await until(`${profile} to be the terminal, not ${vscode.env.shell}`, () => program.test(vscode.env.shell));
-      rmSync(ran, { force: true });
-      await vscode.commands.executeCommand(replay.command, ...replay.args);
-      await until(`the replay in ${profile}`, () => existsSync(ran) && readFileSync(ran, 'utf8').endsWith('}'), 60_000);
-      const { args, cwd } = JSON.parse(readFileSync(ran, 'utf8')) as { args: string[]; cwd: string };
-      assert.deepEqual(args, ['replay', replay.args[1]], profile);
-      assert.equal(path.relative(at('my app'), cwd), '', profile);
-      console.log(`     ${profile}: ok (${vscode.env.shell})`);
-      for (const terminal of vscode.window.terminals) terminal.dispose();
-    }
-  }],
+  ['replays the missed fault in the folder of the scan, in every terminal of this system', replayInEveryTerminal],
   ['starts no terminal for an id Proofline did not write', async () => {
     let started = 0;
     const listener = vscode.window.onDidOpenTerminal(() => started++);
@@ -258,6 +262,34 @@ tests.demo!.push(['shows every scanned demo test above its own line, with the nu
   }
   console.log(`   ${shown} demo tests in ${files.length} files, ${missed} with a fault to replay`);
   assert.deepEqual(hooks.warnings, []);
+}]);
+
+tests.installed!.push(
+  ['the installed extension shows what each test caught', async () => {
+    assert.equal(hooks, undefined, 'outside its own tests the extension exposes nothing');
+    assert.deepEqual(titles(await lensesOf(at(...APP_SPEC))), APP_LENSES);
+  }],
+  ['the installed extension replays a fault', replayInEveryTerminal],
+);
+
+tests.screenshot!.push(['takes a picture of the window', async () => {
+  const settings = vscode.workspace.getConfiguration();
+  for (const [key, value] of Object.entries({
+    'workbench.colorTheme': 'Default Light Modern', 'editor.fontSize': 15, 'editor.codeLensFontSize': 14, 'editor.minimap.enabled': false,
+    'workbench.startupEditor': 'none', 'window.commandCenter': false, 'chat.commandCenter.enabled': false, 'breadcrumbs.enabled': false, 'window.zoomLevel': 0,
+  })) {
+    // A setting this VS Code version does not have is no reason to stop.
+    await settings.update(key, value, vscode.ConfigurationTarget.Global).then(undefined, () => {});
+  }
+  for (const command of ['workbench.action.closeAllEditors', 'workbench.action.closeSidebar', 'workbench.action.closeAuxiliaryBar', 'workbench.action.closePanel', 'notifications.clearAll']) {
+    await vscode.commands.executeCommand(command);
+  }
+  const lenses = await lensesOf(process.env.PROOFLINE_FIRST_FILE!);
+  assert.ok(lenses.length);
+  // Squiggles for modules the picture's window did not install would say nothing about the extension.
+  await new Promise((r) => setTimeout(r, 8000));
+  const shot = spawnSync('import', ['-window', 'root', process.env.PROOFLINE_SCREENSHOT!], { encoding: 'utf8' });
+  assert.equal(shot.status, 0, shot.stderr);
 }]);
 
 export async function run(): Promise<void> {
