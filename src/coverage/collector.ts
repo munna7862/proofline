@@ -103,8 +103,8 @@ export async function attachCoverage(context: BrowserContext, recorder: Coverage
   });
 }
 
-/** The longest the agent may hold a page after route changes (FLUSH_LIMIT_MS there) plus margin. */
-const FLUSH_TIMEOUT_MS = 1000;
+/** The longest the agent waits before its last scan (FLUSH_LIMIT_MS there) plus margin. */
+const FLUSH_TIMEOUT_MS = 1500;
 /** The longest to wait for a frame to answer that its messages have arrived. They normally take a few milliseconds. */
 const DELIVERY_TIMEOUT_MS = 300;
 
@@ -119,8 +119,12 @@ const atMost = (work: Promise<unknown>, ms: number): Promise<unknown> =>
 export async function flushCoverage(context: BrowserContext): Promise<void> {
   await Promise.all(
     context.pages().map(async (p) => {
-      await Promise.all(p.frames().map((f) => atMost(f.evaluate(() => (window as any).__prooflineFlush?.()), FLUSH_TIMEOUT_MS)));
-      // Messages of a page arrive in order: once this one is answered, the recorder has every earlier one.
+      await Promise.all(p.frames().map((f) => {
+        const flush = () => f.evaluate(() => (window as any).__prooflineFlush?.());
+        // A test's last click can load another document meanwhile: then the new one gets the last scan.
+        return atMost(flush().catch(flush), FLUSH_TIMEOUT_MS);
+      }));
+      // Messages of a frame arrive in order: once this one is answered, the recorder has every earlier one.
       await Promise.all(p.frames().map((f) => atMost(f.evaluate((name) => (window as any)[name]?.({ type: 'flushed' }), BINDING_NAME), DELIVERY_TIMEOUT_MS)));
     }),
   );

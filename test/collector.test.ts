@@ -87,33 +87,41 @@ test('renamed fields retain position ambiguity and prior interactions', () => {
   assert.deepEqual(record.interactions['/'], ['textbox|Password|']);
 });
 
-/** A context whose one page runs `evaluate` calls through `answer`; the second call per frame is the delivery check. */
-function contextWith(answer: (call: number, arg: unknown) => Promise<unknown>): { context: BrowserContext; calls: () => number } {
-  let calls = 0;
-  const frame = { evaluate: (_fn: unknown, arg: unknown) => answer(++calls, arg) };
-  return { context: { pages: () => [{ frames: () => [frame] }] } as unknown as BrowserContext, calls: () => calls };
+/** A context with one page whose functions run here, against `win` in place of the browser's window. */
+async function flushPage(win: Record<string, unknown>, evaluate = (fn: (arg: unknown) => unknown, arg: unknown): Promise<unknown> => Promise.resolve(fn(arg))): Promise<void> {
+  const before = (globalThis as any).window;
+  (globalThis as any).window = win;
+  // The collector's timers do not keep the process alive on purpose, so something else has to.
+  const alive = setInterval(() => {}, 50);
+  try {
+    await flushCoverage({ pages: () => [{ frames: () => [{ evaluate }] }] } as unknown as BrowserContext);
+  } finally {
+    clearInterval(alive);
+    (globalThis as any).window = before;
+  }
 }
 
-test('the end of a test waits until the messages of its last scan have arrived', async () => {
+test('the end of a test waits for the last scan and until its messages have arrived', async () => {
   const order: string[] = [];
-  const { context } = contextWith(async (call, arg) => {
-    await new Promise((r) => setTimeout(r, 20));
-    order.push(call === 1 ? 'scanned' : `delivered through ${String(arg)}`);
-  });
-  await flushCoverage(context);
-  assert.deepEqual(order, ['scanned', `delivered through ${BINDING_NAME}`]);
+  const later = (what: string) => new Promise<void>((r) => setTimeout(() => { order.push(what); r(); }, 20));
+  await flushPage({ __prooflineFlush: () => later('scanned'), [BINDING_NAME]: (msg: { type: string }) => later(`${msg.type} answered`) });
+  assert.deepEqual(order, ['scanned', 'flushed answered']);
 });
 
-test('a page that never answers, or was closed, does not hold up the end of a test', async () => {
-  const silent = contextWith(() => new Promise(() => {}));
-  // The timers do not keep the process alive on purpose, so something else has to.
-  const alive = setInterval(() => {}, 50);
+test('a page that never answers, has no agent, or was closed does not hold up the end of a test', async () => {
   const started = Date.now();
-  await flushCoverage(silent.context);
-  clearInterval(alive);
-  assert.ok(Date.now() - started < 2000, 'at most 1.3 s');
-  assert.equal(silent.calls(), 2);
-  await flushCoverage(contextWith(() => Promise.reject(new Error('Target closed'))).context);
+  await flushPage({}, () => new Promise(() => {}));
+  assert.ok(Date.now() - started < 2500, 'at most 1.8 s');
+  await flushPage({});
+  await flushPage({}, () => Promise.reject(new Error('Target closed')));
+});
+
+test('a document that replaces the page during the last scan gets one of its own', async () => {
+  let scans = 0;
+  let calls = 0;
+  await flushPage({ __prooflineFlush: () => scans++ }, (fn, arg) =>
+    ++calls === 1 ? Promise.reject(new Error('Execution context was destroyed')) : Promise.resolve(fn(arg)));
+  assert.equal(scans, 1);
 });
 
 test('the delivery check leaves nothing in the record', () => {
