@@ -3,14 +3,14 @@
  * on the demo shop with Proofline recording UI coverage and with PROOFLINE_MODE=off, in turn, and
  * compares the time each test took.
  *
- *   npm run build && npm run overhead                    3 rounds of 100 tests, 2 workers
- *   npm run build && npm run overhead -- --rounds 5 --workers 1
+ *   npm run overhead                    3 rounds of 100 tests, 2 workers
+ *   npm run overhead -- --rounds 5 --workers 1
  *
  * The time is Playwright's own per test: fixtures, body and teardown. The tests are short on purpose,
  * so the added milliseconds matter, not the percentage: a real test takes several seconds.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -19,15 +19,19 @@ const { values } = parseArgs({ options: { rounds: { type: 'string', default: '3'
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 // Inside the repository, so that the generated tests find proofline-pw and @playwright/test.
 const DIR = join(ROOT, '.overhead');
+const rounds = Number(values.rounds);
+if (!Number.isInteger(rounds) || rounds < 1) throw new Error(`--rounds must be a whole number of at least 1, got "${values.rounds}".`);
+/** Windows can hold a file for a moment after the web server stops. */
+const remove = (path: string) => rmSync(path, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 const PORT = 4183;
 
-/** What the tests do, ten of each: one page, one or two actions, one check. */
+/** What the tests do, ten of each. Everything they look for is there when the page has loaded: a retry would drown the difference. */
 const KINDS: Record<string, string> = {
   'shop page': `await page.goto('/'); await page.getByPlaceholder('Search products').fill('kurta'); await expect(page.getByRole('list', { name: 'Products' })).toContainText('kurta');`,
   'static page': `await page.goto('/about'); await expect(page.locator('body')).toContainText('About us');`,
   'menu': `await page.goto('/settings/menu'); await expect(page.locator('body')).toBeVisible();`,
   'list of links': `await page.goto('/community'); await expect(page.getByRole('link').first()).toBeVisible();`,
-  'form': `await page.goto('/checkout/form'); await page.getByLabel('Password').fill('x'); await expect(page.getByLabel('Password')).toHaveValue('x');`,
+  'form': `await page.goto('/checkout/form'); await page.getByRole('button', { name: 'Proceed to checkout' }).click(); await expect(page.locator('#selection')).toHaveText('Checkout selected');`,
   'route change': `await page.goto('/help'); await page.getByRole('button', { name: 'Open FAQ' }).click(); await expect(page).toHaveURL(/faq/);`,
   'shadow roots': `await page.goto('/components'); await expect(page.locator('#preferences')).toBeVisible();`,
   'three pages': `for (const p of ['/', '/about', '/returns']) { await page.goto(p); await expect(page.locator('body')).toBeVisible(); }`,
@@ -38,7 +42,7 @@ const KINDS: Record<string, string> = {
     await expect(page.locator('#n')).toHaveText('20');`,
 };
 
-interface Suite { suites?: Suite[]; specs?: { title: string; ok: boolean; tests: { results: { duration: number }[] }[] }[] }
+interface Suite { suites?: Suite[]; specs?: { title: string; ok: boolean; tests: { results: { duration: number; error?: { message?: string } }[] }[] }[] }
 
 const median = (list: number[]): number => {
   const sorted = [...list].sort((a, b) => a - b);
@@ -47,7 +51,7 @@ const median = (list: number[]): number => {
 };
 
 function generate(): void {
-  rmSync(DIR, { recursive: true, force: true });
+  remove(DIR);
   mkdirSync(join(DIR, 'tests'), { recursive: true });
   writeFileSync(join(DIR, 'package.json'), '{ "private": true, "type": "module" }');
   writeFileSync(join(DIR, 'playwright.config.ts'), `export default {
@@ -69,6 +73,7 @@ for (let n = 1; n <= 10; n++) test(\`${kind} \${n}\`, async ({ page }) => {
 function run(mode: 'off' | 'coverage'): { tests: Map<string, number>; wall: number } {
   const out = join(DIR, `${mode}.json`);
   const cli = join(ROOT, 'node_modules', '@playwright', 'test', 'cli.js');
+  remove(out);
   const started = Date.now();
   const res = spawnSync(process.execPath, [cli, 'test', `--workers=${values.workers}`], {
     cwd: DIR, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
@@ -78,12 +83,14 @@ function run(mode: 'off' | 'coverage'): { tests: Map<string, number>; wall: numb
   const tests = new Map<string, number>();
   const walk = (suite: Suite) => {
     for (const spec of suite.specs ?? []) {
-      if (!spec.ok) throw new Error(`"${spec.title}" failed with PROOFLINE_MODE=${mode}`);
-      tests.set(spec.title, spec.tests[0]!.results[0]!.duration);
+      const [result] = spec.tests[0]!.results;
+      if (!spec.ok) throw new Error(`"${spec.title}" failed with PROOFLINE_MODE=${mode}: ${result?.error?.message}`);
+      tests.set(spec.title, result!.duration);
     }
     suite.suites?.forEach(walk);
   };
   if (res.error) throw res.error;
+  if (!existsSync(out)) throw new Error(`Playwright wrote no results (exit ${res.status}):\n${res.stdout}\n${res.stderr}`);
   walk(JSON.parse(readFileSync(out, 'utf8')) as Suite);
   if (tests.size !== 100) throw new Error(`Expected 100 tests, got ${tests.size}:\n${res.stdout}\n${res.stderr}`);
   return { tests, wall };
@@ -94,14 +101,14 @@ try {
   const times = { off: new Map<string, number[]>(), coverage: new Map<string, number[]>() };
   const walls: { off: number[]; coverage: number[] } = { off: [], coverage: [] };
   run('off'); // The first run pays for cold caches; it does not count.
-  for (let round = 1; round <= Number(values.rounds); round++) {
+  for (let round = 1; round <= rounds; round++) {
     // Turn the order around each round, so that a machine getting slower or faster hits both sides.
     for (const mode of round % 2 ? (['off', 'coverage'] as const) : (['coverage', 'off'] as const)) {
       const { tests, wall } = run(mode);
       walls[mode].push(wall);
       for (const [title, ms] of tests) times[mode].set(title, [...(times[mode].get(title) ?? []), ms]);
     }
-    console.log(`round ${round} of ${values.rounds}: ${(walls.off.at(-1)! / 1000).toFixed(1)} s without, ${(walls.coverage.at(-1)! / 1000).toFixed(1)} s with Proofline`);
+    console.log(`round ${round} of ${rounds}: ${(walls.off.at(-1)! / 1000).toFixed(1)} s without, ${(walls.coverage.at(-1)! / 1000).toFixed(1)} s with Proofline`);
   }
   const perTest = (mode: 'off' | 'coverage', kind?: string) =>
     [...times[mode]].filter(([title]) => !kind || title.startsWith(`${kind} `)).map(([, list]) => median(list));
@@ -118,5 +125,5 @@ try {
   const added = mean(perTest('coverage')) - mean(perTest('off'));
   console.log(`\nProofline adds ${Math.round(added)} ms per test on average: ${[1, 5, 10].map((s) => `${(added / s / 10).toFixed(1)}% of a ${s} s test`).join(', ')}.`);
 } finally {
-  rmSync(DIR, { recursive: true, force: true });
+  remove(DIR);
 }

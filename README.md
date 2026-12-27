@@ -161,7 +161,7 @@ npm run demo:check   # compare real-runner results with demo/expected.json
 npm run demo:merge   # run the demo suite as two shards, merge them, compare with demo/expected.json
 npm run screenshots  # redraw docs/images from docs/sample-report
 npm run test:host    # in vscode-extension/, after npm install there: the extension in a real VS Code
-npm run overhead     # how much time UI coverage adds to 100 short tests (after npm run build)
+npm run overhead     # how much time UI coverage adds to 100 short tests
 npm run shop         # start the demo shop on its own
 ```
 
