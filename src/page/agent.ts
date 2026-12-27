@@ -660,6 +660,8 @@ export function proofAgent(opts: AgentOptions): void {
   // another document starts first, if the same nodes are still visible in the same place: header or navigation
   // landmark, otherwise the same parent.
   const HOLD_MS = 600;
+  /** The longest the end-of-test scan waits for holds, however often the route changes. */
+  const FLUSH_LIMIT_MS = 900;
   const SHELL_SELECTOR = 'header,nav,[role=banner],[role=navigation]';
   type Departure = {
     view: string;
@@ -1132,19 +1134,27 @@ export function proofAgent(opts: AgentOptions): void {
   };
 
   // Called by the collector when the test ends. If a route change is still on hold, wait it
-  // out first (at most HOLD_MS) so the old view's leftovers can unmount; whatever is still on
+  // out first (at most FLUSH_LIMIT_MS) so the old view's leftovers can unmount; whatever is still on
   // the page then belongs to the current view.
   w.__prooflineFlush = () =>
     new Promise<void>((resolve) => {
-      const wait = Math.max(0, Math.min(HOLD_MS, changedAt + HOLD_MS - Date.now()));
-      setTimeout(() => {
+      const deadline = Date.now() + FLUSH_LIMIT_MS;
+      const holdLeft = () => Math.max(0, Math.min(changedAt + HOLD_MS, deadline) - Date.now());
+      const finish = () => {
+        // The app can change the route once more while this waits: wait that hold out as well.
+        const left = holdLeft();
+        if (left > 0) {
+          setTimeout(finish, left);
+          return;
+        }
         try {
           scan(true);
         } catch {
           /* never break the app */
         }
         resolve();
-      }, wait);
+      };
+      setTimeout(finish, holdLeft());
     });
 
   const start = () => {

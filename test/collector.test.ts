@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CoverageRecorder } from '../src/coverage/collector.ts';
+import type { BrowserContext } from 'playwright-core';
+import { BINDING_NAME, CoverageRecorder, flushCoverage } from '../src/coverage/collector.ts';
 
 const ref = { testId: 't', title: 'T', file: 'f', line: 1 };
 const btn = (disabled?: boolean) => ({ key: 'button|Save|', tag: 'button', role: 'button', name: 'Save', path: 'button', ...(disabled ? { disabled } : {}) });
@@ -84,4 +85,39 @@ test('renamed fields retain position ambiguity and prior interactions', () => {
   const record = r.toRecord(ref);
   assert.deepEqual(record.inventory['/'], [{ ...field('Password'), position: null }]);
   assert.deepEqual(record.interactions['/'], ['textbox|Password|']);
+});
+
+/** A context whose one page runs `evaluate` calls through `answer`; the second call per frame is the delivery check. */
+function contextWith(answer: (call: number, arg: unknown) => Promise<unknown>): { context: BrowserContext; calls: () => number } {
+  let calls = 0;
+  const frame = { evaluate: (_fn: unknown, arg: unknown) => answer(++calls, arg) };
+  return { context: { pages: () => [{ frames: () => [frame] }] } as unknown as BrowserContext, calls: () => calls };
+}
+
+test('the end of a test waits until the messages of its last scan have arrived', async () => {
+  const order: string[] = [];
+  const { context } = contextWith(async (call, arg) => {
+    await new Promise((r) => setTimeout(r, 20));
+    order.push(call === 1 ? 'scanned' : `delivered through ${String(arg)}`);
+  });
+  await flushCoverage(context);
+  assert.deepEqual(order, ['scanned', `delivered through ${BINDING_NAME}`]);
+});
+
+test('a page that never answers, or was closed, does not hold up the end of a test', async () => {
+  const silent = contextWith(() => new Promise(() => {}));
+  // The timers do not keep the process alive on purpose, so something else has to.
+  const alive = setInterval(() => {}, 50);
+  const started = Date.now();
+  await flushCoverage(silent.context);
+  clearInterval(alive);
+  assert.ok(Date.now() - started < 2000, 'at most 1.3 s');
+  assert.equal(silent.calls(), 2);
+  await flushCoverage(contextWith(() => Promise.reject(new Error('Target closed'))).context);
+});
+
+test('the delivery check leaves nothing in the record', () => {
+  const r = new CoverageRecorder();
+  r.handle({ type: 'flushed' } as never);
+  assert.deepEqual(r.toRecord(ref), { ...ref, views: [], inventory: {}, interactions: {} });
 });
