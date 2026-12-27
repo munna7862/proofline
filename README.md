@@ -68,7 +68,7 @@ On npm as [`proofline-pw`](https://www.npmjs.com/package/proofline-pw) since 202
    npx proofline check --min-coverage 50 --min-proof 70  # CI gate, exits 1 below the thresholds or without a valid summary
    ```
 
-Recording UI coverage adds about 0.3 seconds to each test (100 short tests on a GitHub runner, `npm run overhead`, 2026-12-27). Set `PROOFLINE_MODE=off` for a run without it.
+Recording UI coverage adds 0.3 to 0.4 seconds to each test (100 short tests on a GitHub runner, `npm run overhead`, 2026-12-27). Set `PROOFLINE_MODE=off` for a run without it.
 
 `npx proofline init` prints these steps. The `proofline` command comes with `proofline-pw`, so run it inside a project that has it installed; anywhere else `npx proofline` would fetch the unrelated npm package. If you already have custom fixtures, merge them:
 
