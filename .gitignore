@@ -7,5 +7,7 @@ playwright-report/
 *.vsix
 .env
 vscode-extension/out/
+vscode-extension/out-test/
+vscode-extension/.vscode-test/
 # Private trial briefs for QA leads stay local
 docs/trials/

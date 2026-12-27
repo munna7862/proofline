@@ -3,5 +3,5 @@
   "compilerOptions": {
     "verbatimModuleSyntax": false
   },
-  "include": ["test", "src/scan.ts"]
+  "include": ["test/*.ts", "src/scan.ts", "src/files.ts"]
 }

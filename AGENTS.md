@@ -23,6 +23,7 @@ Users change one import and add one reporter. Nothing in their app changes.
 | Demo fault check | `npm run demo:scan` |
 | Real runner vs ground truth (after demo + demo:scan) | `npm run demo:check` |
 | Two demo shards merged vs ground truth | `npm run demo:merge` |
+| VS Code extension in a real VS Code (in `vscode-extension/`, after `demo:scan`) | `npm run test:host` |
 | Run the demo shop by hand | `npm run shop` then open http://localhost:4173 |
 
 ## Map
@@ -38,6 +39,7 @@ src/report/*                HTML report (the product's main screen), Markdown su
 src/playwright/*            thin adapter: auto fixture + reporter
 src/cli.ts                  proofline report | merge | scan | replay | check | init
 demo/                       calibration app with known ground truth (demo/expected.json)
+vscode-extension/           the VS Code lens; scan.ts and files.ts hold its rules without VS Code
 scripts/calibrate.ts        runs the engine on the demo and compares with ground truth
 docs/                       Master Plan, phase plans, sprints, architecture, decisions, GTM
 ```

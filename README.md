@@ -34,7 +34,7 @@ On npm as [`proofline-pw`](https://www.npmjs.com/package/proofline-pw) since 202
 - Phase 0 (foundations) and Phase 1 (UI coverage on real suites) are done: the engine runs end to end in the real Playwright runner, matches `demo/expected.json` in CI, and handles SPAs, same-origin iframes, open shadow roots, repeated lists, and CI shard merges.
 - Phase 2 (trustworthy fault check & report polish) is done: baseline-twice flaky filtering, "no visible effect" triage, deterministic round-robin `--max-mutants`, `--budget`, per-test strength table, survivor-only `replay`, and stale-summary notices.
 - Verified on two public Playwright suites (`--max-mutants 20`): [buggy-books](https://github.com/munna7862/buggy-books) (`33.1%`, 46 of 139 UI coverage; `85%`, 17 of 20 faults caught, 3 slipped, 3 tests failing in the baseline excluded; 2026-12-26) and epic-stack (`31.5%`, 74 of 235 UI coverage; `100%`, 19 of 19 faults caught, 1 not reached; 2026-12-05).
-- Phase 3 (launch) is under way: the npm package, GitHub releases, [website](https://munna7862.github.io/proofline/) and demo videos are out. Next are a findings write-up from the two suites above and the launch posts, then the VS Code lens. `vscode-extension/` is a skeleton and has not been run.
+- Phase 3 (launch) is under way: the npm package, GitHub releases, [website](https://munna7862.github.io/proofline/) and demo videos are out. Next are a findings write-up from the two suites above and the launch posts, then the VS Code lens. The extension in `vscode-extension/` runs in VS Code but is not published yet.
 
 `docs/STATUS.md` logs every verified task and its result. The roadmap is in `docs/MASTER_PLAN.md`.
 
@@ -157,6 +157,7 @@ npm run demo:scan    # fault check on the demo suite
 npm run demo:check   # compare real-runner results with demo/expected.json
 npm run demo:merge   # run the demo suite as two shards, merge them, compare with demo/expected.json
 npm run screenshots  # redraw docs/images from docs/sample-report
+npm run test:host    # in vscode-extension/, after npm install there: the extension in a real VS Code
 npm run shop         # start the demo shop on its own
 ```
 
@@ -175,7 +176,7 @@ src/
 demo/                  demo shop, its Playwright suite and expected results (npm workspace)
 scripts/               calibration and ground-truth checks
 test/                  unit tests (node:test)
-vscode-extension/      VS Code extension skeleton (Phase 4)
+vscode-extension/      VS Code extension: what each test caught, above the test
 docs/                  architecture, decisions, master plan, sprints, status log
 ```
 
@@ -190,6 +191,7 @@ docs/                  architecture, decisions, master plan, sprints, status log
 3. `npm run demo:check`: the real-runner results must match `demo/expected.json`.
 4. `npm run screenshots`: the report's fault filter works in a real browser.
 5. `npm test` and `npm run smoke` on Linux and Windows with Node.js 22.18.0: a fresh project installs the packed tarball next to `@playwright/test` 1.45.0 and runs coverage, `scan` and `check` in the current Chromium.
+6. `npm run test:host` in `vscode-extension/`: the extension in a real VS Code, on the demo scan (Linux), in the oldest supported version (Linux) and in the current one (Windows).
 
 The HTML reports are uploaded as the `proofline-report` artifact.
 
