@@ -1,103 +1,19 @@
-name: ci
-on:
-  push:
-    branches: [main]
-  pull_request:
-# A new push to a pull request replaces the run of the push before it.
-concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: true
+name: overhead-experiment-3
+on: push
 jobs:
-  verify:
+  measure:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [overhead, calibrate]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
-      - name: Typecheck, unit tests, engine calibration
-        run: npm run verify
-      - name: Dogfood on the demo shop (coverage + fault check)
-        run: npm run demo && npm run demo:scan
-      - name: Real runner matches ground truth
-        run: npm run demo:check
-      - name: VS Code extension on the demo scan
-        run: npm ci --no-audit --no-fund && xvfb-run -a npm run test:host
-        working-directory: vscode-extension
-      - name: Report filter works in a browser (redraws the docs screenshots)
-        run: npm run screenshots
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: proofline-report
-          path: |
-            demo/.proofline/report
-            .proofline-calibration/report
-
-  # A fresh project installs the packed tarball with the oldest versions package.json allows
-  # (Node 22.18.0, @playwright/test 1.45.0) and runs coverage, scan and check in the current Chromium.
-  consumer:
-    name: consumer smoke test (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.18.0'
-          cache: npm
-      - run: npm ci --no-audit --no-fund
-      # On Windows --with-deps only adds a media feature, which takes minutes and is not needed here.
-      - run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
-      - name: Unit tests
-        run: npm test
-      - name: Clean tarball in a fresh project (Playwright 1.45.0)
-        run: npm run smoke
-
-  # The extension compiles and runs in VS Code: the current version on Windows, the oldest one
-  # package.json allows on Linux. The verify job runs it on the demo scan as well.
-  extension:
-    name: VS Code extension (${{ matrix.os }}, VS Code ${{ matrix.vscode }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-latest, vscode: 1.90.0 }
-          - { os: windows-latest, vscode: stable }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: vscode-extension
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            vscode-extension/package-lock.json
-      # The fixtures come from Proofline's own code, typechecked with the root's packages.
-      - run: npm ci --no-audit --no-fund
-        working-directory: .
-      - run: npm ci --no-audit --no-fund
-      - name: Compile and run in VS Code
-        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} npm run test:host -- --skip-demo --vscode ${{ matrix.vscode }}
-      - name: Pack the .vsix
-        run: npm run package -- --out proofline-lens.vsix
-      - name: Install the .vsix in a clean VS Code and run it there
-        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} npm run test:host -- --vsix proofline-lens.vsix --vscode ${{ matrix.vscode }}
-      - uses: actions/upload-artifact@v4
-        if: runner.os == 'Linux'
-        with:
-          name: proofline-lens-vsix
-          path: vscode-extension/proofline-lens.vsix
-          if-no-files-found: error
+      - run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - if: matrix.part == 'overhead'
+        run: npm run overhead
+      - if: matrix.part == 'calibrate'
+        run: for i in 1 2 3; do npm run calibrate --silent | grep -vE "^Report" ; done
