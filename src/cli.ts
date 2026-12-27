@@ -237,7 +237,7 @@ function cmdScan(): void {
     console.log(`   [${i + 1}/${mutants.length}] ${m.method} ${path} ${OPERATORS[m.operator].label}: ${result.outcome}${result.outcome === 'unstable' || result.outcome === 'no-visible-effect' ? ` (${result.reason})` : ''}${left}`);
   });
 
-  const proof = summarizeProof(results, { flakyInBaseline: flaky });
+  const proof = summarizeProof(results, { flakyInBaseline: flaky, startedAt: scanStarted });
   const file = writeReport({ proof });
   console.log(`3/3 ${proofHeadline(proof)}`);
   console.log(`Report: ${displayPath(file)}`);

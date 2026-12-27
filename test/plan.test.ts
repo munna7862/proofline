@@ -313,3 +313,9 @@ test('weakest-first order breaks every tie deterministically, and table cells es
   const md = renderMarkdown(undefined, summarizeProof([judgeMutant(m, [{ ...m.tests[0]!, mutantId: m.id, hit: true, changed: true, status: 'passed' }], 0)]));
   assert.match(md, /\| cart \\| checkout \| 1 \| 0 \| 1 \|/);
 });
+
+test('a scan summary says when the scan began, so a reader can tell that a test file changed since', () => {
+  const at = Date.parse('2026-12-27T10:00:00.000Z');
+  assert.equal(summarizeProof([], { startedAt: at }).startedAt, '2026-12-27T10:00:00.000Z');
+  assert.equal('startedAt' in summarizeProof([]), false);
+});
