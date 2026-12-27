@@ -7,6 +7,7 @@
  *   npm run test:host -- --skip-demo       only the first
  *   npm run test:host -- --vscode 1.90.0   another VS Code version (default: stable)
  */
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, existsSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -59,6 +60,18 @@ function scan(folder: string, results: MutantResult[], change: object = {}): voi
   write(join(report, 'index.html'), '<!doctype html><title>Proofline report</title>');
 }
 
+/** Installs a stand-in for proofline-pw whose `proofline` command writes down how it was started. */
+function installStandIn(folder: string): void {
+  const standIn = join(work, 'stand-in');
+  write(join(standIn, 'package.json'), JSON.stringify({ name: 'proofline-pw', version: '0.0.0', bin: { proofline: 'cli.js' } }));
+  write(join(standIn, 'cli.js'), `#!/usr/bin/env node
+require('node:fs').writeFileSync('replayed.json', JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd() }));
+`);
+  write(join(folder, 'package.json'), '{ "name": "app", "private": true }');
+  const res = spawnSync('npm install --offline --no-audit --no-fund ../stand-in', { cwd: folder, shell: true, encoding: 'utf8' });
+  if (res.status !== 0) throw new Error(`npm install failed:\n${res.stdout}\n${res.stderr}`);
+}
+
 function fixtures(): string {
   const cart = ref('cart', 'tests/shop.spec.ts', 3);
   const menu = ref('menu', 'tests/shop.spec.ts', 7);
@@ -68,6 +81,8 @@ function fixtures(): string {
   spec(join(app, 'tests', 'shop.spec.ts'));
   spec(join(app, 'e2e', 'tests', 'shop.spec.ts'));
   scan(app, [fault('cart', 'survived', [cart]), fault('user', 'survived', [cart]), fault('menu', 'killed', [], [cart, menu])]);
+
+  installStandIn(app);
 
   // The scan ran in a package, not at the top of the workspace folder.
   const web = join(work, 'mono', 'packages', 'web');
