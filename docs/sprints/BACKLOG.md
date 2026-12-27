@@ -55,13 +55,14 @@ Planned and closed in [SPRINT_09.md](SPRINT_09.md) (2026-12-27).
 
 ## Sprint 10: The lens in both stores
 Drafted in [SPRINT_10.md](SPRINT_10.md).
-- Release 0.1.2, publish to the VS Code Marketplace and Open VSX, then name the extension in the README and on the website
+- Release 0.1.2, publish to the VS Code Marketplace and Open VSX, then add the store links to the README and the website
+- After it, a week or two after the launch posts (S8-T4): a post about the extension on its own (founder)
 
 ## Sprints 11–14: First revenue
 - PR baseline gate, history, offline license keys, payments, onboarding call script, first 3 paying teams
 
 ## Backlog (Phase 2+)
-- Lens: a scan in a folder beside the tests (`npx playwright test` run from a sibling folder) or in a custom `PROOFLINE_DIR` is not found; add when a user reports it
+- Lens: a scan in a folder beside the tests (`npx proofline scan` run from a sibling folder) or in a custom `PROOFLINE_DIR` is not found; add when a user reports it
 - Shared header/nav on 3+ views as one "Shared" view; S3-7 "Destination reached another way" copy (moved from Sprint 7: changes the denominator, needs trial evidence)
 - Virtualized lists and hover-only controls: demo cases and ground truth (left from the Phase 1 list)
 - Turbo-stream aware body operators for React Router/Remix `.data` (S2 candidate #8). The limitation is documented in the README and quickstart since 2026-12-27; build it when a user on such an app asks

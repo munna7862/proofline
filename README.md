@@ -107,7 +107,7 @@ The Playwright reporter, `npx proofline report` and `npx proofline scan` read `p
 
 - **Caught**: at least one test failed while the API was broken. **Slipped through**: the response changed and every test that received it passed. Score = caught / (caught + slipped through).
 - **No visible effect**: the response changed, every test passed, and every one ended on exactly the page text and form values it ended on without the fault, still on the page that received the change. The app may not show that data at all, so it is outside the score. Changes shown only in images, charts (canvas), attributes or styles are not seen, so the report lists the tests that received each of these faults for you to check. Only a hash of the page is kept.
-- **Only JSON gets wrong data.** Empty result, wrong numbers and missing text need a JSON response. An API that answers in another format still gets the server error and the network failure, so its score says nothing about wrong data. That includes the `.data` requests of React Router 7 and Remix (turbo-stream).
+- **Only JSON gets wrong data.** Empty result, wrong numbers and missing text need a response with a JSON content type. An API that answers in another format still gets the server error and the network failure, so the score says nothing about wrong data from that API. That includes the `.data` requests of React Router 7 and Remix (turbo-stream).
 - The report's **Test strength** table lists every test that received a caught or slipped fault, weakest first: faults received, caught, slipped through.
 - **Unstable** and **not applicable** faults and run errors are listed, **not reached** and **not run** (scan budget used up) are counted, and all of them stay outside the score.
 

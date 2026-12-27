@@ -7,26 +7,25 @@
 
 **Capacity:** 14 hours (7 days × 2 h). Planned: 8.5 h + 5.5 h buffer, because launch replies (S8-T4) come first when they arrive.
 
-**Starting point:** `proofline-lens` 0.1.0 is built, tested and packed by CI (Sprint 9), not published. It works with 0.1.1 from npm. With 0.1.1 it cannot see a file edited during the scan's two baseline runs; the `startedAt` field that closes this gap is on `main` and needs a release. Store steps: [PUBLISHING_LENS.md](../PUBLISHING_LENS.md).
+**Starting point:** `proofline-lens` 0.1.0 is built, tested and packed by CI (Sprint 9), not published. It reads the summaries of 0.1.1 from npm (checked with that package's own code, not yet in a full scan). With 0.1.1 it cannot see a file edited during the scan's two baseline runs; the `startedAt` field that closes this gap is on `main` and needs a release. Store steps: [PUBLISHING_LENS.md](../PUBLISHING_LENS.md).
 
 ## Decisions needed (founder)
 
 | Task | Decision | Recommendation |
 |---|---|---|
 | S10-T2 | The publisher id. It is part of the extension's address and cannot be changed after it is created. | `munna7862`, the same name as on GitHub, unless you want a product name such as `proofline` and it is free in both stores. |
-| S10-T1 | Whether 0.1.2 goes out before the extension. | Yes. It is small (`startedAt` only) and makes "scan is older than this file" complete. |
-| S10-T4 | Announce the extension with the launch posts (S8-T4) or on its own. | On its own, a week or two after the launch posts: a second reason to write. |
+| S10-T1 | Whether 0.1.2 goes out before the extension. | Yes. It is small (`startedAt` only) and closes that gap. |
 
 ## Tasks
 
 - [ ] **S10-T0 Launch feedback first (1.5 h)**
-  Accept: every issue and reply is answered or logged in `BACKLOG.md`; a wrong number in someone's report goes ahead of this sprint.
+  Accept: every issue and reply is answered or logged in `BACKLOG.md`; a wrong number in someone's report goes ahead of this sprint. If the posts are still not out at the close, that is written down and the task moves on.
 
 - [ ] **S10-T1 Release 0.1.2 (1 h)**
-  Accept: version and changelog raised; `npm run verify` and the consumer smoke tests green; published to npm (founder); a scan in the demo-video bookshop writes `startedAt`.
+  Accept: version and changelog raised; `npm run verify` and the consumer smoke tests green; published to npm with a GitHub release `v0.1.2` (founder); a scan in the demo-video bookshop writes `startedAt`.
 
 - [ ] **S10-T2 VS Code Marketplace (2 h, founder at the keyboard)**
-  Accept: the `.vsix` installed by hand on Windows 11 and both lenses clicked (left from S9-T4); publisher created; 0.1.0 uploaded; installed from the store on Windows; the page shows icon, screenshot and working links.
+  Accept: "Proofline Lens" and the publisher id searched in both stores first; the `.vsix` installed by hand on Windows 11 in a project with `proofline-pw` from npm, and both lenses clicked (left from S9-T4); publisher created; 0.1.0 uploaded; installed from the store on Windows; the page shows icon, screenshot and working links.
 
 - [ ] **S10-T3 Open VSX (1 h, founder at the keyboard)**
   Accept: account, publisher agreement and namespace; the same `.vsix` published; installed from there in Antigravity.
@@ -43,6 +42,6 @@
 Install the extension from the store on a clean Windows user, open the bookshop from the demo video, click "Replay one it missed".
 
 ## Risks this sprint
-- **A store holds or rejects the upload.** Both check new publishers. Upload early in the week; the `.vsix` stays available from CI meanwhile.
-- **The name is taken.** Neither store was searched for "Proofline Lens" yet. Do that before creating the publisher.
+- **A store holds or rejects the upload.** The Marketplace checks every upload, and Open VSX shows a namespace as unverified until it is claimed. Upload early in the week; CI keeps the `.vsix` for 90 days meanwhile.
+- **The name is taken.** Neither store was searched for "Proofline Lens" yet, which is why S10-T2 starts with that.
 - **People install the extension without the CLI.** It then shows nothing. The README says what to install first; if that is not enough, a short "no scan yet" hint is the next step.
