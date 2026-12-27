@@ -33,6 +33,12 @@ function read<T extends { schemaVersion?: unknown }>(name: string, kind: 'covera
 
 const coverage = read<CoverageSummary>('coverage-summary.json', 'coverage');
 const proof = read<ProofSummary>('proof-summary.json', 'proof');
+if (proof) {
+  // The VS Code lens needs to know when the scan began, before its baseline (S9-T2).
+  const faultsRan = proof.results.reduce((sum, r) => sum + r.durationMs, 0);
+  const latest = Date.parse(proof.generatedAt) - faultsRan;
+  if (!(Date.parse(proof.startedAt ?? '') < latest)) failures.push(`proof-summary.json startedAt "${proof.startedAt}" is not before the first fault ran`);
+}
 if (!coverage) failures.push('missing demo/.proofline/report/coverage-summary.json (run `npm run demo` first)');
 if (!proof) failures.push('missing demo/.proofline/report/proof-summary.json (run `npm run demo:scan` first)');
 const expected = loadGroundTruth();

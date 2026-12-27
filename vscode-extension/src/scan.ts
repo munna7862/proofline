@@ -12,11 +12,11 @@ export const SUMMARY_PATH = ['.proofline', 'report', 'proof-summary.json'];
 export const REPORT_PATH = ['.proofline', 'report', 'index.html'];
 
 interface TestRef { testId: string; title: string; file: string; line: number }
-interface Strength { test: TestRef; faults: number; caught: number }
 interface Result {
   mutant: { id: string; operator: string; method: string; pattern: string };
   outcome: string;
   survivors: TestRef[];
+  killers: TestRef[];
   durationMs?: number;
 }
 
@@ -24,7 +24,6 @@ interface Result {
 export interface ProofSummary {
   generatedAt: string;
   startedAt?: string;
-  testStrength: Strength[];
   results: Result[];
 }
 
@@ -34,16 +33,14 @@ export type ReadResult = { summary: ProofSummary } | { problem: string; invalidJ
 const RESCAN = 'Run "npx proofline scan" to rebuild it.';
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
-const isTest = (v: unknown): boolean => isRecord(v) && typeof v.testId === 'string' && typeof v.file === 'string' && isCount(v.line) && v.line >= 1;
-
-function isStrength(v: unknown): boolean {
-  return isRecord(v) && isTest(v.test) && isCount(v.faults) && isCount(v.caught) && v.caught <= v.faults;
-}
+const isDate = (v: unknown): v is string => typeof v === 'string' && Number.isFinite(Date.parse(v));
+const isTest = (v: unknown): boolean =>
+  isRecord(v) && typeof v.testId === 'string' && typeof v.file === 'string' && typeof v.line === 'number' && Number.isInteger(v.line) && v.line >= 1;
+const areTests = (v: unknown): boolean => Array.isArray(v) && v.every(isTest);
 
 function isResult(v: unknown): boolean {
-  return isRecord(v) && typeof v.outcome === 'string' && Array.isArray(v.survivors) && v.survivors.every(isTest) &&
-    isRecord(v.mutant) && [v.mutant.id, v.mutant.operator, v.mutant.method, v.mutant.pattern].every((s) => typeof s === 'string');
+  return isRecord(v) && typeof v.outcome === 'string' && areTests(v.survivors) && areTests(v.killers) && isRecord(v.mutant) &&
+    [v.mutant.id, v.mutant.operator, v.mutant.method, v.mutant.pattern].every((s) => typeof s === 'string');
 }
 
 /** Reads the text of proof-summary.json. Anything this extension cannot vouch for is a problem, never a guess. */
@@ -61,8 +58,8 @@ export function readSummary(text: string): ReadResult {
   if (!isRecord(raw) || version !== SUMMARY_SCHEMA_VERSION) {
     return { problem: `it comes from another Proofline version (this extension reads schema version ${SUMMARY_SCHEMA_VERSION}). ${RESCAN}` };
   }
-  const complete = typeof raw.generatedAt === 'string' && Number.isFinite(Date.parse(raw.generatedAt)) &&
-    Array.isArray(raw.testStrength) && raw.testStrength.every(isStrength) && Array.isArray(raw.results) && raw.results.every(isResult);
+  const complete = isDate(raw.generatedAt) && (raw.startedAt === undefined || isDate(raw.startedAt)) &&
+    Array.isArray(raw.results) && raw.results.every(isResult);
   if (!complete) return { problem: `it is incomplete. ${RESCAN}` };
   return { summary: raw as unknown as ProofSummary };
 }
@@ -85,26 +82,37 @@ export function isSameFile(file: string, scanFolder: string, summaryFile: string
 }
 
 /**
- * When the scan began. A file edited while the scan ran is as untrustworthy as one edited after it.
- * Summaries from 0.1.1 and older have no `startedAt`: their faults' run time gives the latest moment
- * the first fault can have started, which leaves only an edit during the baseline unseen.
+ * When the scan began: no later than its end minus the time its faults took. Summaries from 0.1.1 and
+ * older have no `startedAt`, so for them an edit made during the baseline runs goes unseen.
  */
 export function scanStart(summary: ProofSummary): number {
-  const started = Date.parse(summary.startedAt ?? '');
-  if (Number.isFinite(started)) return started;
   const faultsRan = summary.results.reduce((sum, r) => sum + (typeof r.durationMs === 'number' && r.durationMs > 0 ? r.durationMs : 0), 0);
-  return Date.parse(summary.generatedAt) - faultsRan;
+  const latest = Date.parse(summary.generatedAt) - faultsRan;
+  return summary.startedAt === undefined ? latest : Math.min(latest, Date.parse(summary.startedAt));
 }
+
+/**
+ * True when a file changed after the scan began: its lines may have moved, so no number can be placed.
+ * A file edited while the scan ran is as untrustworthy as one edited after it.
+ */
+export function changedSinceScan(summary: ProofSummary, changedAtMs: number): boolean {
+  return changedAtMs > scanStart(summary);
+}
+
+/** Shown once per file in place of every number when `changedSinceScan`. */
+export const OLD_SCAN_TITLE = 'Proofline: scan is older than this file';
 
 /** The faults of one line of a test file. */
 export interface LineFaults {
   /** 1-based, as Playwright counts. */
   line: number;
+  /** Faults that made at least one test on this line fail, as the report counts a catch. */
   caught: number;
+  /** Faults that reached a test on this line, each counted once. */
   faults: number;
-  /** Tests declared on this line: more than one for a loop or several Playwright projects. */
+  /** Tests on this line that a fault reached: more than one for a loop or several Playwright projects. */
   tests: number;
-  /** A fault this line's tests stayed green with, to replay. */
+  /** A fault that no test on this line noticed, to replay. */
   missed?: { id: string; what: string };
 }
 
@@ -117,37 +125,46 @@ export const OPERATOR_LABELS: Record<string, string> = {
   'blank-strings': 'Missing text',
 };
 
-function describe(result: Result): string {
-  let where = result.mutant.pattern;
+/** "GET /api/cart, Missing text". The summary is only a file, so nothing in it may smuggle in icons or line breaks. */
+function describe({ mutant }: Result): string {
+  let where = mutant.pattern;
   try {
     where = new URL(where).pathname;
   } catch {
     /* not a URL: show it as it is */
   }
-  return `${result.mutant.method} ${where}, ${OPERATOR_LABELS[result.mutant.operator] ?? result.mutant.operator}`;
+  const fault = Object.hasOwn(OPERATOR_LABELS, mutant.operator) ? OPERATOR_LABELS[mutant.operator] : mutant.operator;
+  const text = `${mutant.method} ${where}, ${fault}`.replace(/[\u0000-\u001f\u007f]+/g, ' ').replaceAll('$(', '(');
+  return text.length > 120 ? `${text.slice(0, 119)}…` : text;
 }
 
-/** Per line of one test file, in line order: what its tests caught, summed when a line declares several. */
+/** Per line of one test file, in line order: the faults that reached its tests and how many they caught. */
 export function faultsByLine(summary: ProofSummary, scanFolder: string, file: string, p: path.PlatformPath = path): LineFaults[] {
-  const byLine = new Map<number, Strength[]>();
-  for (const s of summary.testStrength) {
-    if (s.faults === 0 || !isSameFile(file, scanFolder, s.test.file, p)) continue;
-    byLine.set(s.test.line, [...(byLine.get(s.test.line) ?? []), s]);
+  const sameFile = new Map<string, boolean>();
+  const here = (t: TestRef) => {
+    let same = sameFile.get(t.file);
+    if (same === undefined) sameFile.set(t.file, (same = isSameFile(file, scanFolder, t.file, p)));
+    return same;
+  };
+  const lines = new Map<number, { caught: number; faults: number; tests: Set<string>; missed?: Result }>();
+  for (const r of summary.results) {
+    if (r.outcome !== 'killed' && r.outcome !== 'survived') continue;
+    const caughtOn = new Set(r.killers.filter(here).map((t) => t.line));
+    for (const t of [...r.killers, ...r.survivors].filter(here)) {
+      if (!lines.has(t.line)) lines.set(t.line, { caught: 0, faults: 0, tests: new Set() });
+      lines.get(t.line)!.tests.add(t.testId);
+    }
+    for (const line of new Set([...caughtOn, ...r.survivors.filter(here).map((t) => t.line)])) {
+      const entry = lines.get(line)!;
+      entry.faults++;
+      if (caughtOn.has(line)) entry.caught++;
+      // A fault that slipped past the whole suite comes before one that another test caught.
+      else if (isFaultId(r.mutant.id) && (!entry.missed || (entry.missed.outcome === 'killed' && r.outcome === 'survived'))) entry.missed = r;
+    }
   }
-  // A fault every test missed comes before one that another test caught.
-  const missedBy = (ids: Set<string>, outcome: string) =>
-    summary.results.find((r) => r.outcome === outcome && isFaultId(r.mutant.id) && r.survivors.some((t) => ids.has(t.testId)));
-  return [...byLine.entries()].sort(([a], [b]) => a - b).map(([line, tests]) => {
-    const ids = new Set(tests.map((s) => s.test.testId));
-    const missed = missedBy(ids, 'survived') ?? missedBy(ids, 'killed');
-    return {
-      line,
-      caught: tests.reduce((sum, s) => sum + s.caught, 0),
-      faults: tests.reduce((sum, s) => sum + s.faults, 0),
-      tests: tests.length,
-      ...(missed ? { missed: { id: missed.mutant.id, what: describe(missed) } } : {}),
-    };
-  });
+  return [...lines].sort(([a], [b]) => a - b).map(([line, { caught, faults, tests, missed }]) => ({
+    line, caught, faults, tests: tests.size, ...(missed ? { missed: { id: missed.mutant.id, what: describe(missed) } } : {}),
+  }));
 }
 
 /** The lens text. The denominator always shows. */

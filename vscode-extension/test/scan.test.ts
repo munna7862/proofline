@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { posix, win32 } from 'node:path';
 import { test } from 'node:test';
 import {
-  faultsByLine, foldersAbove, isFaultId, isSameFile, lineTitle, OPERATOR_LABELS, readSummary, scanStart, SUMMARY_SCHEMA_VERSION,
+  changedSinceScan, faultsByLine, foldersAbove, isFaultId, isSameFile, lineTitle, OPERATOR_LABELS, readSummary, scanStart, SUMMARY_SCHEMA_VERSION,
 } from '../src/scan.ts';
 import type { ProofSummary } from '../src/scan.ts';
 import { summarizeProof } from '../../src/proof/plan.ts';
@@ -53,8 +53,14 @@ test('a summary it cannot vouch for is a problem that says what to do', () => {
   assert.match(problem(JSON.stringify({ ...good, schemaVersion: 2 })), /schema version 2 .*Update the Proofline Lens extension/);
   assert.match(problem(JSON.stringify({ schemaVersion: 1, generatedAt: good.generatedAt })), /incomplete.*npx proofline scan/);
   assert.match(problem(JSON.stringify({ ...good, generatedAt: 'x' })), /incomplete/);
-  assert.match(problem(JSON.stringify({ ...good, testStrength: [{ test: ref('a'), faults: 1, caught: 2 }] })), /incomplete/);
-  assert.match(problem(JSON.stringify({ ...good, results: [{ outcome: 'survived' }] })), /incomplete/);
+  for (const startedAt of ['garbage', 5, null, { toString: 1, valueOf: 1 }]) assert.match(problem(JSON.stringify({ ...good, startedAt })), /incomplete/);
+  const [slipped] = good.results;
+  assert.match(problem(JSON.stringify({ ...good, results: undefined })), /incomplete/);
+  assert.match(problem(JSON.stringify({ ...good, results: {} })), /incomplete/);
+  for (const bad of [
+    { outcome: 'survived' }, { ...slipped, killers: undefined }, { ...slipped, survivors: [null] }, { ...slipped, survivors: [{ ...ref('a'), file: 1 }] },
+    { ...slipped, survivors: [{ ...ref('a'), line: 0 }] }, { ...slipped, killers: [{ ...ref('a'), line: 1.5 }] }, { ...slipped, mutant: { ...slipped!.mutant, pattern: 1 } },
+  ]) assert.match(problem(JSON.stringify({ ...good, results: [bad] })), /incomplete/, JSON.stringify(bad));
   assert.ok('summary' in readSummary(`\uFEFF${JSON.stringify(good)}`));
 });
 
@@ -98,20 +104,26 @@ test('two test files with the same ending never share numbers', () => {
 });
 
 test('counts match the report, and the fault to replay is one this test stayed green with', () => {
-  const a = ref('a', 'tests/shop.spec.ts', 5);
-  const b = ref('b', 'tests/shop.spec.ts', 20);
-  const s = summaryOf([
+  const a = ref('a', 'tests/shop.spec.ts', 20);
+  const b = ref('b', 'tests/shop.spec.ts', 5);
+  const results = [
     result('menu', 'killed', [a], [b]),
     result('cart', 'survived', [a]),
     result('user', 'killed', [], [a, b]),
     result('hidden', 'no-visible-effect', [b]),
+    result('tips', 'unstable', [a], [b]),
+  ];
+  const lines = faultsByLine(summaryOf(results), '/app', '/app/tests/shop.spec.ts', posix);
+  assert.deepEqual(lines, [
+    { line: 5, caught: 2, faults: 2, tests: 1 },
+    { line: 20, caught: 1, faults: 3, tests: 1, missed: { id: shortHash('cart'), what: 'GET /api/cart, Missing text' } },
   ]);
-  assert.deepEqual(faultsByLine(s, '/app', '/app/tests/shop.spec.ts', posix), [
-    { line: 5, caught: 1, faults: 3, tests: 1, missed: { id: shortHash('cart'), what: 'GET /api/cart, Missing text' } },
-    { line: 20, caught: 2, faults: 2, tests: 1 },
-  ]);
+  for (const s of summarizeProof(results).testStrength) {
+    const line = lines.find((l) => l.line === s.test.line)!;
+    assert.deepEqual([line.caught, line.faults], [s.caught, s.faults], `the report's Test strength table says the same for ${s.test.title}`);
+  }
   const onlyOthersCaught = summaryOf([result('menu', 'killed', [a], [b])]);
-  assert.equal(faultsByLine(onlyOthersCaught, '/app', '/app/tests/shop.spec.ts', posix)[0]?.missed?.id, shortHash('menu'));
+  assert.equal(faultsByLine(onlyOthersCaught, '/app', '/app/tests/shop.spec.ts', posix).at(-1)?.missed?.id, shortHash('menu'));
 });
 
 test('a fault with a foreign id is counted but not offered for replay', () => {
@@ -120,16 +132,39 @@ test('a fault with a foreign id is counted but not offered for replay', () => {
   assert.deepEqual(faultsByLine(s, '/app', '/app/tests/shop.spec.ts', posix), [{ line: 5, caught: 0, faults: 1, tests: 1 }]);
 });
 
-test('several tests on one line (a loop, or Playwright projects) are summed and said so', () => {
-  const s = summaryOf([result('cart', 'killed', [ref('chromium')], [ref('firefox')])]);
+test('text from the summary cannot add icons or line breaks to the lens', () => {
+  const s = summaryOf([result('cart', 'survived', [ref('a')])]);
+  Object.assign(s.results[0]!.mutant, { operator: 'constructor', method: 'GET\n$(flame)', pattern: `not a url ${'x'.repeat(500)}` });
+  const what = faultsByLine(s, '/app', '/app/tests/shop.spec.ts', posix)[0]!.missed!.what;
+  assert.match(what, /^GET \(flame\) not a url x+…$/);
+  assert.equal(what.length, 120);
+});
+
+test('several tests on one line (a loop, or Playwright projects) share its faults, each counted once', () => {
+  const [chromium, firefox, webkit] = [ref('chromium'), ref('firefox'), ref('webkit')];
+  const s = summaryOf([
+    result('cart', 'killed', [], [chromium, firefox, webkit]),
+    result('menu', 'killed', [webkit], [chromium, firefox]),
+    result('user', 'survived', [chromium, firefox, webkit]),
+  ]);
   const [line] = faultsByLine(s, '/app', '/app/tests/shop.spec.ts', posix);
-  assert.equal(lineTitle(line!), 'Proofline: caught 1 of 2 faults (2 tests on this line)');
+  assert.equal(lineTitle(line!), 'Proofline: caught 2 of 3 faults (3 tests on this line)');
+  assert.equal(line!.missed!.id, shortHash('user'));
   assert.equal(lineTitle({ line: 1, caught: 0, faults: 1, tests: 1 }), 'Proofline: caught 0 of 1 fault');
 });
 
-test('the scan began at startedAt, or no later than its faults took for a summary without one', () => {
+test('a file edited after the scan began, or while it ran, is out of date', () => {
   const at = Date.parse('2026-12-27T10:00:00.000Z');
-  assert.equal(scanStart(summaryOf([], at)), at);
-  const old = summaryOf([result('a', 'survived', [ref('a')], [], 60_000), result('b', 'survived', [ref('a')], [], 30_000)]);
+  const s = summaryOf([], at);
+  assert.equal(scanStart(s), at);
+  assert.equal(changedSinceScan(s, at - 1), false);
+  assert.equal(changedSinceScan(s, at + 1), true);
+});
+
+test('without startedAt, or with one that cannot be right, the time the faults took is the limit', () => {
+  const results = [result('a', 'survived', [ref('a')], [], 60_000), result('b', 'survived', [ref('a')], [], 30_000), result('c', 'error', [], [], -5)];
+  const old = summaryOf(results);
   assert.equal(scanStart(old), Date.parse(old.generatedAt) - 90_000);
+  const future = summaryOf(results, Date.parse('2999-01-01'));
+  assert.equal(scanStart(future), Date.parse(future.generatedAt) - 90_000);
 });
