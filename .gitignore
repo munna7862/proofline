@@ -2,6 +2,7 @@ node_modules/
 dist/
 .proofline/
 .proofline-calibration/
+.overhead/
 test-results/
 playwright-report/
 *.vsix
