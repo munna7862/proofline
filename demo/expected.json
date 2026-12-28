@@ -34,7 +34,12 @@
       "button|Summer shirts|", "button|Summer shoes|", "button|Summer hats|", "button|Winter shirts|", "button|Winter shoes|", "button|Winter hats|", "button|Next page|"
     ],
     "tested": ["button|Next page|"],
-    "feed": ["button|in list|html > body > main > div.row > button", "button|Write a post|", "link|Back to shop|"]
+    "feed": ["button|in list|html > body > main > div.row > button", "button|Write a post|", "link|Back to shop|"],
+    "layout": [
+      "button|Save profile|", "button|Change password|", "button|Delete account|",
+      "link|Buy Apples|", "link|Buy Bread|", "link|Buy Coffee|", "link|Buy Dates|", "link|Buy Eggs|", "link|Buy Flour|", "link|Buy Ghee|", "link|Buy Honey|", "link|Buy Ink|", "link|Buy Jam|", "link|Buy Kettles|", "link|Buy Lamps|", "link|Buy Mugs|", "link|Buy Nuts|", "link|Buy Oats|", "link|Buy Paper|", "link|Buy Quilts|", "link|Buy Rice|", "link|Buy Salt|", "link|Buy Tea|", "link|Buy Umbrellas|", "link|Buy Vases|", "link|Buy Wool|", "link|Buy Yarn|",
+      "link|About Apples|", "link|About Bread|", "link|About Coffee|", "link|About Dates|", "link|About Eggs|", "link|About Flour|", "link|About Ghee|", "link|About Honey|", "link|About Ink|", "link|About Jam|", "link|About Kettles|", "link|About Lamps|", "link|About Mugs|", "link|About Nuts|", "link|About Oats|", "link|About Paper|", "link|About Quilts|", "link|About Rice|", "link|About Salt|", "link|About Tea|", "link|About Umbrellas|", "link|About Vases|", "link|About Wool|", "link|About Yarn|"
+    ]
   },
   "reachedByUrl": ["link|Back to shop|"],
   "views": [

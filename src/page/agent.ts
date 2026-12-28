@@ -456,25 +456,52 @@ export function proofAgent(opts: AgentOptions): void {
 
   // Virtualized lists keep only the rows near the screen in the page. Built from plain elements
   // they look like any other siblings, so each row would count as a control, as many as the tests
-  // scroll past. The gap they leave gives them away: the box that holds the rows is at least
-  // a screen taller than everything in it, and the rows fill the part of it that shows. Cards,
-  // pages of results and rows that scrolling only adds leave no such gap.
-  type Span = { top: number; bottom: number };
-  const spanOf = (el: Element): Span => el.getBoundingClientRect();
-  /** Holds space and nothing else, like the spacers some of these lists put around their rows. */
-  const isSpacer = (el: Element) => /^(DIV|SPAN|SECTION|LI)$/.test(el.tagName) && !el.childElementCount && !el.shadowRoot && !el.textContent!.trim();
-  /** The part of the page through which the rows are seen: the nearest box that scrolls or cuts them off, or the window. */
-  const windowOnto = (holder: Element): Span => {
-    for (let box: Element | null = holder; box && box !== document.body && box !== document.documentElement; box = composedParent(box)) {
-      if (box.scrollHeight > box.clientHeight + 1 && getComputedStyle(box).overflowY !== 'visible') {
-        const top = spanOf(box).top + box.clientTop;
-        return { top, bottom: top + box.clientHeight };
-      }
+  // scroll past. What gives them away: to keep the scrollbar right, the library writes the size
+  // of the rows it leaves out into the page, as a height, minimum height or padding on the box
+  // around the rows, or as the height of an empty spacer beside them. A sidebar that is stretched
+  // to the height of an article has the same shape, but no such size.
+  const MIN_ROWS = 3;
+  const pixels = (value: string) => value.endsWith('px') ? parseFloat(value) || 0 : 0;
+  const inlineStyle = (el: Element) => (el as HTMLElement).style as CSSStyleDeclaration | undefined;
+  /** Pixels the box reserves beyond `span` pixels of rows. */
+  const reservedBeyond = (box: Element, span: number) => {
+    const style = inlineStyle(box);
+    if (!style) return 0;
+    let spacers = 0;
+    for (const child of box.children) {
+      if (!child.childElementCount && !child.shadowRoot && !child.textContent!.trim()) spacers += pixels(inlineStyle(child)?.height ?? '');
     }
-    return { top: 0, bottom: window.innerHeight };
+    return Math.max(pixels(style.height) - span, pixels(style.minHeight) - span, spacers - span, pixels(style.paddingTop) + pixels(style.paddingBottom));
+  };
+  type Span = { top: number; bottom: number };
+  const unscaledSpan = (el: Element): Span | undefined => {
+    const { top, bottom } = el.getBoundingClientRect();
+    // Zoomed or animated with a transform: its pixels are not the ones it is styled in.
+    return Math.abs(bottom - top - (el as HTMLElement).offsetHeight) > 1 ? undefined : { top, bottom };
+  };
+  /** The box through which the rows are seen: the nearest one that scrolls or cuts them off, or else the window. */
+  const scrollBoxOf = (holder: Element) => {
+    for (let box: Element | null = holder; box && box !== document.body && box !== document.documentElement; box = composedParent(box)) {
+      if (box.scrollHeight > box.clientHeight + 1 && getComputedStyle(box).overflowY !== 'visible') return box;
+    }
+    return undefined;
   };
   const isVirtualized = (rows: Element[], parent: Element): boolean => {
-    const spans = rows.map(spanOf).filter(({ top, bottom }) => bottom > top).sort((a, b) => a.top - b.top);
+    // The rows sit in the box with the reserved size, or in a wrapper that moves inside it.
+    // Asked first because it needs no layout: an ordinary page ends here.
+    const boxes = [parent, parent.parentElement].filter((box): box is Element => !!box && reservedBeyond(box, 0) > 0);
+    if (!boxes.length) return false;
+
+    const scrollBox = scrollBoxOf(parent);
+    const seen = scrollBox && unscaledSpan(scrollBox);
+    if (scrollBox && !seen) return false;
+    const screen = seen ? { top: seen.top + scrollBox.clientTop, bottom: seen.top + scrollBox.clientTop + scrollBox.clientHeight } : { top: 0, bottom: window.innerHeight };
+    const screenHeight = screen.bottom - screen.top;
+
+    // A reused row can wait far outside until it is needed.
+    const spans = rows.map((row) => row.getBoundingClientRect())
+      .filter(({ top, bottom }) => bottom > top && bottom > screen.top - 2 * screenHeight && top < screen.bottom + 2 * screenHeight)
+      .sort((a, b) => a.top - b.top);
     if (spans.length < MIN_ROWS) return false;
     const first = spans[0]!.top;
     let last = first;
@@ -486,37 +513,37 @@ export function proofAgent(opts: AgentOptions): void {
       tallest = Math.max(tallest, bottom - top);
     }
     // Rows follow each other. Appointments scattered over a tall calendar do not.
-    if (filled < (last - first) / 2) return false;
-    const screen = windowOnto(parent);
-    const screenHeight = screen.bottom - screen.top;
-    if (screenHeight <= 0) return false;
+    if (screenHeight < tallest || filled < (last - first) / 2) return false;
+
     const isRow = new Set(rows);
-    // The tall box is the rows' parent, or the box around it when the rows sit in a moving wrapper.
-    for (let box: Element | null = parent, inner: Element | null = null; box && box !== document.body && box !== document.documentElement; inner = box, box = box.parentElement) {
-      const { top: boxTop, bottom: boxBottom } = spanOf(box);
-      // A box that scrolls itself is as tall as what it holds.
-      const top = boxTop + box.clientTop - box.scrollTop;
-      const bottom = Math.max(boxBottom, top + box.scrollHeight);
+    return boxes.some((box) => {
+      // Outside the box that scrolls the rows, nothing is reserved for them.
+      if (scrollBox && scrollBox !== box && !scrollBox.contains(box)) return false;
+      const outer = unscaledSpan(box);
+      if (!outer) return false;
+      const top = outer.top + box.clientTop - box.scrollTop;
+      const bottom = Math.max(outer.bottom, top + box.scrollHeight);
+      if (bottom <= screen.top || top >= screen.bottom) return false;
+      // The rows fill the part of the box that shows.
+      if (first > Math.max(screen.top, top) + tallest || last < Math.min(screen.bottom, bottom) - tallest) return false;
+      if (reservedBeyond(box, last - first) < screenHeight) return false;
+      // What else takes up the reserved size.
       let others = 0;
-      for (const child of box.children) {
-        if (child === inner || (!inner && isRow.has(child)) || isSpacer(child)) continue;
-        const { top: from, bottom: to } = spanOf(child);
-        // Content over or between the rows takes no space of its own.
-        others += Math.max(0, Math.min(to, first) - from) + Math.max(0, to - Math.max(from, last));
+      for (const holder of box === parent ? [parent] : [parent, box]) {
+        for (const child of holder.children) {
+          if (child === parent || isRow.has(child)) continue;
+          if (!child.childElementCount && !child.textContent!.trim() && pixels(inlineStyle(child)?.height ?? '')) continue;
+          const { top: from, bottom: to } = child.getBoundingClientRect();
+          others += Math.max(0, Math.min(to, first) - from) + Math.max(0, to - Math.max(from, last));
+        }
       }
-      const hasText = [...box.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim());
-      const clamp = (y: number) => Math.min(Math.max(y, top), bottom);
-      if (!hasText && bottom - top - (last - first) - others >= screenHeight &&
-          first <= clamp(screen.top) + tallest && last >= clamp(screen.bottom) - tallest) return true;
-      if (inner) return false;
-    }
-    return false;
+      return bottom - top - (last - first) - others >= screenHeight;
+    });
   };
 
   // For an element outside list markup inside one of three or more siblings of one shape: the
-  // value `list` would have if they were list items, and whether they are a virtualized list.
-  // The outermost such siblings within reach name it, so that several alike buttons in a row do not.
-  const MIN_ROWS = 3;
+  // value `list` would have if they were list items, for each level of such siblings, and
+  // which of these are a virtualized list.
   /** Rows can carry generated ids (row-17). Boxes with ids of their own (orders, messages) are not rows of each other. */
   const kindOf = (el: Element) => `${shapeOf(el)}#${(el.getAttribute('id') ?? '').replace(/[0-9a-f]{8,}|\d+/gi, '#')}`;
   const rowsInSnapshot = () => {
@@ -535,25 +562,25 @@ export function proofAgent(opts: AgentOptions): void {
       }
       return byShape.get(kindOf(item))!;
     };
-    return (el: Element): { row: string; virtual: boolean } | undefined => {
+    return (el: Element): { rows: string[]; virtual: string[] } => {
+      const found = { rows: [] as string[], virtual: [] as string[] };
       try {
-        let outermost: Element | undefined;
-        let virtual = false;
         let item = el;
         for (let depth = 0; depth < ITEM_DEPTH; depth++) {
           const parent = item.parentElement;
           if (!parent) break;
           const group = alike(item, parent);
           if (group.rows.length >= MIN_ROWS) {
-            outermost = item;
-            virtual ||= group.virtual ??= isVirtualized(group.rows, parent);
+            const row = pathInItem(el, item);
+            found.rows.push(row);
+            if (group.virtual ??= isVirtualized(group.rows, parent)) found.virtual.push(row);
           }
           item = parent;
         }
-        return outermost && { row: pathInItem(el, outermost), virtual };
       } catch {
-        return undefined;
+        /* never break the app */
       }
+      return found;
     };
   };
 
@@ -674,13 +701,13 @@ export function proofAgent(opts: AgentOptions): void {
     return isVisible(frame) && frame.ownerDocument.defaultView?.getComputedStyle(frame).visibility === 'visible';
   });
 
-  type Seen = { enabled: boolean; location: string | null; row?: boolean };
+  type Seen = { enabled: boolean; location: string | null; rows?: string[] };
   const seenPerView: Record<string, Record<string, Seen>> = {};
   type FieldState = Seen & { key: string };
   const fields = new WeakMap<Element, { id: string; views: Map<string, FieldState> }>();
   let nextField = 0;
 
-  type ObservedElement = ReturnType<typeof describe> & { position: string | null; row?: string };
+  type ObservedElement = ReturnType<typeof describe> & { position: string | null; rows?: string[] };
   // Both look at siblings and cache what they find, so one snapshot serves one scan or interaction.
   const takeSnapshot = () => ({ positionOf: positionsInSnapshot(), rowOf: rowsInSnapshot() });
   type Snapshot = ReturnType<typeof takeSnapshot>;
@@ -708,14 +735,17 @@ export function proofAgent(opts: AgentOptions): void {
   const reportedLists = new Set<string>();
   const measure = (el: Element, { positionOf, rowOf }: Snapshot, view: string): ObservedElement => {
     const described = describe(el);
-    const place = described.list ? undefined : rowOf(el);
-    const element = { ...described, ...(place ? { row: place.row } : {}) };
+    const place = described.list ? { rows: [], virtual: [] } : rowOf(el);
+    const element = { ...described, ...(place.rows.length ? { rows: place.rows } : {}) };
     // Once is enough: from then on its rows count as one list on this view, in every test.
-    const reportList = (list: string) => {
-      const id = `${view}\0${list}`;
-      if (!place!.virtual || reportedLists.has(id)) return;
-      reportedLists.add(id);
-      emit({ type: 'virtual-list', view, list });
+    const reportLists = (prefix = '') => {
+      for (const row of place.virtual) {
+        const list = prefix + row;
+        const id = `${view}\0${list}`;
+        if (reportedLists.has(id)) continue;
+        reportedLists.add(id);
+        emit({ type: 'virtual-list', view, list });
+      }
     };
     const position = positionOf(el);
     const hosts: Element[] = [];
@@ -723,7 +753,7 @@ export function proofAgent(opts: AgentOptions): void {
       hosts.unshift(root.host);
     }
     if (!hosts.length) {
-      if (element.row) reportList(element.row);
+      reportLists();
       return { ...element, position };
     }
     const paths: string[] = [];
@@ -734,15 +764,14 @@ export function proofAgent(opts: AgentOptions): void {
       scope = scopeOf(host, view, scope ? `${scope} / ${location}` : location);
       paths.push(path);
     }
-    const row = element.row && `${scope} > ${element.row}`;
-    if (row) reportList(row);
+    reportLists(`${scope} > `);
     return {
       ...element,
       key: `${element.key}|shadow:${scope}`,
       path: [...paths, element.path].join(' > #shadow-root > '),
       position: `${scope}/${position}`,
       ...(element.list ? { list: `${scope} > ${element.list}` } : {}),
-      ...(row ? { row } : {}),
+      ...(element.rows ? { rows: element.rows.map((row) => `${scope} > ${row}`) } : {}),
     };
   };
 
@@ -754,9 +783,9 @@ export function proofAgent(opts: AgentOptions): void {
     const update = (previous: Seen | undefined) => {
       const locationChanged = previous != null && previous.location !== null && previous.location !== location;
       if (locationChanged || previous?.location === null) element.position = null;
-      const state = { enabled: enabled || !!previous?.enabled, location: element.position === null ? null : location, row: !!element.row || !!previous?.row };
-      // Its siblings can arrive later: then it is sent again with its `row`.
-      return { state, fresh: !previous || locationChanged || (!previous.enabled && enabled) || (state.row && !previous.row) };
+      const state = { enabled: enabled || !!previous?.enabled, location: element.position === null ? null : location, rows: [...new Set([...(previous?.rows ?? []), ...(element.rows ?? [])])] };
+      // Its siblings can arrive later: then it is sent again with its `rows`.
+      return { state, fresh: !previous || locationChanged || (!previous.enabled && enabled) || state.rows.length > (previous.rows?.length ?? 0) };
     };
     const nativeField = (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') && isField(el);
     if (fields.has(el) || nativeField || isEditingHost(el) || isTextbox(el)) {

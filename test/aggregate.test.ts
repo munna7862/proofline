@@ -443,7 +443,7 @@ test('only passing tests count; a record with no status still counts', () => {
 });
 
 // Each at its own position, as on a page: names at one shared position would group as per-test names.
-const orderRow = (name: string, row: string): ElementInfo => ({ key: `button|${name}|`, tag: 'button', role: 'button', name, path: 'div > button', position: `div:${name}`, row });
+const orderRow = (name: string, row: string): ElementInfo => ({ key: `button|${name}|`, tag: 'button', role: 'button', name, path: 'div > button', position: `div:${name}`, rows: [row] });
 const LIST = 'div#orders > div.row > button';
 const onOrders = (testId: string, view: string, names: string[], more: Partial<TestCoverageRecord> = {}): TestCoverageRecord =>
   ({ testId, title: testId, file: 'f', line: 1, views: [view], inventory: { [view]: names.map((n) => orderRow(n, LIST)) }, interactions: {}, ...more });
@@ -465,7 +465,7 @@ test('plain rows nobody saw to be a virtualized list, or on another view, stay s
     onOrders('orders', '/orders', ['Order 1', 'Order 2', 'Order 3'], { virtualLists: { '/orders': [LIST, 'div > other'] } }),
   ]);
   assert.deepEqual(s.views.map((v) => [v.view, v.total]).sort(), [['/', 3], ['/orders', 1]]);
-  assert.ok(s.views.flatMap((v) => v.elements).every((e) => !('row' in e)));
+  assert.ok(s.views.flatMap((v) => v.elements).every((e) => !('rows' in e)));
 });
 
 test('a failed test is no evidence of a virtualized list', () => {
@@ -486,10 +486,20 @@ test('a virtualized list follows its view when the view is renamed', () => {
 
 test('a test that saw only two rows adds them to the list, whichever record comes first', () => {
   const two = onOrders('two orders', '/orders', []);
-  two.inventory['/orders'] = ['Order 1', 'Order 2'].map((n) => { const { row: _, ...info } = orderRow(n, LIST); return info; });
+  two.inventory['/orders'] = ['Order 1', 'Order 2'].map((n) => { const { rows: _, ...info } = orderRow(n, LIST); return info; });
   const many = onOrders('many orders', '/orders', ['Order 1', 'Order 2', 'Order 90'], { virtualLists: { '/orders': [LIST] } });
   for (const records of [[two, many], [many, two]]) {
     const s = aggregateCoverage(records);
     assert.deepEqual(s.views[0]!.elements.map((e) => e.name), ['in list (3 seen)']);
   }
+});
+
+test('a row named by two virtualized lists lands in the same one in any record order', () => {
+  const OTHER = 'div.a > div.row > button';
+  const x = onOrders('x', '/orders', ['A', 'B', 'C'], { virtualLists: { '/orders': [LIST] } });
+  const y = onOrders('y', '/orders', [], { virtualLists: { '/orders': [OTHER] } });
+  y.inventory['/orders'] = ['A', 'B', 'C', 'D'].map((n) => orderRow(n, OTHER));
+  const totals = [[x, y], [y, x]].map((records) => aggregateCoverage(records).views[0]!.elements.map((e) => e.key));
+  assert.deepEqual(totals[0], totals[1]);
+  assert.equal(totals[0]!.length, 1);
 });

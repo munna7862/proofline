@@ -657,7 +657,9 @@ document.querySelectorAll('#posts a').forEach((a) => a.addEventListener('click',
 // reused with new text, rows in a moving wrapper beside a spacer): each must count as one control.
 // Everything else only looks like that and must keep its own rows: cards, results that a click replaces a
 // moment later while the page jumps to the top, posts that scrolling adds, a banner that changes by itself,
-// and appointments on a tall calendar. /archive/feed is one list that scrolls with the window.
+// and appointments on a tall calendar. /archive/feed is one list that scrolls with the window. /archive/layout
+// has ordinary boxes much taller than the alike controls in them: a sidebar stretched to the height of an
+// article, a menu that scrolls by itself inside another one, and cards above long content.
 // Names are words, because names that differ only in digits already count as one.
 // Outside the demo's own numbers: only the check in scripts/calibrate.ts opens these pages.
 const VIRTUAL_LISTS = `
@@ -680,10 +682,10 @@ function placeRows(inner, name, offset, height) {
   }
 }`;
 const ARCHIVE_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Archive</title>
-<style>.box{height:240px;width:300px;overflow:auto;position:relative}.tall{height:40000px;position:relative}.slot{position:absolute;height:40px}.line,.post{height:40px}</style></head><body>
+<style>.box{height:240px;width:300px;overflow:auto;position:relative}.tall{position:relative}.slot{position:absolute;height:40px}.line,.post{height:40px}</style></head><body>
 <h1>Archive</h1>
-<div class="box" id="orders"><div class="tall"></div></div>
-<div class="box" id="messages"><div class="tall"></div></div>
+<div class="box" id="orders"><div class="tall" style="height:40000px"></div></div>
+<div class="box" id="messages"><div class="tall" style="height:40000px"></div></div>
 <div class="box" id="history"><div class="wrapper" style="position:absolute;top:0"></div><div class="spacer" style="height:40000px"></div></div>
 <div id="parts"></div>
 <div id="cards"><div class="card"><button>Buy kurta</button></div><div class="card"><button>Buy tiffin box</button></div><div class="card"><button>Buy water bottle</button></div></div>
@@ -740,6 +742,14 @@ const draw = () => placeRows(main, 'Story', Math.max(0, -main.getBoundingClientR
 addEventListener('scroll', draw);
 draw();
 </script>
+</body></html>`;
+const NAMES = 'Apples Bread Coffee Dates Eggs Flour Ghee Honey Ink Jam Kettles Lamps Mugs Nuts Oats Paper Quilts Rice Salt Tea Umbrellas Vases Wool Yarn'.split(' ');
+const menuOf = (word: string) => NAMES.map((name) => `<a href="/">${word} ${name}</a>`).join('');
+const LAYOUT_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Layout</title>
+<style>#root{display:flex}nav a{display:block;height:40px}aside{width:200px}.sticky{position:sticky;top:0;height:300px;overflow:auto}.section{height:200px}</style></head><body>
+<div id="root"><nav class="side">${menuOf('Buy')}</nav>
+<main><div class="page"><div class="section"><button>Save profile</button></div><div class="section"><button>Change password</button></div><div class="section"><button>Delete account</button></div><div style="height:3000px"><p>A long article</p></div></div></main>
+<aside><nav class="sticky">${menuOf('About')}</nav></aside></div>
 </body></html>`;
 
 // Tip of the day from GET /api/tips. The page marks data-state="ok" on any successful response,
@@ -844,6 +854,7 @@ export function startShop(port = Number(process.env.PORT ?? 4173)): Promise<Serv
     if (url.pathname === '/help' || url.pathname === '/help/faq') return res.end(HELP_PAGE);
     if (url.pathname === '/archive') return res.end(ARCHIVE_PAGE);
     if (url.pathname === '/archive/feed') return res.end(FEED_PAGE);
+    if (url.pathname === '/archive/layout') return res.end(LAYOUT_PAGE);
     if (url.pathname === '/community') return res.end(communityPage(posts));
     if (url.pathname === '/users/links') {
       const username = escapeHtml(url.searchParams.get('user') ?? 'guest');

@@ -93,10 +93,10 @@ test('a virtualized list is recorded once per view, and a record without one sta
   assert.deepEqual(r.toRecord(ref).virtualLists, { '/a': ['div > div.row > button'], '/b': ['div > div.row > button'] });
 });
 
-test('a row first seen without its siblings keeps the row value it gets later', () => {
+test('a row first seen without its siblings keeps the value it gets later', () => {
   const r = new CoverageRecorder();
   const row = 'div > div.row > button';
   r.handle({ type: 'inventory', view: '/', elements: [btn()] });
-  r.handle({ type: 'inventory', view: '/', elements: [{ ...btn(), row }] });
-  assert.equal(r.toRecord(ref).inventory['/']![0]!.row, row);
+  r.handle({ type: 'inventory', view: '/', elements: [{ ...btn(), rows: [row] }] });
+  assert.deepEqual(r.toRecord(ref).inventory['/']![0]!.rows, [row]);
 });

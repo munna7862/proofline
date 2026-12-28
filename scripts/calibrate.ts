@@ -466,7 +466,7 @@ async function checkVirtualLists(browser: Browser, expected: NonNullable<GroundT
   const stay: Body = async (page) => {
     for (const name of Object.values(LISTS)) await press(page, `${name} two`);
   };
-  const { lists, separate, tested, feed } = expected;
+  const { lists, separate, tested, feed, layout } = expected;
   const whole = { controls: [...lists, ...separate], tested: [...lists, ...tested] };
   const ways: Record<string, { path: string; bodies: Body[]; controls: string[]; tested: string[] }> = {
     'one jump': { path: '/archive', bodies: [jump(500)], ...whole },
@@ -498,6 +498,12 @@ async function checkVirtualLists(browser: Browser, expected: NonNullable<GroundT
       await page.evaluate(() => window.scrollTo(0, 20_000));
       await press(page, 'Story five zero two');
     }], controls: feed, tested: feed.slice(0, 1) },
+    'tall boxes that are no lists': { path: '/archive/layout', bodies: [async (page) => {
+      await page.evaluate(() => window.scrollTo(0, 900));
+      await page.waitForTimeout(300);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await press(page, 'Save profile');
+    }], controls: layout, tested: layout.slice(0, 1) },
   };
   const failures: string[] = [];
   for (const [way, { path, bodies, ...wanted }] of Object.entries(ways)) {

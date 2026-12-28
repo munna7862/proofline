@@ -12,8 +12,8 @@ interface Observation {
 
 function retain(preferred: ElementInfo, other: ElementInfo): ElementInfo {
   const kept = retainPosition(preferred, other);
-  // The first look can come before the row has its siblings.
-  return other.row && !kept.row ? { ...kept, row: other.row } : kept;
+  // The first look can come before a row has its siblings.
+  return other.rows ? { ...kept, rows: [...new Set([...(kept.rows ?? []), ...other.rows])].sort() } : kept;
 }
 
 function retainPosition(preferred: ElementInfo, other: ElementInfo): ElementInfo {
