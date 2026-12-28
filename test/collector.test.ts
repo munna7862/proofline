@@ -85,3 +85,10 @@ test('renamed fields retain position ambiguity and prior interactions', () => {
   assert.deepEqual(record.inventory['/'], [{ ...field('Password'), position: null }]);
   assert.deepEqual(record.interactions['/'], ['textbox|Password|']);
 });
+
+test('a scrolling list is recorded once per view, and a record without one stays as it was', () => {
+  const r = new CoverageRecorder();
+  assert.equal('scrollingLists' in r.toRecord(ref), false);
+  for (const view of ['/a', '/a', '/b']) r.handle({ type: 'scrolling-list', view, list: 'div > div.row > button' });
+  assert.deepEqual(r.toRecord(ref).scrollingLists, { '/a': ['div > div.row > button'], '/b': ['div > div.row > button'] });
+});

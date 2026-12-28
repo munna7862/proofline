@@ -8,7 +8,7 @@
  * This script is the engine's own test. It runs in CI on every commit.
  * The "tests" below mirror the Playwright suite in demo/tests/.
  */
-import { chromium, type BrowserContext, type Page } from 'playwright-core';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core';
 import { attachCoverage, CoverageRecorder, flushCoverage } from '../src/coverage/collector.ts';
 import { aggregateCoverage } from '../src/coverage/aggregate.ts';
 import { parseCoverageConfig } from '../src/config.ts';
@@ -441,6 +441,79 @@ const tests: DemoTest[] = [
   },
 ];
 
+/**
+ * Lists that keep only the rows near the screen in the page, built from plain divs (/archive). However the
+ * tests scroll, each such list is one control, and the look-alikes beside them keep their own rows.
+ */
+async function checkScrollingLists(browser: Browser, expected: { elements: string[]; tested: string[] }): Promise<string[]> {
+  const scrollTo = (page: Page, id: string, top: number) => page.locator(id).evaluate((el, y) => { el.scrollTop = y; }, top);
+  const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click({ timeout: 2000 });
+  const everywhereElse = async (page: Page) => {
+    await scrollTo(page, '#posts', 200);
+    await press(page, 'Next page');
+    await page.getByRole('button', { name: 'Result 6' }).waitFor({ timeout: 2000 });
+  };
+  const jump = (order: number) => async (page: Page) => {
+    await scrollTo(page, '#orders', order * 40);
+    await press(page, `Order ${order}`);
+    await scrollTo(page, '#messages', order * 40);
+    await press(page, `Message ${order}`);
+    await everywhereElse(page);
+  };
+  const ways: Record<string, ((page: Page) => Promise<void>)[]> = {
+    'one jump': [jump(500)],
+    'two tests that jump': [jump(300), jump(700)],
+    'five steps': [async (page) => {
+      for (let step = 1; step <= 5; step++) {
+        await scrollTo(page, '#orders', step * 4000);
+        await scrollTo(page, '#messages', step * 4000);
+        await page.waitForTimeout(300);
+      }
+      await press(page, 'Order 500');
+      await press(page, 'Message 500');
+      await everywhereElse(page);
+    }],
+    'the mouse wheel': [async (page) => {
+      for (const list of ['#orders', '#messages']) {
+        await page.locator(list).hover();
+        for (let turn = 0; turn < 4; turn++) await page.mouse.wheel(0, 700);
+        await page.waitForTimeout(400);
+        await page.locator(`${list} button`).nth(6).click({ timeout: 2000 });
+      }
+      await everywhereElse(page);
+    }],
+    'one test that scrolls and one that does not': [jump(500), async (page) => {
+      await press(page, 'Order 1');
+    }],
+  };
+  const failures: string[] = [];
+  for (const [way, bodies] of Object.entries(ways)) {
+    const records: TestCoverageRecord[] = [];
+    for (const [i, body] of bodies.entries()) {
+      const ctx = await browser.newContext();
+      const cov = new CoverageRecorder();
+      await attachCoverage(ctx, cov);
+      const page = await ctx.newPage();
+      await page.goto(`${BASE}/archive`);
+      await body(page);
+      await flushCoverage(ctx);
+      await ctx.close();
+      records.push(cov.toRecord({ testId: `${way} ${i}`, title: `${way} ${i}`, file: 'archive', line: 1, status: 'passed' }));
+    }
+    const elements = aggregateCoverage(records).views.find(({ view }) => view === '/archive')?.elements ?? [];
+    for (const [what, wanted, got] of [
+      ['controls', expected.elements, elements],
+      ['tested', expected.tested, elements.filter((el) => el.tested)],
+    ] as const) {
+      const keys = got.map(({ key }) => key);
+      const missing = wanted.filter((key) => !keys.includes(key));
+      const extra = keys.filter((key) => !wanted.includes(key));
+      if (missing.length || extra.length) failures.push(`scrolling lists, ${way}: ${what} missing [${missing.join(', ')}], not expected [${extra.join(', ')}]`);
+    }
+  }
+  return failures;
+}
+
 async function runTest(ctx: BrowserContext, t: DemoTest): Promise<string> {
   await fetch(`${BASE}/api/reset`, { method: 'POST' });
   const page = await ctx.newPage();
@@ -543,6 +616,7 @@ async function main() {
     // ---- Compare with ground truth ----
     const expected = loadGroundTruth();
     failures.push(...compareWithGroundTruth(expected, coverage, proof));
+    if (expected.scrollingLists) failures.push(...await checkScrollingLists(browser, expected.scrollingLists));
     const configured = expected.configuredCoverage;
     if (configured) {
       const result = aggregateCoverage(coverageRecords, parseCoverageConfig(configured.options));

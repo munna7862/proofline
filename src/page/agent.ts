@@ -426,24 +426,59 @@ export function proofAgent(opts: AgentOptions): void {
     return parts.join(' > ');
   };
 
+  // Tag and first class: what siblings of one list have in common.
+  const shapeOf = (el: Element) => {
+    const cls = (el.getAttribute('class') || '').trim().split(/\s+/).filter(Boolean)[0];
+    return el.tagName.toLowerCase() + (cls ? '.' + cls : '');
+  };
+  const ITEM_DEPTH = 6;
+  const pathInItem = (el: Element, item: Element) => {
+    const inner: string[] = [];
+    let cur: Element | null = el;
+    while (cur && inner.length < ITEM_DEPTH) {
+      inner.unshift(shapeOf(cur));
+      if (cur === item) break;
+      cur = cur.parentElement;
+    }
+    return cssPath(item.parentElement!) + ' > ' + inner.join(' > ');
+  };
+
   // Inside a list item: "<list path> > <path from item to element>" (tags and first class, no
   // ids: item ids are usually generated). Elements with the same value are siblings in one list.
   const listOf = (el: Element) => {
     try {
       const item = el.closest(opts.listItemSelector);
-      if (!item || !item.parentElement) return undefined;
-      const inner: string[] = [];
-      let cur: Element | null = el;
-      while (cur && inner.length < 6) {
-        const cls = (cur.getAttribute('class') || '').trim().split(/\s+/).filter(Boolean)[0];
-        inner.unshift(cur.tagName.toLowerCase() + (cls ? '.' + cls : ''));
-        if (cur === item) break;
-        cur = cur.parentElement;
-      }
-      return cssPath(item.parentElement) + ' > ' + inner.join(' > ');
+      return item?.parentElement ? pathInItem(el, item) : undefined;
     } catch {
       return undefined;
     }
+  };
+
+  // The same value for an element outside list markup whose nearest repeated ancestor (or itself)
+  // is one of three or more siblings of one shape. On its own this says nothing, because product cards look
+  // like that too: only rows replaced while the page scrolls make it a list (noteReplacedRows).
+  const MIN_ROWS = 3;
+  const rowsInSnapshot = () => {
+    const shapes = new WeakMap<Element, Map<string, number>>();
+    const alike = (el: Element, parent: Element) => {
+      let counts = shapes.get(parent);
+      if (!counts) {
+        counts = new Map();
+        for (const child of parent.children) counts.set(shapeOf(child), (counts.get(shapeOf(child)) ?? 0) + 1);
+        shapes.set(parent, counts);
+      }
+      return counts.get(shapeOf(el)) ?? 0;
+    };
+    return (el: Element): string | undefined => {
+      let item = el;
+      for (let depth = 0; depth < ITEM_DEPTH; depth++) {
+        const parent = item.parentElement;
+        if (!parent) return undefined;
+        if (alike(item, parent) >= MIN_ROWS) return pathInItem(el, item);
+        item = parent;
+      }
+      return undefined;
+    };
   };
 
   // Disabled, or inside a region marked aria-busy="true": a transient state such as
@@ -569,7 +604,10 @@ export function proofAgent(opts: AgentOptions): void {
   const fields = new WeakMap<Element, { id: string; views: Map<string, FieldState> }>();
   let nextField = 0;
 
-  type ObservedElement = ReturnType<typeof describe> & { position: string | null };
+  type ObservedElement = ReturnType<typeof describe> & { position: string | null; row?: string };
+  // Both look at siblings and cache what they find, so one snapshot serves one scan or interaction.
+  const takeSnapshot = () => ({ positionOf: positionsInSnapshot(), rowOf: rowsInSnapshot() });
+  type Snapshot = ReturnType<typeof takeSnapshot>;
   const assignedScopes = new WeakMap<Element, Map<string, string>>();
   const hostsByView = new Map<string, Map<string, WeakRef<Element>>>();
   const scopeOf = (host: Element, view: string, preferred: string) => {
@@ -591,8 +629,10 @@ export function proofAgent(opts: AgentOptions): void {
     scopes.set(view, scope);
     return scope;
   };
-  const measure = (el: Element, positionOf: (el: Element) => string, view: string): ObservedElement => {
-    const element = describe(el);
+  const measure = (el: Element, { positionOf, rowOf }: Snapshot, view: string): ObservedElement => {
+    const described = describe(el);
+    const row = described.list ? undefined : rowOf(el);
+    const element = { ...described, ...(row ? { row } : {}) };
     const position = positionOf(el);
     const hosts: Element[] = [];
     for (let root = shadowRootOf(el); root; root = shadowRootOf(root.host)) {
@@ -613,6 +653,7 @@ export function proofAgent(opts: AgentOptions): void {
       path: [...paths, element.path].join(' > #shadow-root > '),
       position: `${scope}/${position}`,
       ...(element.list ? { list: `${scope} > ${element.list}` } : {}),
+      ...(row ? { row: `${scope} > ${row}` } : {}),
     };
   };
 
@@ -771,12 +812,12 @@ export function proofAgent(opts: AgentOptions): void {
     const departures = pendingDepartures;
     pendingDepartures = [];
     window.removeEventListener('beforeunload', onBeforeUnload);
-    const positionOf = positionsInSnapshot();
+    const snapshot = takeSnapshot();
     for (const { view: departed, controls } of departures) {
       const restored = controls.flatMap(({ node, anchor, element }) => {
         if (!node.matches(opts.interactiveSelector) || visibleAnchor(node) !== anchor) return [];
         // A node the app reused for different content is no longer the control seen at departure.
-        if (measure(node, positionOf, departed).key !== element.key) return [];
+        if (measure(node, snapshot, departed).key !== element.key) return [];
         const entry = observe(node, departed, element);
         return entry.fresh ? [{ ...entry.element, nodeId: entry.nodeId }] : [];
       });
@@ -791,11 +832,11 @@ export function proofAgent(opts: AgentOptions): void {
     // The hold may have elapsed while a debounced scan is still waiting to run.
     confirmDeparture();
     const controls: Departure['controls'] = [];
-    const positionOf = positionsInSnapshot();
+    const snapshot = takeSnapshot();
     for (const node of queryControls(opts.interactiveSelector)) {
       if (!carried.has(node)) continue;
       const anchor = visibleAnchor(node);
-      if (anchor) controls.push({ node, anchor, element: measure(node, positionOf, currentView) });
+      if (anchor) controls.push({ node, anchor, element: measure(node, snapshot, currentView) });
     }
     if (controls.length) return { view: currentView, controls };
   };
@@ -833,30 +874,75 @@ export function proofAgent(opts: AgentOptions): void {
     scheduleScan();
   };
 
+  // Virtualized lists keep only the rows near the screen in the page and replace them as it scrolls.
+  // Built from plain elements they look like any other siblings, so each row would count as a
+  // control, as many as the tests happen to scroll past. What gives them away: between two scans
+  // the page scrolled around the rows, nobody clicked or typed, and some rows went while others
+  // came. Rows that only come (infinite scroll) or that a click replaces (paging) stay as they are.
+  type Rows = Map<string, { keys: Set<string>; sample: Element }>;
+  const lastRows = new Map<string, Rows>();
+  const reportedLists = new Set<string>();
+  const scrolled = new Set<EventTarget>();
+  let interactedAt = -Infinity;
+  /** A click can scroll its target into view first: that scroll event can arrive just after the click. */
+  const SCROLL_AFTER_CLICK_MS = 50;
+
+  const noteReplacedRows = (view: string, rows: Rows) => {
+    const previous = lastRows.get(view);
+    if (previous && scrolled.size) {
+      for (const [list, { keys, sample }] of rows) {
+        const before = previous.get(list)?.keys;
+        const id = `${view}\0${list}`;
+        if (!before || reportedLists.has(id)) continue;
+        if (![...keys].some((key) => !before.has(key)) || ![...before].some((key) => !keys.has(key))) continue;
+        if (![...scrolled].some((target) => target === document || containsInTree(target as Element, sample))) continue;
+        reportedLists.add(id);
+        emit({ type: 'scrolling-list', view, list });
+      }
+    }
+    scrolled.clear();
+    lastRows.set(view, new Map([...(previous ?? []), ...rows]));
+  };
+
+  const onScroll = (ev: Event) => {
+    if (!started || !ev.target || performance.now() - interactedAt < SCROLL_AFTER_CLICK_MS) return;
+    // The app replaces rows in its own scroll handler, after this one: take stock of them first.
+    if (!scrolled.size) flushPendingScan();
+    scrolled.add(ev.target);
+  };
+
   const scan = (final = false, departing?: (el: Element) => boolean) => {
     // Track hosts even when they are hidden or later lose the contenteditable attribute.
     queryControls(opts.editableSelector).forEach((el) => editingHosts.add(el));
     if (!inVisibleFrame()) return;
     const view = observedView();
     visitFrameView(view);
-    const positionOf = positionsInSnapshot();
+    const snapshot = takeSnapshot();
     const fresh: any[] = [];
     const settled = Date.now() - changedAt >= HOLD_MS;
     if (settled) awaitingSettleScan = false;
     confirmDeparture();
     const holding = !final && !settled;
+    const rows: Rows = new Map();
     queryControls(opts.interactiveSelector).forEach((el) => {
       if (holding && carried.has(el)) return;
       if (departing?.(el)) return;
       if (isIgnored(el)) return;
       if (!isVisible(el)) return;
-      const measured = measure(el, positionOf, view);
+      const measured = measure(el, snapshot, view);
       // A field relabelled just before the app leaves the view is the next view's field.
       if (departing && fields.get(el)?.views.get(view)?.key !== undefined &&
           fields.get(el)!.views.get(view)!.key !== measured.key) return;
+      if (measured.row) {
+        const seen = rows.get(measured.row);
+        if (seen) seen.keys.add(measured.key);
+        else rows.set(measured.row, { keys: new Set([measured.key]), sample: el });
+      }
       const entry = observe(el, view, measured);
       if (entry.fresh) fresh.push({ ...entry.element, nodeId: entry.nodeId });
     });
+    // A departure scan leaves controls out, so missing rows would mean nothing there.
+    if (!departing) noteReplacedRows(view, rows);
     if (fresh.length) emit({ type: 'inventory', view, elements: fresh });
   };
 
@@ -974,12 +1060,12 @@ export function proofAgent(opts: AgentOptions): void {
     return false;
   };
 
-  const credit = (el: Element, view: string, event: string, positionOf: (el: Element) => string) => {
+  const credit = (el: Element, view: string, event: string, snapshot: Snapshot) => {
     // The element the test just used is live in this view (even one held after a route change):
     // record it now, before the test can navigate away ahead of the next scan, so every
     // interaction has an inventory entry.
     carried.delete(el);
-    const { element, nodeId, fresh } = observe(el, view, measure(el, positionOf, view));
+    const { element, nodeId, fresh } = observe(el, view, measure(el, snapshot, view));
     if (fresh) emit({ type: 'inventory', view, elements: [{ ...element, nodeId }] });
     emit({ type: 'interaction', view, key: element.key, nodeId, event });
   };
@@ -994,14 +1080,17 @@ export function proofAgent(opts: AgentOptions): void {
     if (!target?.isConnected || target.ownerDocument !== document || typeof target.closest !== 'function') return;
     if ((!ev.isTrusted && !isFileFill(ev, target)) || !inVisibleFrame() || insideClosedRoot(target)) return;
     flushPendingScan();
+    // From here on a change can be the interaction's doing.
+    scrolled.clear();
+    interactedAt = performance.now();
     const el = closestInTree(target, opts.interactiveSelector);
     if (!el || isIgnored(el)) return;
     // Browsers deliver pointerdown to some children of disabled buttons even when clicks are suppressed.
     if (ev.type === 'pointerdown' && !isPointerTrigger(el)) return;
     const view = observedView();
     visitFrameView(view);
-    const positionOf = positionsInSnapshot();
-    credit(el, view, ev.type, positionOf);
+    const snapshot = takeSnapshot();
+    credit(el, view, ev.type, snapshot);
     if (ev.isTrusted) {
       const wrapper = closestInTree(composedParent(el), opts.interactiveSelector);
       if (wrapper && (roleOf(wrapper) === 'link' || roleOf(wrapper) === 'button') &&
@@ -1010,7 +1099,7 @@ export function proofAgent(opts: AgentOptions): void {
             (descendant) => descendant !== el && containsInTree(wrapper, descendant) &&
               !isIgnored(descendant) && isVisible(descendant),
           )) {
-        credit(wrapper, view, ev.type, positionOf);
+        credit(wrapper, view, ev.type, snapshot);
       }
     }
     scheduleScan();
@@ -1021,6 +1110,8 @@ export function proofAgent(opts: AgentOptions): void {
     for (const type of ['click', 'dblclick', 'contextmenu', 'input', 'change', 'pointerdown']) {
       target.addEventListener(type, onEvent, true);
     }
+    // Scrolling inside a shadow root is not announced outside it.
+    target.addEventListener('scroll', onScroll, { capture: true, passive: true });
   };
   const listenForInteractions = () => {
     listenOn(document);

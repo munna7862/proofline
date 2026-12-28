@@ -24,6 +24,7 @@ export class CoverageRecorder {
   private views = new Set<string>();
   private inventory = new Map<string, Map<string, Observation>>();
   private interactions = new Map<string, Set<string>>();
+  private scrollingLists = new Map<string, Set<string>>();
   private nextObservation = 0;
 
   handle = (msg: AgentMessage): void => {
@@ -51,6 +52,8 @@ export class CoverageRecorder {
       if (prev && !prev.element.disabled) delete element.disabled;
       map.set(id, { element: prev ? retainPosition(element, prev.element) : element, order: this.nextObservation++ });
       this.inventory.set(msg.view, map);
+    } else if (msg.type === 'scrolling-list') {
+      this.scrollingLists.set(msg.view, (this.scrollingLists.get(msg.view) ?? new Set()).add(msg.list));
     } else if (msg.type === 'interaction') {
       const set = this.interactions.get(msg.view) ?? new Set<string>();
       set.add(identity(msg.key, msg.nodeId));
@@ -87,7 +90,8 @@ export class CoverageRecorder {
       }
       interactions[view] = [...keys];
     }
-    return { ...test, views: [...this.views], inventory, interactions };
+    const scrollingLists = Object.fromEntries([...this.scrollingLists].map(([view, lists]) => [view, [...lists]]));
+    return { ...test, views: [...this.views], inventory, interactions, ...(this.scrollingLists.size ? { scrollingLists } : {}) };
   }
 }
 

@@ -29,6 +29,8 @@ export interface GroundTruth {
     excludedViews: string[];
     groupedView: { name: string; elements: string[] };
   };
+  /** /archive, outside the demo's numbers: the exact controls and tested controls, however the tests scroll. */
+  scrollingLists?: { elements: string[]; tested: string[] };
   /** Synthetic field values and URL parameters that may never appear in artifacts. */
   privateMarkers?: string[];
   /** Exact element path per view and key (paths are for humans; they must read right). */

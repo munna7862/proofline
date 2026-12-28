@@ -114,7 +114,11 @@ function remapViews(rec: TestCoverageRecord, to: (view: string) => string): Test
   for (const [view, keys] of Object.entries(rec.interactions)) {
     interactions[to(view)] = [...new Set([...(interactions[to(view)] ?? []), ...keys])];
   }
-  return { ...rec, views: [...new Set(rec.views.map(to))], inventory, interactions };
+  const scrollingLists: NonNullable<TestCoverageRecord['scrollingLists']> = Object.create(null);
+  for (const [view, lists] of Object.entries(rec.scrollingLists ?? {})) {
+    scrollingLists[to(view)] = [...new Set([...(scrollingLists[to(view)] ?? []), ...lists])];
+  }
+  return { ...rec, views: [...new Set(rec.views.map(to))], inventory, interactions, ...(rec.scrollingLists ? { scrollingLists } : {}) };
 }
 
 /** Minimum number of distinct items before siblings in one list become one element. */
@@ -246,6 +250,8 @@ export interface AggregateOptions {
  *    Seen enabled once, or interacted with, it is scored like any other element.
  *  - Per-test path segments are merged into one view first (see learnViewParams).
  *  - 3+ sibling items of one list count as one element, "N seen" (see groupListItems).
+ *  - Plain sibling rows (no `li`, `tr` or role) count the same way once any passing test saw
+ *    them replaced while it scrolled: a virtualized list (see AgentMessage 'scrolling-list').
  *  - Names unique to individual tests can count as one element at a shared location.
  */
 /** A record with no status (written by an older Proofline) still counts. */
@@ -265,6 +271,12 @@ export function aggregateCoverage(all: TestCoverageRecord[], opts: AggregateOpti
   const visitedViews = new Map<string, Set<string>>();
   const elements = new Map<string, Map<string, ElementCoverage>>();
   const observedByView = new Map<string, NameObservations>();
+  const scrollingLists = new Map<string, Set<string>>();
+  for (const rec of records) {
+    for (const [view, lists] of Object.entries(rec.scrollingLists ?? {})) {
+      scrollingLists.set(view, new Set([...(scrollingLists.get(view) ?? []), ...lists]));
+    }
+  }
 
   for (const rec of records) {
     for (const view of rec.views) {
@@ -285,7 +297,8 @@ export function aggregateCoverage(all: TestCoverageRecord[], opts: AggregateOpti
       const observed = observedByView.get(view) ?? {
         locationsByKey: new Map(), testsByLocation: new Map(), pathsWithPositions: new Set<string>(),
       };
-      for (const el of els) {
+      for (const { row, ...info } of els) {
+        const el: ElementInfo = row && !info.list && scrollingLists.get(view)?.has(row) ? { ...info, list: row } : info;
         if (ignored(el.key)) continue;
         if (el.position !== undefined) observed.pathsWithPositions.add(displayLocation(el));
         const location = elementLocation(el);

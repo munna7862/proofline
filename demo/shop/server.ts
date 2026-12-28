@@ -652,6 +652,65 @@ document.querySelectorAll('#posts a').forEach((a) => a.addEventListener('click',
 </script>
 </body></html>`;
 
+// Rows built from plain divs, without list markup. Only the first two lists replace their rows as they
+// scroll, one with new elements and one by writing into the same ones: each must count as one control.
+// Cards that never change, results a click replaces and posts that scrolling only adds to stay separate.
+// Outside the demo's own numbers: only the scrolling check in scripts/calibrate.ts opens it.
+const ARCHIVE_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Archive</title>
+<style>.box{height:240px;width:300px;overflow:auto;position:relative}.row,.slot{position:absolute;height:40px}.post{height:60px}</style></head><body>
+<h1>Archive</h1>
+<div class="box" id="orders"><div style="height:40000px"></div></div>
+<div class="box" id="messages"><div style="height:40000px"></div></div>
+<div id="cards"><div class="card"><button>Buy kurta</button></div><div class="card"><button>Buy tiffin box</button></div><div class="card"><button>Buy water bottle</button></div></div>
+<div class="box" id="posts"></div>
+<div style="height:1500px"></div>
+<div id="results"></div><button id="next">Next page</button>
+<p id="opened"></p>
+<script>
+const byId = (id) => document.getElementById(id);
+const open = (e) => { if (e.target.closest('button')) byId('opened').textContent = e.target.textContent; };
+document.body.addEventListener('click', open);
+const visibleFrom = (box) => Math.max(0, Math.floor(box.scrollTop / 40) - 3);
+const orders = byId('orders');
+let firstOrder = -1;
+const drawOrders = () => {
+  const first = visibleFrom(orders);
+  if (first === firstOrder) return;
+  firstOrder = first;
+  const inner = orders.firstElementChild;
+  const wanted = new Set(Array.from({ length: 12 }, (_, i) => String(first + i)));
+  inner.querySelectorAll('.row').forEach((row) => wanted.delete(row.dataset.n) || row.remove());
+  for (const n of wanted) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.dataset.n = n;
+    row.style.top = n * 40 + 'px';
+    row.innerHTML = '<button>Order ' + n + '</button>';
+    inner.append(row);
+  }
+};
+orders.addEventListener('scroll', drawOrders);
+drawOrders();
+const messages = byId('messages');
+messages.firstElementChild.innerHTML = '<div class="slot"><button></button></div>'.repeat(12);
+const drawMessages = () => messages.querySelectorAll('.slot').forEach((slot, i) => {
+  const n = visibleFrom(messages) + i;
+  slot.style.transform = 'translateY(' + n * 40 + 'px)';
+  slot.firstElementChild.textContent = 'Message ' + n;
+});
+messages.addEventListener('scroll', drawMessages);
+drawMessages();
+const posts = byId('posts');
+const addPosts = () => { for (let i = 0; i < 6; i++) posts.insertAdjacentHTML('beforeend', '<div class="post"><button>Post ' + posts.children.length + '</button></div>'); };
+posts.addEventListener('scroll', () => { if (posts.children.length < 12) addPosts(); });
+addPosts();
+let page = 0;
+const drawResults = () => { byId('results').innerHTML = [1, 2, 3].map((n) => '<div class="result"><button>Result ' + (page * 3 + n) + '</button></div>').join(''); };
+byId('next').addEventListener('click', () => { page++; drawResults(); });
+drawResults();
+</script>
+</body></html>`;
+
 // Tip of the day from GET /api/tips. The page marks data-state="ok" on any successful response,
 // even an empty tip, so a test that only checks the state lets "Missing text" through.
 const TIPS_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Tips</title></head><body>
@@ -752,6 +811,7 @@ export function startShop(port = Number(process.env.PORT ?? 4173)): Promise<Serv
     if (url.pathname === '/components') return res.end(SHADOW_PAGE);
     if (url.pathname === '/components/styles') return res.end(styledBoardPage(url.searchParams.has('active')));
     if (url.pathname === '/help' || url.pathname === '/help/faq') return res.end(HELP_PAGE);
+    if (url.pathname === '/archive') return res.end(ARCHIVE_PAGE);
     if (url.pathname === '/community') return res.end(communityPage(posts));
     if (url.pathname === '/users/links') {
       const username = escapeHtml(url.searchParams.get('user') ?? 'guest');

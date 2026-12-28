@@ -441,3 +441,44 @@ test('only passing tests count; a record with no status still counts', () => {
   assert.equal(s.tests, 2);
   assert.equal(s.testsExcluded, 2);
 });
+
+const orderRow = (name: string, row: string): ElementInfo => ({ key: `button|${name}|`, tag: 'button', role: 'button', name, path: 'div > button', row });
+const LIST = 'div#orders > div.row > button';
+const onOrders = (testId: string, view: string, names: string[], more: Partial<TestCoverageRecord> = {}): TestCoverageRecord =>
+  ({ testId, title: testId, file: 'f', line: 1, views: [view], inventory: { [view]: names.map((n) => orderRow(n, LIST)) }, interactions: {}, ...more });
+
+test('plain rows replaced while one test scrolled count as one list in every test', () => {
+  const s = aggregateCoverage([
+    onOrders('scrolls', '/orders', ['Order 1', 'Order 2', 'Order 90'], { scrollingLists: { '/orders': [LIST] } }),
+    onOrders('opens one', '/orders', ['Order 1', 'Order 2', 'Order 3'], { interactions: { '/orders': ['button|Order 3|'] } }),
+  ]);
+  assert.equal(s.total, 1);
+  const [list] = s.views[0]!.elements;
+  assert.equal(list!.name, 'in list (4 seen)');
+  assert.deepEqual(list!.testedBy, ['opens one']);
+});
+
+test('plain rows nobody saw replaced, or on another view, stay separate, and the summary does not carry their row value', () => {
+  const s = aggregateCoverage([
+    onOrders('cards', '/', ['A', 'B', 'C']),
+    onOrders('orders', '/orders', ['Order 1', 'Order 2', 'Order 3'], { scrollingLists: { '/orders': [LIST, 'div > other'] } }),
+  ]);
+  assert.deepEqual(s.views.map((v) => [v.view, v.total]).sort(), [['/', 3], ['/orders', 1]]);
+  assert.ok(s.views.flatMap((v) => v.elements).every((e) => !('row' in e)));
+});
+
+test('a failed test is no evidence of a scrolling list', () => {
+  const s = aggregateCoverage([
+    onOrders('passes', '/orders', ['Order 1', 'Order 2', 'Order 3']),
+    onOrders('fails', '/orders', ['Order 1'], { status: 'failed', scrollingLists: { '/orders': [LIST] } }),
+  ]);
+  assert.equal(s.total, 3);
+});
+
+test('a scrolling list follows its view when the view is renamed', () => {
+  const s = aggregateCoverage(
+    [onOrders('scrolls', '/shop/7/orders', ['Order 1', 'Order 2', 'Order 90'], { scrollingLists: { '/shop/7/orders': [LIST] } })],
+    { viewRules: [{ pattern: '^/shop/', name: 'Orders' }] },
+  );
+  assert.deepEqual(s.views.map((v) => [v.view, v.total]), [['Orders', 1]]);
+});

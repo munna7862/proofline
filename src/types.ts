@@ -23,6 +23,8 @@ export interface ElementInfo {
   disabled?: boolean;
   /** Inside a list item: the list's path plus the element's path within its item. Same value = siblings. */
   list?: string;
+  /** Inside one of 3+ alike plain siblings: the value `list` would have if they were list items. Counts as a list only when `scrollingLists` names it. */
+  row?: string;
   /** How many distinct list items or per-test names collapsed into this element. */
   seen?: number;
 }
@@ -31,6 +33,8 @@ export type AgentMessage =
   | { type: 'view'; view: string }
   | { type: 'inventory'; view: string; elements: (ElementInfo & { nodeId?: string })[] }
   | { type: 'rename'; view: string; nodeId: string; element: ElementInfo }
+  /** The rows with this `row` value were replaced while the page scrolled. */
+  | { type: 'scrolling-list'; view: string; list: string }
   | { type: 'interaction'; view: string; key: string; event: string; nodeId?: string };
 
 /** Everything one test touched. Written per test to .proofline/raw/coverage/<testId>.json */
@@ -43,6 +47,8 @@ export interface TestCoverageRecord {
   views: string[];
   inventory: Record<string, ElementInfo[]>;
   interactions: Record<string, string[]>; // view -> element keys
+  /** view -> `row` values of lists that keep only the rows near the screen in the page (virtualized lists). */
+  scrollingLists?: Record<string, string[]>;
 }
 
 export interface ElementCoverage extends ElementInfo {
