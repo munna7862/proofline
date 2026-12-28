@@ -652,65 +652,93 @@ document.querySelectorAll('#posts a').forEach((a) => a.addEventListener('click',
 </script>
 </body></html>`;
 
-// Rows built from plain divs, without list markup. Only the first two lists replace their rows as they
-// scroll, one with new elements and one by writing into the same ones: each must count as one control.
-// Cards that never change, results a click replaces and posts that scrolling only adds to stay separate.
+// Rows built from plain divs, without list markup. ORDERS, MESSAGES, HISTORY and the shadow list keep only
+// the rows near the screen in the page, in the ways common libraries do it (rows placed one by one, rows
+// reused with new text, rows in a moving wrapper beside a spacer): each must count as one control.
+// Everything else only looks like that and must keep its own rows: cards, results that a click replaces a
+// moment later while the page jumps to the top, posts that scrolling adds, a banner that changes by itself,
+// and appointments on a tall calendar. /archive/feed is one list that scrolls with the window.
 // Names are words, because names that differ only in digits already count as one.
-// Outside the demo's own numbers: only the scrolling check in scripts/calibrate.ts opens it.
-const ARCHIVE_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Archive</title>
-<style>.box{height:240px;width:300px;overflow:auto;position:relative}.row,.slot{position:absolute;height:40px}.post{height:60px}</style></head><body>
-<h1>Archive</h1>
-<div class="box" id="orders"><div style="height:40000px"></div></div>
-<div class="box" id="messages"><div style="height:40000px"></div></div>
-<div id="cards"><div class="card"><button>Buy kurta</button></div><div class="card"><button>Buy tiffin box</button></div><div class="card"><button>Buy water bottle</button></div></div>
-<div class="box" id="posts"></div>
-<div style="height:1500px"></div>
-<div id="results"></div><button id="next">Next page</button>
-<p id="opened"></p>
-<script>
-const byId = (id) => document.getElementById(id);
+// Outside the demo's own numbers: only the check in scripts/calibrate.ts opens these pages.
+const VIRTUAL_LISTS = `
 const DIGITS = 'zero one two three four five six seven eight nine'.split(' ');
 const words = (n) => String(n).split('').map((d) => DIGITS[d]).join(' ');
-const open = (e) => { if (e.target.closest('button')) byId('opened').textContent = e.target.textContent; };
-document.body.addEventListener('click', open);
-const visibleFrom = (box) => Math.max(0, Math.floor(box.scrollTop / 40) - 3);
-const orders = byId('orders');
-let firstOrder = -1;
-const drawOrders = () => {
-  const first = visibleFrom(orders);
-  if (first === firstOrder) return;
-  firstOrder = first;
-  const inner = orders.firstElementChild;
-  const wanted = new Set(Array.from({ length: 12 }, (_, i) => String(first + i)));
+const ROW = 40;
+// Three rows more than fit, above and below.
+const numbers = (offset, height = 240) => Array.from({ length: Math.ceil(height / ROW) + 6 }, (_, i) => Math.max(0, Math.floor(offset / ROW) - 3) + i);
+// Rows placed one by one, each a new element.
+function placeRows(inner, name, offset, height) {
+  const wanted = new Set(numbers(offset, height).map(String));
   inner.querySelectorAll('.row').forEach((row) => wanted.delete(row.dataset.n) || row.remove());
   for (const n of wanted) {
     const row = document.createElement('div');
     row.className = 'row';
     row.dataset.n = n;
-    row.style.top = n * 40 + 'px';
-    row.innerHTML = '<button>Order ' + words(n) + '</button>';
+    row.style.cssText = 'position:absolute;height:40px;top:' + n * ROW + 'px';
+    row.innerHTML = '<button>' + name + ' ' + words(n) + '</button>';
     inner.append(row);
   }
-};
-orders.addEventListener('scroll', drawOrders);
-drawOrders();
-const messages = byId('messages');
-messages.firstElementChild.innerHTML = '<div class="slot"><button></button></div>'.repeat(12);
-const drawMessages = () => messages.querySelectorAll('.slot').forEach((slot, i) => {
-  const n = visibleFrom(messages) + i;
-  slot.style.transform = 'translateY(' + n * 40 + 'px)';
-  slot.firstElementChild.textContent = 'Message ' + words(n);
+}`;
+const ARCHIVE_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Archive</title>
+<style>.box{height:240px;width:300px;overflow:auto;position:relative}.tall{height:40000px;position:relative}.slot{position:absolute;height:40px}.line,.post{height:40px}</style></head><body>
+<h1>Archive</h1>
+<div class="box" id="orders"><div class="tall"></div></div>
+<div class="box" id="messages"><div class="tall"></div></div>
+<div class="box" id="history"><div class="wrapper" style="position:absolute;top:0"></div><div class="spacer" style="height:40000px"></div></div>
+<div id="parts"></div>
+<div id="cards"><div class="card"><button>Buy kurta</button></div><div class="card"><button>Buy tiffin box</button></div><div class="card"><button>Buy water bottle</button></div></div>
+<div class="box" id="posts"></div>
+<div class="box" id="calendar"><div class="tall" style="height:1440px"></div></div>
+<div id="banner"></div>
+<div style="height:1500px"></div>
+<div id="results"></div><button id="next">Next page</button>
+<p id="opened"></p>
+<script>
+${VIRTUAL_LISTS}
+const byId = (id) => document.getElementById(id);
+document.body.addEventListener('click', (e) => { const button = e.composedPath()[0].closest('button'); if (button) byId('opened').textContent = button.textContent; });
+const onScroll = (box, draw) => { box.addEventListener('scroll', draw); draw(); };
+onScroll(byId('orders'), () => placeRows(byId('orders').firstElementChild, 'Order', byId('orders').scrollTop));
+const slots = byId('messages').firstElementChild;
+slots.innerHTML = '<div class="slot"><button></button></div>'.repeat(12);
+onScroll(byId('messages'), () => numbers(byId('messages').scrollTop).forEach((n, i) => {
+  slots.children[i].style.transform = 'translateY(' + n * ROW + 'px)';
+  slots.children[i].firstElementChild.textContent = 'Message ' + words(n);
+}));
+const wrapper = document.querySelector('.wrapper');
+onScroll(byId('history'), () => {
+  const shown = numbers(byId('history').scrollTop);
+  wrapper.style.transform = 'translateY(' + shown[0] * ROW + 'px)';
+  wrapper.innerHTML = shown.map((n) => '<div class="line"><button>Visit ' + words(n) + '</button></div>').join('');
 });
-messages.addEventListener('scroll', drawMessages);
-drawMessages();
+const root = byId('parts').attachShadow({ mode: 'open' });
+root.innerHTML = '<div id="list" style="height:240px;width:300px;overflow:auto"><div style="height:40000px;position:relative"></div></div>';
+onScroll(root.getElementById('list'), () => placeRows(root.getElementById('list').firstElementChild, 'Part', root.getElementById('list').scrollTop));
 const posts = byId('posts');
-const addPosts = () => { for (let i = 0; i < 6; i++) posts.insertAdjacentHTML('beforeend', '<div class="post"><button>Post ' + words(posts.children.length) + '</button></div>'); };
-posts.addEventListener('scroll', () => { if (posts.children.length < 12) addPosts(); });
+const addPosts = () => { for (let i = 0; i < 9; i++) posts.insertAdjacentHTML('beforeend', '<div class="post"><button>Post ' + words(posts.children.length) + '</button></div>'); };
+posts.addEventListener('scroll', () => { if (posts.children.length < 18) addPosts(); });
 addPosts();
-let page = 0;
-const drawResults = () => { byId('results').innerHTML = [1, 2, 3].map((n) => '<div class="result"><button>Result ' + words(page * 3 + n) + '</button></div>').join(''); };
-byId('next').addEventListener('click', () => { page++; drawResults(); });
-drawResults();
+byId('calendar').firstElementChild.innerHTML = [['Dentist', 40], ['Lunch', 100], ['Call', 700]].map(([name, top]) => '<div class="event" style="position:absolute;height:30px;top:' + top + 'px"><button>' + name + '</button></div>').join('');
+const drawResults = (page) => { byId('results').innerHTML = [1, 2, 3].map((n) => '<div class="result"><button>Result ' + words(page * 3 + n) + '</button></div>').join(''); };
+byId('next').addEventListener('click', () => {
+  window.scrollTo(0, 0);
+  setTimeout(() => { drawResults(1); drawBanner('Winter'); }, 150);
+});
+drawResults(0);
+const drawBanner = (season) => { byId('banner').innerHTML = ['shirts', 'shoes', 'hats'].map((what) => '<div class="offer"><button>' + season + ' ' + what + '</button></div>').join(''); };
+drawBanner('Summer');
+</script>
+</body></html>`;
+const FEED_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Feed</title></head><body>
+<header><h1>Feed</h1><button>Write a post</button></header>
+<main style="height:40000px;position:relative"></main>
+<footer><a href="/">Back to shop</a></footer>
+<script>
+${VIRTUAL_LISTS}
+const main = document.querySelector('main');
+const draw = () => placeRows(main, 'Story', Math.max(0, -main.getBoundingClientRect().top), innerHeight);
+addEventListener('scroll', draw);
+draw();
 </script>
 </body></html>`;
 
@@ -815,6 +843,7 @@ export function startShop(port = Number(process.env.PORT ?? 4173)): Promise<Serv
     if (url.pathname === '/components/styles') return res.end(styledBoardPage(url.searchParams.has('active')));
     if (url.pathname === '/help' || url.pathname === '/help/faq') return res.end(HELP_PAGE);
     if (url.pathname === '/archive') return res.end(ARCHIVE_PAGE);
+    if (url.pathname === '/archive/feed') return res.end(FEED_PAGE);
     if (url.pathname === '/community') return res.end(communityPage(posts));
     if (url.pathname === '/users/links') {
       const username = escapeHtml(url.searchParams.get('user') ?? 'guest');

@@ -114,11 +114,11 @@ function remapViews(rec: TestCoverageRecord, to: (view: string) => string): Test
   for (const [view, keys] of Object.entries(rec.interactions)) {
     interactions[to(view)] = [...new Set([...(interactions[to(view)] ?? []), ...keys])];
   }
-  const scrollingLists: NonNullable<TestCoverageRecord['scrollingLists']> = Object.create(null);
-  for (const [view, lists] of Object.entries(rec.scrollingLists ?? {})) {
-    scrollingLists[to(view)] = [...new Set([...(scrollingLists[to(view)] ?? []), ...lists])];
+  const virtualLists: NonNullable<TestCoverageRecord['virtualLists']> = Object.create(null);
+  for (const [view, lists] of Object.entries(rec.virtualLists ?? {})) {
+    virtualLists[to(view)] = [...new Set([...(virtualLists[to(view)] ?? []), ...lists])];
   }
-  return { ...rec, views: [...new Set(rec.views.map(to))], inventory, interactions, ...(rec.scrollingLists ? { scrollingLists } : {}) };
+  return { ...rec, views: [...new Set(rec.views.map(to))], inventory, interactions, ...(rec.virtualLists ? { virtualLists } : {}) };
 }
 
 /** Minimum number of distinct items before siblings in one list become one element. */
@@ -250,8 +250,8 @@ export interface AggregateOptions {
  *    Seen enabled once, or interacted with, it is scored like any other element.
  *  - Per-test path segments are merged into one view first (see learnViewParams).
  *  - 3+ sibling items of one list count as one element, "N seen" (see groupListItems).
- *  - Plain sibling rows (no `li`, `tr` or role) count the same way once any passing test saw
- *    them replaced while it scrolled: a virtualized list (see AgentMessage 'scrolling-list').
+ *  - Plain sibling rows (no `li`, `tr` or role) count the same way once a passing test saw
+ *    that they are a virtualized list, one that keeps only the rows near the screen in the page.
  *  - Names unique to individual tests can count as one element at a shared location.
  */
 /** A record with no status (written by an older Proofline) still counts. */
@@ -271,10 +271,10 @@ export function aggregateCoverage(all: TestCoverageRecord[], opts: AggregateOpti
   const visitedViews = new Map<string, Set<string>>();
   const elements = new Map<string, Map<string, ElementCoverage>>();
   const observedByView = new Map<string, NameObservations>();
-  const scrollingLists = new Map<string, Set<string>>();
+  const virtualLists = new Map<string, Set<string>>();
   for (const rec of records) {
-    for (const [view, lists] of Object.entries(rec.scrollingLists ?? {})) {
-      scrollingLists.set(view, new Set([...(scrollingLists.get(view) ?? []), ...lists]));
+    for (const [view, lists] of Object.entries(rec.virtualLists ?? {})) {
+      virtualLists.set(view, new Set([...(virtualLists.get(view) ?? []), ...lists]));
     }
   }
 
@@ -298,7 +298,7 @@ export function aggregateCoverage(all: TestCoverageRecord[], opts: AggregateOpti
         locationsByKey: new Map(), testsByLocation: new Map(), pathsWithPositions: new Set<string>(),
       };
       for (const { row, ...info } of els) {
-        const el: ElementInfo = row && !info.list && scrollingLists.get(view)?.has(row) ? { ...info, list: row } : info;
+        const el: ElementInfo = row && !info.list && virtualLists.get(view)?.has(row) ? { ...info, list: row } : info;
         if (ignored(el.key)) continue;
         if (el.position !== undefined) observed.pathsWithPositions.add(displayLocation(el));
         const location = elementLocation(el);
@@ -311,7 +311,9 @@ export function aggregateCoverage(all: TestCoverageRecord[], opts: AggregateOpti
         testsByName.set(el.name, tests);
         observed.testsByLocation.set(location, testsByName);
         const prev = map.get(el.key);
-        if (!prev || (prev.disabled && !el.disabled)) map.set(el.key, { ...el, tested: false, testedBy: [] });
+        if (!prev || (prev.disabled && !el.disabled)) map.set(el.key, { ...el, ...(prev?.list && !el.list ? { list: prev.list } : {}), tested: false, testedBy: [] });
+        // A test that saw fewer than three rows could not tell that they are rows.
+        else if (el.list && !prev.list) prev.list = el.list;
       }
       elements.set(view, map);
       observedByView.set(view, observed);

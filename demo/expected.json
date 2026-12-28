@@ -20,16 +20,21 @@
       "elements": ["button|Open FAQ|", "button|Was this helpful?|", "link|Help home|"]
     }
   },
-  "scrollingLists": {
-    "elements": [
-      "button|in list|div#orders > div > div.row > button", "button|in list|div#messages > div > div.slot > button",
-      "button|Buy kurta|", "button|Buy tiffin box|", "button|Buy water bottle|",
-      "button|Post zero|", "button|Post one|", "button|Post two|", "button|Post three|", "button|Post four|", "button|Post five|",
-      "button|Post six|", "button|Post seven|", "button|Post eight|", "button|Post nine|", "button|Post one zero|", "button|Post one one|",
-      "button|Result one|", "button|Result two|", "button|Result three|", "button|Result four|", "button|Result five|", "button|Result six|",
-      "button|Next page|"
+  "virtualLists": {
+    "lists": [
+      "button|in list|div#orders > div.tall > div.row > button",
+      "button|in list|div#messages > div.tall > div.slot > button",
+      "button|in list|div#history > div.wrapper > div.line > button",
+      "button|in list|div#parts@self > div#list > div > div.row > button"
     ],
-    "tested": ["button|in list|div#orders > div > div.row > button", "button|in list|div#messages > div > div.slot > button", "button|Next page|"]
+    "separate": [
+      "button|Buy kurta|", "button|Buy tiffin box|", "button|Buy water bottle|", "button|Dentist|", "button|Lunch|", "button|Call|",
+      "button|Post zero|", "button|Post one|", "button|Post two|", "button|Post three|", "button|Post four|", "button|Post five|", "button|Post six|", "button|Post seven|", "button|Post eight|", "button|Post nine|", "button|Post one zero|", "button|Post one one|", "button|Post one two|", "button|Post one three|", "button|Post one four|", "button|Post one five|", "button|Post one six|", "button|Post one seven|",
+      "button|Result one|", "button|Result two|", "button|Result three|", "button|Result four|", "button|Result five|", "button|Result six|",
+      "button|Summer shirts|", "button|Summer shoes|", "button|Summer hats|", "button|Winter shirts|", "button|Winter shoes|", "button|Winter hats|", "button|Next page|"
+    ],
+    "tested": ["button|Next page|"],
+    "feed": ["button|in list|html > body > main > div.row > button", "button|Write a post|", "link|Back to shop|"]
   },
   "reachedByUrl": ["link|Back to shop|"],
   "views": [
