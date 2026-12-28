@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CoverageRecorder } from '../src/coverage/collector.ts';
+import type { BrowserContext } from 'playwright-core';
+import { BINDING_NAME, CoverageRecorder, flushCoverage } from '../src/coverage/collector.ts';
 
 const ref = { testId: 't', title: 'T', file: 'f', line: 1 };
 const btn = (disabled?: boolean) => ({ key: 'button|Save|', tag: 'button', role: 'button', name: 'Save', path: 'button', ...(disabled ? { disabled } : {}) });
@@ -99,4 +100,47 @@ test('a row first seen without its siblings keeps the value it gets later', () =
   r.handle({ type: 'inventory', view: '/', elements: [btn()] });
   r.handle({ type: 'inventory', view: '/', elements: [{ ...btn(), rows: [row] }] });
   assert.deepEqual(r.toRecord(ref).inventory['/']![0]!.rows, [row]);
+});
+
+/** A context with one page whose functions run here, against `win` in place of the browser's window. */
+async function flushPage(win: Record<string, unknown>, evaluate = (fn: (arg: unknown) => unknown, arg: unknown): Promise<unknown> => Promise.resolve(fn(arg))): Promise<void> {
+  const before = (globalThis as any).window;
+  (globalThis as any).window = win;
+  // The collector's timers do not keep the process alive on purpose, so something else has to.
+  const alive = setInterval(() => {}, 50);
+  try {
+    await flushCoverage({ pages: () => [{ frames: () => [{ evaluate }] }] } as unknown as BrowserContext);
+  } finally {
+    clearInterval(alive);
+    (globalThis as any).window = before;
+  }
+}
+
+test('the end of a test waits for the last scan and until its messages have arrived', async () => {
+  const order: string[] = [];
+  const later = (what: string) => new Promise<void>((r) => setTimeout(() => { order.push(what); r(); }, 20));
+  await flushPage({ __prooflineFlush: () => later('scanned'), [BINDING_NAME]: (msg: { type: string }) => later(`${msg.type} answered`) });
+  assert.deepEqual(order, ['scanned', 'flushed answered']);
+});
+
+test('a page that never answers, has no agent, or was closed does not hold up the end of a test', async () => {
+  const started = Date.now();
+  await flushPage({}, () => new Promise(() => {}));
+  assert.ok(Date.now() - started < 2500, 'at most 1.8 s');
+  await flushPage({});
+  await flushPage({}, () => Promise.reject(new Error('Target closed')));
+});
+
+test('a document that replaces the page during the last scan gets one of its own', async () => {
+  let scans = 0;
+  let calls = 0;
+  await flushPage({ __prooflineFlush: () => scans++ }, (fn, arg) =>
+    ++calls === 1 ? Promise.reject(new Error('Execution context was destroyed')) : Promise.resolve(fn(arg)));
+  assert.equal(scans, 1);
+});
+
+test('the delivery check leaves nothing in the record', () => {
+  const r = new CoverageRecorder();
+  r.handle({ type: 'flushed' } as never);
+  assert.deepEqual(r.toRecord(ref), { ...ref, views: [], inventory: {}, interactions: {} });
 });

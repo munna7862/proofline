@@ -842,6 +842,12 @@ export function startShop(port = Number(process.env.PORT ?? 4173)): Promise<Serv
       return json(200, { ok: true });
     }
     res.setHeader('content-type', 'text/html; charset=utf-8');
+    if (url.pathname === '/slow') {
+      // The browser shows the new address long before the page is complete (scripts/calibrate.ts, "end of a test").
+      res.write(`<!doctype html><title>Slow page</title><p>Loading${' '.repeat(2048)}</p>`);
+      setTimeout(() => res.end('<button>Late button</button>'), 400);
+      return;
+    }
     if (url.pathname === '/') return res.end(PAGE);
     if (url.pathname === '/cart') return res.end(simplePage('Your cart'));
     if (url.pathname === '/about') return res.end(simplePage('About us'));

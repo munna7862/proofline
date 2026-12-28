@@ -844,6 +844,8 @@ export function proofAgent(opts: AgentOptions): void {
   // another document starts first, if the same nodes are still visible in the same place: header or navigation
   // landmark, otherwise the same parent.
   const HOLD_MS = 600;
+  /** The longest the end-of-test scan waits, however often the route changes: two full holds. */
+  const FLUSH_LIMIT_MS = 1200;
   const SHELL_SELECTOR = 'header,nav,[role=banner],[role=navigation]';
   type Departure = {
     view: string;
@@ -1315,20 +1317,31 @@ export function proofAgent(opts: AgentOptions): void {
     return copy;
   };
 
-  // Called by the collector when the test ends. If a route change is still on hold, wait it
-  // out first (at most HOLD_MS) so the old view's leftovers can unmount; whatever is still on
+  // Called by the collector when the test ends. If the document is still loading or a route
+  // change is still on hold, wait that out first (at most FLUSH_LIMIT_MS) so the old view's leftovers can unmount; whatever is still on
   // the page then belongs to the current view.
   w.__prooflineFlush = () =>
     new Promise<void>((resolve) => {
-      const wait = Math.max(0, Math.min(HOLD_MS, changedAt + HOLD_MS - Date.now()));
-      setTimeout(() => {
+      // Counted in time waited, not read from the clock: a test can freeze Date with page.clock.
+      let budget = FLUSH_LIMIT_MS;
+      const step = () => {
+        // A document still being parsed has recorded nothing yet. And the app can change the route
+        // once more while this waits: wait that hold out as well.
+        const needed = started ? Math.max(0, Math.min(HOLD_MS, changedAt + HOLD_MS - Date.now())) : 50;
+        const wait = Math.min(needed, budget);
+        if (wait > 0) {
+          budget -= wait;
+          setTimeout(step, wait);
+          return;
+        }
         try {
           scan(true);
         } catch {
           /* never break the app */
         }
         resolve();
-      }, wait);
+      };
+      step();
     });
 
   const start = () => {
