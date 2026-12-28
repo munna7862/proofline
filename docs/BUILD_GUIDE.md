@@ -27,12 +27,8 @@ Proofline gives two numbers and a to-do list.
 
 Then **"Fix these first"**: the weakest tests (with file and line) and the pages with the most untouched elements.
 
-### Who pays and why
-- **User:** SDETs and QA engineers on Playwright.
-- **Buyer:** QA leads and engineering managers who must justify automation spend and trust AI-written tests.
-- **Proof of demand:** Cypress sells UI Coverage as a separate paid add-on. No Playwright equivalent was found. E2E mutation testing exists only as research prototypes.
-
 ### Why it can win
+- Cypress sells UI Coverage as a separate paid add-on. No Playwright equivalent was found. E2E mutation testing exists only as research prototypes.
 - One import change, no app changes, no account, runs offline. Enterprise security teams say yes faster.
 - The fault check is hard to fake. The numbers are reproducible: every finding has a replay command.
 - You are the ideal builder: 8 years of SDET work across Selenium, WebdriverIO and Playwright.
@@ -259,7 +255,7 @@ Antigravity reads `AGENTS.md` in recent versions. Some versions use `.agents/` i
 | 2. Fault check, real world | 3–5 | Results a QA lead trusts | Under 20 min for a 100-test suite with defaults; "no visible effect" triage; replay works |
 | 3. Launch 0.1 | 6 | Public and findable | npm publish; docs on GitHub Pages; launch post with real findings |
 | 4. VS Code lens | 7–8 | Findings next to the code | Extension on Marketplace and Open VSX |
-| 5. First revenue | 9–12 | Paying teams | Pro features behind offline license keys; 3 paying teams; 1 case study |
+| 5. First revenue | 9–12 | Paying teams | Pro features behind offline license keys; 1 case study |
 | 6. Expand | Month 4+ | More products from the same engine | Resilience score, WebdriverIO adapter, "migration with proof" service, TestPulse dashboard |
 
 Detailed phase plans: `docs/MASTER_PLAN.md`, `docs/phases/`.
@@ -294,7 +290,7 @@ Every task in `docs/sprints/SPRINT_01.md` has a ready-to-paste prompt. Example f
 | 5 | 5 | Polish: per-test strength table, GitHub Actions example, README with real screenshots |
 | 6 | 6 | Launch 0.1 |
 | 7–8 | 7–8 | VS Code lens |
-| 9–12 | 9–12 | PR baseline gate, history, license keys, payments, first 3 paying teams |
+| 9–12 | 9–12 | PR baseline gate, history, license keys, payments |
 
 Run `/plan-sprint` at the end of each week; the Product Owner persona cuts scope to 14 hours.
 
@@ -313,38 +309,7 @@ Run `/plan-sprint` at the end of each week; the Product Owner persona cuts scope
 
 ---
 
-## 13. Validation and launch
-
-**Signal to keep going:** 3 of 10 QA leads say "I'd run this on my suite this week."
-
-**Launch (week 6):** findings from a public suite (shared with maintainers first, lead with what they do well), a 60-second video, posts on LinkedIn, dev.to, r/QualityAssurance, r/softwaretesting and Playwright community channels, plus free "suite check" calls for the first 20 teams.
-
-**Pricing hypothesis** (validate in calls):
-
-| Plan | Price | Includes |
-|---|---|---|
-| Community | Free, MIT | Coverage, fault check, HTML report, CLI gate, VS Code lens |
-| Pro | Not decided | PR gate vs main baseline, history, shard merge, AI fix suggestions |
-| Team | Not decided | Hosted dashboard (TestPulse), alerts, 10 repos |
-| Enterprise | Custom | Self-hosted, audit export, SSO, support SLA |
-
-Open-core boundary: anything one developer needs on a laptop is free; anything a team needs to govern quality over time is paid.
-
----
-
-## 14. Money: honest milestones
-
-| By | Target |
-|---|---|
-| Week 2 | 10 conversations, 3 "I'd try it" |
-| Week 6 | Published; 100 GitHub stars or 300 weekly npm downloads |
-| Week 12 | 3 paying teams |
-
-These are targets for a bet, not promises. The milestones exist so you can decide early whether to push harder, change direction, or move on.
-
----
-
-## 15. Risks and the employment checklist
+## 13. Risks
 
 | Risk | Mitigation |
 |---|---|
@@ -355,16 +320,9 @@ These are targets for a bet, not promises. The milestones exist so you can decid
 | Suites with custom fixtures | `mergeTests` recipe |
 | Server-side data fetching | Documented limit; API-level operators later |
 
-**Employment and IP checklist (not legal advice):**
-- Read your agreement's IP assignment and outside-work clauses.
-- Personal laptop, personal GitHub, personal AI subscriptions, outside work hours only.
-- No employer code, suites, data, tickets or internal knowledge. Don't run Proofline on employer repos without written permission.
-- Get written approval for the open-source project if your agreement is unclear, and always before paid client work.
-- If in doubt, a one-hour employment-lawyer consult is cheap insurance.
-
 ---
 
-## 16. What's verified and what Sprint 1 verifies
+## 14. What's verified and what Sprint 1 verifies
 
 **Verified before handover (in a real Chromium browser):**
 - Page agent, coverage collector and aggregation; network recorder; all five fault operators; runtime injection; planning, judging and scoring; HTML and Markdown reports. `npm run calibrate` matches ground truth: UI coverage 2 of 7, fault check 11 of 12, the one slip being `GET /api/cart` "Missing text" (the cart's item names are never shown, so no test can notice; a good example of why "no visible effect" triage comes in Sprint 4).
@@ -380,7 +338,7 @@ These were written against Playwright's documented APIs; the sandbox used to bui
 
 ---
 
-## 17. After Proofline: a product family that helps both AI and humans
+## 15. After Proofline: a product family that helps both AI and humans
 
 The same engine (watch a real browser, inject faults, judge outcomes) powers several products:
 
@@ -416,7 +374,7 @@ proofline/
 ├── test/                4 unit test files, 15 tests
 ├── vscode-extension/    VS Code lens (Phase 4)
 └── docs/                MASTER_PLAN, PERSONAS, ARCHITECTURE, DECISIONS, STATUS,
-                         GO_TO_MARKET, RISKS, phases/, sprints/
+                         RISKS, phases/, sprints/
 ```
 
 ## Appendix B: CLI reference

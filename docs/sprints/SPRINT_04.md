@@ -10,7 +10,7 @@
   - failing tests' coverage (S4-4)
   - nested links and renamed fields (S4-5, S4-6)
   - focus guards (S4-7)
-- The trial results are written up as a short document the QA leads can read. S1-T5 showed this is what they will decide on.
+- The trial results are written up as a short document the QA leads can read.
 
 **Capacity:** 14 hours (7 days × 2 h). Planned: 13.5 h + 0.5 h buffer.
 
@@ -21,7 +21,7 @@
 - Hand the leads' write-up (S4-T7) to the founder.
 
 **Priority call:**
-- The leads (S1-T5) will judge Proofline on the trial runs, so this sprint fixes only what the S3-T5 trial proved wrong, then writes it up.
+- This sprint fixes only what the S3-T5 trial proved wrong, then writes it up.
 - Shadow DOM, same-origin iframes, `proofline.config.json` and `proofline merge` have no trial evidence against them and move to Sprint 5. As a result, Phase 1 closes at the end of week 5 instead of week 4, and every later sprint moves one week.
 - S4-8 (not-reached flips with dev-server timing) is a fault-check item and goes with "baseline twice" in Sprint 6.
 
@@ -29,7 +29,7 @@
 
 | Task | Decision | Recommendation |
 |---|---|---|
-| Schedule | Shadow DOM, iframes, config file and `merge` move from Sprint 4 to Sprint 5; Phase 1 exit moves to the end of week 5. | Yes. The leads asked to see trial runs; four features nobody has asked for would not move that. |
+| Schedule | Shadow DOM, iframes, config file and `merge` move from Sprint 4 to Sprint 5; Phase 1 exit moves to the end of week 5. | Yes. Fix what the trials proved wrong first. |
 | S4-T1 (S4-1) | In one view, elements with the same path, tag and role, whose names each come from a single test, become one element when there are 3+ names (`<role> per test (N seen)`). Tested when any of them was. Changes the denominator. | Yes. Same reasoning as learned `:param` (S2-T1) and list grouping (S3-T3). Names seen by 2+ tests (real, fixed labels) are never merged. |
 | S4-T2 (S4-2) | A trusted `pointerdown` on an element with `aria-haspopup` or `aria-expanded` counts as an interaction. Changes the definition of "tested". | Yes, only for those menu and disclosure triggers. A general `pointerdown` rule would also count drag starts. |
 | S4-T3 (S4-3) | Learned `:param`: (a) never learn the first path segment unless the values look generated (contain a digit, or have 20+ characters); (b) once a position is learned under a parent, apply it to every descendant view of that parent; (c) a test's own page (`/users/<that test's user>`) joins the learned view when its parent was learned. Changes views and the denominator. | Yes. (a) fixes the S3-12 over-match, (b) and (c) fix the epic-stack gaps. |
@@ -141,7 +141,7 @@ S4-T0, S4-T5 and S4-T6 need no new rule:
   > Run npm pack in C:\Workspace\proofline and install the tarball in both repos under C:\Workspace\proofline-trials on branch proofline-trial. Run each suite's coverage twice (epic-stack with --workers=1) and npx proofline scan --max-mutants 20 once. Compare with the S3 columns in docs/STATUS.md and add a before/after table. Spot-check 20 elements per suite by reading the tests; log any miss as a Sprint 5 candidate. Do not push or publish anything.
 
 - [x] **S4-T7 Trial write-up for the QA leads (1.5 h)**
-  S1-T5: the leads want to see the trial runs before deciding. Done locally on 2026-11-25. The brief is private by design and kept out of this public repository. Its numbers come from the S4-T6 rerun in docs/STATUS.md.
+  Done locally on 2026-11-25. The brief is private by design and kept out of this public repository. Its numbers come from the S4-T6 rerun in docs/STATUS.md.
   Accept:
   - `docs/trials/TRIALS_2026-10.md`, one page per suite. Each page covers:
     - What Proofline was given: the two-line integration.

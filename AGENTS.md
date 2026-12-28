@@ -41,7 +41,7 @@ src/cli.ts                  proofline report | merge | scan | replay | check | i
 demo/                       calibration app with known ground truth (demo/expected.json)
 vscode-extension/           the VS Code lens; scan.ts and files.ts hold its rules without VS Code
 scripts/calibrate.ts        runs the engine on the demo and compares with ground truth
-docs/                       Master Plan, phase plans, sprints, architecture, decisions, GTM
+docs/                       Master Plan, phase plans, sprints, architecture, decisions
 ```
 
 ## Build rules (non-negotiable)
