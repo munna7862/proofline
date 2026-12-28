@@ -8,7 +8,7 @@
  * This script is the engine's own test. It runs in CI on every commit.
  * The "tests" below mirror the Playwright suite in demo/tests/.
  */
-import { chromium, type BrowserContext, type Page } from 'playwright-core';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core';
 import { attachCoverage, CoverageRecorder, flushCoverage } from '../src/coverage/collector.ts';
 import { aggregateCoverage } from '../src/coverage/aggregate.ts';
 import { parseCoverageConfig } from '../src/config.ts';
@@ -453,6 +453,40 @@ async function runTest(ctx: BrowserContext, t: DemoTest): Promise<string> {
   }
 }
 
+/**
+ * What the last scan of a test must still see, and how long it may take. Separate from the demo
+ * suite: these pages belong to no test there, so they never enter its numbers.
+ */
+async function checkEndOfTest(browser: Browser): Promise<string[]> {
+  const failures: string[] = [];
+  const check = async (what: string, view: string, control: string, act: (page: Page) => Promise<void>) => {
+    const ctx = await browser.newContext();
+    const cov = new CoverageRecorder();
+    await attachCoverage(ctx, cov);
+    const page = await ctx.newPage();
+    await act(page);
+    const started = Date.now();
+    await flushCoverage(ctx);
+    const took = Date.now() - started;
+    await ctx.close();
+    const record = cov.toRecord({ testId: what, title: what, file: '', line: 1 });
+    const seen = record.inventory[view]?.map((e) => e.name) ?? [];
+    if (!record.views.includes(view) || !seen.includes(control)) failures.push(`end of a test, ${what}: "${control}" on ${view} is missing, got [${seen.join(', ')}]`);
+    if (took > 1700) failures.push(`end of a test, ${what}: took ${took} ms`);
+  };
+  await check('clock frozen by the test', '/help/faq', 'Was this helpful?', async (page) => {
+    await page.clock.setFixedTime(new Date());
+    await page.goto(`${BASE}/help`);
+    await page.getByRole('button', { name: 'Open FAQ' }).click();
+  });
+  await check('last click loads a page that is not complete yet', '/slow', 'Late button', async (page) => {
+    await page.goto(`${BASE}/about`);
+    await page.evaluate(() => { location.href = '/slow'; });
+    await page.waitForURL(`${BASE}/slow`, { waitUntil: 'commit' });
+  });
+  return failures;
+}
+
 async function main() {
   const server = await startShop(4173);
   const browser = await chromium.launch();
@@ -539,6 +573,8 @@ async function main() {
     for (const [name, content] of Object.entries(artifacts)) {
       writeFileSync(`${OUT}/report/${name}`, content);
     }
+
+    failures.push(...await checkEndOfTest(browser));
 
     // ---- Compare with ground truth ----
     const expected = loadGroundTruth();

@@ -103,26 +103,29 @@ export async function attachCoverage(context: BrowserContext, recorder: Coverage
   });
 }
 
-/** The agent's route-change hold (600 ms) plus margin. */
-const FLUSH_TIMEOUT_MS = 1000;
+/** The longest the agent waits before its last scan (FLUSH_LIMIT_MS there) plus margin. */
+const FLUSH_TIMEOUT_MS = 1500;
+/** The longest to wait for a frame to answer that its messages have arrived. They normally take a few milliseconds. */
+const DELIVERY_TIMEOUT_MS = 300;
+
+/** Resolves when `work` does, fails, or after `ms`: a busy page or an open dialog must never turn a passing test into a teardown timeout. */
+const atMost = (work: Promise<unknown>, ms: number): Promise<unknown> =>
+  Promise.race([work.catch(() => {}), new Promise((resolve) => setTimeout(resolve, ms).unref())]);
 
 /**
  * Before the context closes: ask the agent for a final scan (elements it was still holding
- * after a route change count if they are on the page now), then give it a moment to deliver.
+ * after a route change count if they are on the page now), then wait until its messages have arrived.
  */
 export async function flushCoverage(context: BrowserContext): Promise<void> {
   await Promise.all(
     context.pages().map(async (p) => {
-      // Bounded: a busy page or an open dialog must never turn a passing test into a teardown timeout.
-      await Promise.all(
-        p.frames().map((f) =>
-          Promise.race([
-            f.evaluate(() => (window as any).__prooflineFlush?.()).catch(() => {}),
-            new Promise((r) => setTimeout(r, FLUSH_TIMEOUT_MS).unref()),
-          ]),
-        ),
-      );
-      await p.waitForTimeout(300).catch(() => {});
+      await Promise.all(p.frames().map((f) => {
+        const flush = () => f.evaluate(() => (window as any).__prooflineFlush?.());
+        // A test's last click can load another document meanwhile: then the new one gets the last scan.
+        return atMost(flush().catch(flush), FLUSH_TIMEOUT_MS);
+      }));
+      // Messages of a frame arrive in order: once this one is answered, the recorder has every earlier one.
+      await Promise.all(p.frames().map((f) => atMost(f.evaluate((name) => (window as any)[name]?.({ type: 'flushed' }), BINDING_NAME), DELIVERY_TIMEOUT_MS)));
     }),
   );
 }
