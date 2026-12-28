@@ -29,7 +29,7 @@
 
 | Task | Decision | Recommendation |
 |---|---|---|
-| Schedule | Shadow DOM, iframes, config file and `merge` move from Sprint 4 to Sprint 5; Phase 1 exit moves to the end of week 5. | Yes. The leads asked to see trial runs; four features nobody has asked for would not move that. |
+| Schedule | Shadow DOM, iframes, config file and `merge` move from Sprint 4 to Sprint 5; Phase 1 exit moves to the end of week 5. | Yes. Fix what the trials proved wrong first. |
 | S4-T1 (S4-1) | In one view, elements with the same path, tag and role, whose names each come from a single test, become one element when there are 3+ names (`<role> per test (N seen)`). Tested when any of them was. Changes the denominator. | Yes. Same reasoning as learned `:param` (S2-T1) and list grouping (S3-T3). Names seen by 2+ tests (real, fixed labels) are never merged. |
 | S4-T2 (S4-2) | A trusted `pointerdown` on an element with `aria-haspopup` or `aria-expanded` counts as an interaction. Changes the definition of "tested". | Yes, only for those menu and disclosure triggers. A general `pointerdown` rule would also count drag starts. |
 | S4-T3 (S4-3) | Learned `:param`: (a) never learn the first path segment unless the values look generated (contain a digit, or have 20+ characters); (b) once a position is learned under a parent, apply it to every descendant view of that parent; (c) a test's own page (`/users/<that test's user>`) joins the learned view when its parent was learned. Changes views and the denominator. | Yes. (a) fixes the S3-12 over-match, (b) and (c) fix the epic-stack gaps. |

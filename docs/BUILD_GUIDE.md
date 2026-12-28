@@ -28,6 +28,7 @@ Proofline gives two numbers and a to-do list.
 Then **"Fix these first"**: the weakest tests (with file and line) and the pages with the most untouched elements.
 
 ### Why it can win
+- Cypress sells UI Coverage as a separate paid add-on. No Playwright equivalent was found. E2E mutation testing exists only as research prototypes.
 - One import change, no app changes, no account, runs offline. Enterprise security teams say yes faster.
 - The fault check is hard to fake. The numbers are reproducible: every finding has a replay command.
 - You are the ideal builder: 8 years of SDET work across Selenium, WebdriverIO and Playwright.
