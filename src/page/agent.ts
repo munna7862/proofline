@@ -883,9 +883,16 @@ export function proofAgent(opts: AgentOptions): void {
   const lastRows = new Map<string, Rows>();
   const reportedLists = new Set<string>();
   const scrolled = new Set<EventTarget>();
-  let interactedAt = -Infinity;
-  /** A click can scroll its target into view first: that scroll event can arrive just after the click. */
-  const SCROLL_AFTER_CLICK_MS = 50;
+  // A test scrolls a control into view before it clicks, and that scroll event can arrive after the
+  // click. It is then no news: whatever scrolled is still where it was at the interaction.
+  const offsetsAtInteraction = new Map<EventTarget, string>();
+  const offsetOf = (el: Element) => `${el.scrollTop},${el.scrollLeft}`;
+  const noteInteraction = (target: Element) => {
+    // From here on a change can be the interaction's doing.
+    scrolled.clear();
+    offsetsAtInteraction.clear();
+    for (let el: Element | null = target; el; el = composedParent(el)) offsetsAtInteraction.set(el === document.scrollingElement ? document : el, offsetOf(el));
+  };
 
   const noteReplacedRows = (view: string, rows: Rows) => {
     const previous = lastRows.get(view);
@@ -905,10 +912,13 @@ export function proofAgent(opts: AgentOptions): void {
   };
 
   const onScroll = (ev: Event) => {
-    if (!started || !ev.target || performance.now() - interactedAt < SCROLL_AFTER_CLICK_MS) return;
+    const target = ev.target;
+    if (!started || !target) return;
+    const scroller = target === document ? document.scrollingElement : target as Element;
+    if (!scroller || offsetsAtInteraction.get(target) === offsetOf(scroller)) return;
     // The app replaces rows in its own scroll handler, after this one: take stock of them first.
     if (!scrolled.size) flushPendingScan();
-    scrolled.add(ev.target);
+    scrolled.add(target);
   };
 
   const scan = (final = false, departing?: (el: Element) => boolean) => {
@@ -1080,9 +1090,7 @@ export function proofAgent(opts: AgentOptions): void {
     if (!target?.isConnected || target.ownerDocument !== document || typeof target.closest !== 'function') return;
     if ((!ev.isTrusted && !isFileFill(ev, target)) || !inVisibleFrame() || insideClosedRoot(target)) return;
     flushPendingScan();
-    // From here on a change can be the interaction's doing.
-    scrolled.clear();
-    interactedAt = performance.now();
+    noteInteraction(target);
     const el = closestInTree(target, opts.interactiveSelector);
     if (!el || isIgnored(el)) return;
     // Browsers deliver pointerdown to some children of disabled buttons even when clicks are suppressed.
