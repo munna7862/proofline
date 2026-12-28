@@ -63,7 +63,7 @@ jobs:
           git -c user.name=ci -c user.email=ci@localhost commit -qam "Proofline integration" && git show --stat | tail -4
           npx playwright install --with-deps chromium
           cp prisma/data.db /tmp/seeded.db
-          node ../proofline/scripts/compare-engines.ts --suite "$PWD" --cwd "$PWD" --engines "$PWD/../engines" --out "$PWD/../out" --rounds 4 --reset "cp /tmp/seeded.db prisma/data.db; rm -f prisma/data.db-journal other/cache.db*; git checkout -q -- ." -- --workers=1
+          node ../proofline/scripts/stress-2fa.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'raw-${{ matrix.suite }}-${{ matrix.part }}', path: out, retention-days: 14 }
