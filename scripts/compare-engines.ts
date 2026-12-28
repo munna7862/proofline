@@ -20,8 +20,8 @@ const { values, positionals } = parseArgs({
 });
 const { suite, cwd, engines, out } = values as Record<string, string>;
 const rounds = Number(values.rounds);
-const VARIANTS = ['off', 'old', 'new', 'paired'] as const;
-type Variant = (typeof VARIANTS)[number];
+type Variant = 'off' | 'old' | 'new' | 'paired';
+const VARIANTS = (process.env.VARIANTS ?? 'off,old,new,paired').split(',') as Variant[];
 interface Run { variant: Variant; round: number; records: TestCoverageRecord[]; early: TestCoverageRecord[]; time: Map<string, number>; status: Map<string, string>; wall: number }
 interface Suite { title: string; suites?: Suite[]; specs?: { id: string; title: string; file: string; tests: { status: string; results: { duration: number; status: string }[] }[] }[] }
 
@@ -86,13 +86,13 @@ for (const r of measured) {
 for (const [v, list] of byVariant) console.log(`${v.padEnd(6)} ${list.map(({ c }) => `${c.tested}/${c.total} (${c.score}%)`).join('  ')}`);
 
 const all = new Set([...byVariant.values()].flat().flatMap(({ rows }) => [...rows.keys()]));
-const count = (v: string, row: string) => byVariant.get(v)!.filter(({ rows }) => rows.has(row)).length;
-const tested = (v: string, row: string) => byVariant.get(v)!.filter(({ rows }) => rows.get(row)).length;
+const count = (v: string, row: string) => (byVariant.get(v) ?? []).filter(({ rows }) => rows.has(row)).length;
+const tested = (v: string, row: string) => (byVariant.get(v) ?? []).filter(({ rows }) => rows.get(row)).length;
 console.log('\nRows that are not in every run (runs that have it / runs where it is tested):');
 for (const row of [...all].sort()) {
-  const cells = ['old', 'new', 'early', 'paired'].map((v) => [count(v, row), tested(v, row)] as const);
+  const cells = [...byVariant.keys()].map((v) => [count(v, row), tested(v, row)] as const);
   if (cells.every(([n, t]) => n === rounds && t === cells[0]![1])) continue;
-  console.log(`  ${cells.map(([n, t], i) => `${['old', 'new', 'early', 'paired'][i]} ${n}/${t}`).join('  ')}  ${row}`);
+  console.log(`  ${cells.map(([n, t], i) => `${[...byVariant.keys()][i]} ${n}/${t}`).join('  ')}  ${row}`);
 }
 
 console.log('\nWhat the extra 300 ms added in the same test run (paired runs, every test):');
