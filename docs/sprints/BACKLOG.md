@@ -68,6 +68,6 @@ Drafted in [SPRINT_10.md](SPRINT_10.md).
 - Menus that open with CSS `:hover` alone can lose links (needs approval: adds controls to the denominator). Tried the same day: a test hovers, waits and clicks "Sale"; "New arrivals" beside it is not listed as untouched, because nothing in the page's structure changed and the agent did not look again before the click left the page. Hovering without leaving the page lists both. Proposal: also look at the page on every trusted click, before the click acts. That sees the open menu and needs no timer. Demo page and ground truth with it
 - Turbo-stream aware body operators for React Router/Remix `.data` (S2 candidate #8). The limitation is documented in the README and quickstart since 2026-12-27; build it when a user on such an app asks
 - Learned `:param` for API endpoints (per-user endpoints reached) and stop-on-first-failure fault run option (unscheduled items from Sprint 6 draft)
-- End each test faster: built, in a draft PR for the founder to decide (it can change the denominator on some suites). Before merging: two runs each on Buggy Books and Epic Stack, old against new, with the same denominators or an explained difference
+- [x] End each test faster (founder approved 2026-12-28, PR #56); old against new on Buggy Books and Epic Stack in `STATUS.md`
 - S3-9 never-enabled list flicker between runs: accepted as is (outside the score); revisit if a user reports it
 - 5 more validation conversations: follow S1-T5 replies, no fixed sprint
