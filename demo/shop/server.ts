@@ -659,7 +659,9 @@ document.querySelectorAll('#posts a').forEach((a) => a.addEventListener('click',
 // moment later while the page jumps to the top, posts that scrolling adds, a banner that changes by itself,
 // and appointments on a tall calendar. /archive/feed is one list that scrolls with the window. /archive/layout
 // has ordinary boxes much taller than the alike controls in them: a sidebar stretched to the height of an
-// article, a menu that scrolls by itself inside another one, and cards above long content.
+// article, a menu that scrolls by itself inside another one, and cards above long content. /archive/inline has
+// sizes written into the page that reserve nothing: tiles placed in a box of their full height, pinned panels side
+// by side, placeholders for cards on their way, and filters built like the one real list on that page.
 // Names are words, because names that differ only in digits already count as one.
 // Outside the demo's own numbers: only the check in scripts/calibrate.ts opens these pages.
 const VIRTUAL_LISTS = `
@@ -750,6 +752,25 @@ const LAYOUT_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <div id="root"><nav class="side">${menuOf('Buy')}</nav>
 <main><div class="page"><div class="section"><button>Save profile</button></div><div class="section"><button>Change password</button></div><div class="section"><button>Delete account</button></div><div style="height:3000px"><p>A long article</p></div></div></main>
 <aside><nav class="sticky">${menuOf('About')}</nav></aside></div>
+</body></html>`;
+const block = (id: string, height: number, content: string) => `<h2 id="${id}">${id}</h2><div style="position:relative;height:${height}px">${content}</div>`;
+const buttons = (word: string, count: number, style: (i: number) => string) =>
+  NAMES.slice(0, count).map((name, i) => `<div style="${style(i)}"><button>${word} ${name}</button></div>`).join('');
+const INLINE_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Inline sizes</title></head><body>
+<div><div style="height:240px;overflow:auto" data-list><div style="height:40000px;position:relative"></div></div></div>
+<div><div><div>${buttons('Filter', 3, () => '')}</div></div></div>
+${block('tiles', 3120, buttons('Tile', 24, (i) => `position:absolute;height:250px;left:${i % 2 * 210}px;top:${(i >> 1) * 260}px`))}
+${block('panels', 3000, `<div style="display:flex">${buttons('Panel', 5, () => 'height:700px;width:100px')}</div>`)}
+<h2 id="loading">loading</h2><div>${buttons('Loaded', 8, () => 'height:200px')}${'<div style="height:200px"></div>'.repeat(12)}</div>
+<script>
+${VIRTUAL_LISTS}
+const list = document.querySelector('[data-list]');
+const draw = () => {
+  list.firstElementChild.innerHTML = numbers(list.scrollTop).map((n) => '<div style="position:absolute;height:40px;top:' + n * ROW + 'px"><button>Entry ' + words(n) + '</button></div>').join('');
+};
+list.addEventListener('scroll', draw);
+draw();
+</script>
 </body></html>`;
 
 // Tip of the day from GET /api/tips. The page marks data-state="ok" on any successful response,
@@ -855,6 +876,7 @@ export function startShop(port = Number(process.env.PORT ?? 4173)): Promise<Serv
     if (url.pathname === '/archive') return res.end(ARCHIVE_PAGE);
     if (url.pathname === '/archive/feed') return res.end(FEED_PAGE);
     if (url.pathname === '/archive/layout') return res.end(LAYOUT_PAGE);
+    if (url.pathname === '/archive/inline') return res.end(INLINE_PAGE);
     if (url.pathname === '/community') return res.end(communityPage(posts));
     if (url.pathname === '/users/links') {
       const username = escapeHtml(url.searchParams.get('user') ?? 'guest');

@@ -272,6 +272,7 @@ export function aggregateCoverage(all: TestCoverageRecord[], opts: AggregateOpti
   const elements = new Map<string, Map<string, ElementCoverage>>();
   const observedByView = new Map<string, NameObservations>();
   const virtualLists = new Map<string, Set<string>>();
+  const virtualListOf = new Map<ElementCoverage, string>();
   for (const rec of records) {
     for (const [view, lists] of Object.entries(rec.virtualLists ?? {})) {
       virtualLists.set(view, new Set([...(virtualLists.get(view) ?? []), ...lists]));
@@ -297,9 +298,8 @@ export function aggregateCoverage(all: TestCoverageRecord[], opts: AggregateOpti
       const observed = observedByView.get(view) ?? {
         locationsByKey: new Map(), testsByLocation: new Map(), pathsWithPositions: new Set<string>(),
       };
-      for (const { rows, ...info } of els) {
-        const virtual = info.list ? undefined : rows?.filter((row) => virtualLists.get(view)?.has(row)).sort()[0];
-        const el: ElementInfo = virtual ? { ...info, list: virtual } : info;
+      for (const { rows, ...el } of els) {
+        const virtual = el.list ? undefined : rows?.filter((row) => virtualLists.get(view)?.has(row)).sort()[0];
         if (ignored(el.key)) continue;
         if (el.position !== undefined) observed.pathsWithPositions.add(displayLocation(el));
         const location = elementLocation(el);
@@ -312,13 +312,11 @@ export function aggregateCoverage(all: TestCoverageRecord[], opts: AggregateOpti
         testsByName.set(el.name, tests);
         observed.testsByLocation.set(location, testsByName);
         const prev = map.get(el.key);
-        const kept = !prev || (prev.disabled && !el.disabled) ? { ...el, tested: false, testedBy: [] } : prev;
-        // A test that saw fewer than three rows could not tell that they are rows. Of two
-        // virtualized lists a row takes the first by name, whichever record comes first.
-        if (prev && (virtual || !kept.list)) {
-          const list = [prev.list, el.list].filter((name) => name !== undefined).sort()[0];
-          if (list) kept.list = list;
-        }
+        const kept: ElementCoverage = !prev || (prev.disabled && !el.disabled) ? { ...el, tested: false, testedBy: [] } : prev;
+        // Of two virtualized lists a row takes the first by name, whichever record comes first. A
+        // test that saw fewer than three rows could not tell, so one record is enough.
+        const name = [virtual, prev && virtualListOf.get(prev)].filter((list) => list !== undefined).sort()[0];
+        if (name) virtualListOf.set(kept, name);
         map.set(el.key, kept);
       }
       elements.set(view, map);
@@ -357,7 +355,7 @@ export function aggregateCoverage(all: TestCoverageRecord[], opts: AggregateOpti
 
   const views: ViewCoverage[] = [...elements.entries()]
     .map(([view, map]) => {
-      const all = [...map.values()];
+      const all = [...map.values()].map((e) => e.list || !virtualListOf.has(e) ? e : { ...e, list: virtualListOf.get(e)! });
       const els = groupPerTestNames(groupListItems(all.filter((e) => !e.disabled)), observedByView.get(view)!)
         .sort((a, b) => Number(a.tested) - Number(b.tested) || a.key.localeCompare(b.key));
       const neverEnabled: ElementInfo[] = all
