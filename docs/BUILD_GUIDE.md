@@ -317,9 +317,6 @@ Run `/plan-sprint` at the end of each week; the Product Owner persona cuts scope
 
 **Signal to keep going:** 3 of 10 QA leads say "I'd run this on my suite this week."
 
-**DM template (LinkedIn):**
-> Hi <name>, I'm an SDET building a small tool for Playwright suites. It breaks your APIs on purpose during a test run and shows which tests still pass. On a demo app, one test "passed" through 8 different faults. Screenshot attached. Would you try it on your suite if it took one import change? Not selling anything yet, just checking if this is useful.
-
 **Launch (week 6):** findings from a public suite (shared with maintainers first, lead with what they do well), a 60-second video, posts on LinkedIn, dev.to, r/QualityAssurance, r/softwaretesting and Playwright community channels, plus free "suite check" calls for the first 20 teams.
 
 **Pricing hypothesis** (validate in calls):
@@ -342,8 +339,6 @@ Open-core boundary: anything one developer needs on a laptop is free; anything a
 | Week 2 | 10 conversations, 3 "I'd try it" |
 | Week 6 | Published; 100 GitHub stars or 300 weekly npm downloads |
 | Week 12 | 3 paying teams |
-| Month 6 | ₹1 lakh monthly recurring revenue |
-| Month 12 | ₹5 lakh monthly recurring revenue, if the product keeps proving itself |
 
 These are targets for a bet, not promises. The milestones exist so you can decide early whether to push harder, change direction, or move on.
 

@@ -69,4 +69,3 @@
 | Week 2 | 10 validation conversations, 3 "I'd try this on my suite" |
 | Week 6 | Published; 100 GitHub stars or 300 weekly npm downloads |
 | Week 12 | 3 paying teams |
-| Month 6 | ₹1 lakh monthly recurring revenue |

@@ -10,9 +10,6 @@
 
 ## Validation (week 1–2)
 
-**Template A, LinkedIn DM to a QA lead (edit, keep it short):**
-> Hi <name>, I'm an SDET building a small tool for Playwright suites. It breaks your APIs on purpose during a test run and shows which tests still pass. On a demo app, one test "passed" through 8 different faults. Screenshot attached. Would you try it on your suite if it took one import change? Not selling anything yet, just checking if this is useful.
-
 **Questions for calls (15 minutes):**
 1. How do you decide today whether a test is a good test?
 2. When did a bug last reach production even though tests were green? What happened?
