@@ -447,17 +447,18 @@ const tests: DemoTest[] = [
  */
 async function checkScrollingLists(browser: Browser, expected: { elements: string[]; tested: string[] }): Promise<string[]> {
   const scrollTo = (page: Page, id: string, top: number) => page.locator(id).evaluate((el, y) => { el.scrollTop = y; }, top);
+  const words = (n: number) => String(n).split('').map((d) => 'zero one two three four five six seven eight nine'.split(' ')[Number(d)]).join(' ');
   const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click({ timeout: 2000 });
   const everywhereElse = async (page: Page) => {
     await scrollTo(page, '#posts', 200);
     await press(page, 'Next page');
-    await page.getByRole('button', { name: 'Result 6' }).waitFor({ timeout: 2000 });
+    await page.getByRole('button', { name: 'Result six' }).waitFor({ timeout: 2000 });
   };
   const jump = (order: number) => async (page: Page) => {
     await scrollTo(page, '#orders', order * 40);
-    await press(page, `Order ${order}`);
+    await press(page, `Order ${words(order)}`);
     await scrollTo(page, '#messages', order * 40);
-    await press(page, `Message ${order}`);
+    await press(page, `Message ${words(order)}`);
     await everywhereElse(page);
   };
   const ways: Record<string, ((page: Page) => Promise<void>)[]> = {
@@ -469,8 +470,8 @@ async function checkScrollingLists(browser: Browser, expected: { elements: strin
         await scrollTo(page, '#messages', step * 4000);
         await page.waitForTimeout(300);
       }
-      await press(page, 'Order 500');
-      await press(page, 'Message 500');
+      await press(page, 'Order five zero zero');
+      await press(page, 'Message five zero zero');
       await everywhereElse(page);
     }],
     'the mouse wheel': [async (page) => {
@@ -483,7 +484,7 @@ async function checkScrollingLists(browser: Browser, expected: { elements: strin
       await everywhereElse(page);
     }],
     'one test that scrolls and one that does not': [jump(500), async (page) => {
-      await press(page, 'Order 1');
+      await press(page, 'Order one');
     }],
   };
   const failures: string[] = [];

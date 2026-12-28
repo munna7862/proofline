@@ -24,9 +24,9 @@
     "elements": [
       "button|in list|div#orders > div > div.row > button", "button|in list|div#messages > div > div.slot > button",
       "button|Buy kurta|", "button|Buy tiffin box|", "button|Buy water bottle|",
-      "button|Post 0|", "button|Post 1|", "button|Post 2|", "button|Post 3|", "button|Post 4|", "button|Post 5|",
-      "button|Post 6|", "button|Post 7|", "button|Post 8|", "button|Post 9|", "button|Post 10|", "button|Post 11|",
-      "button|Result 1|", "button|Result 2|", "button|Result 3|", "button|Result 4|", "button|Result 5|", "button|Result 6|",
+      "button|Post zero|", "button|Post one|", "button|Post two|", "button|Post three|", "button|Post four|", "button|Post five|",
+      "button|Post six|", "button|Post seven|", "button|Post eight|", "button|Post nine|", "button|Post one zero|", "button|Post one one|",
+      "button|Result one|", "button|Result two|", "button|Result three|", "button|Result four|", "button|Result five|", "button|Result six|",
       "button|Next page|"
     ],
     "tested": ["button|in list|div#orders > div > div.row > button", "button|in list|div#messages > div > div.slot > button", "button|Next page|"]

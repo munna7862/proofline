@@ -655,6 +655,7 @@ document.querySelectorAll('#posts a').forEach((a) => a.addEventListener('click',
 // Rows built from plain divs, without list markup. Only the first two lists replace their rows as they
 // scroll, one with new elements and one by writing into the same ones: each must count as one control.
 // Cards that never change, results a click replaces and posts that scrolling only adds to stay separate.
+// Names are words, because names that differ only in digits already count as one.
 // Outside the demo's own numbers: only the scrolling check in scripts/calibrate.ts opens it.
 const ARCHIVE_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Archive</title>
 <style>.box{height:240px;width:300px;overflow:auto;position:relative}.row,.slot{position:absolute;height:40px}.post{height:60px}</style></head><body>
@@ -668,6 +669,8 @@ const ARCHIVE_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"
 <p id="opened"></p>
 <script>
 const byId = (id) => document.getElementById(id);
+const DIGITS = 'zero one two three four five six seven eight nine'.split(' ');
+const words = (n) => String(n).split('').map((d) => DIGITS[d]).join(' ');
 const open = (e) => { if (e.target.closest('button')) byId('opened').textContent = e.target.textContent; };
 document.body.addEventListener('click', open);
 const visibleFrom = (box) => Math.max(0, Math.floor(box.scrollTop / 40) - 3);
@@ -685,7 +688,7 @@ const drawOrders = () => {
     row.className = 'row';
     row.dataset.n = n;
     row.style.top = n * 40 + 'px';
-    row.innerHTML = '<button>Order ' + n + '</button>';
+    row.innerHTML = '<button>Order ' + words(n) + '</button>';
     inner.append(row);
   }
 };
@@ -696,16 +699,16 @@ messages.firstElementChild.innerHTML = '<div class="slot"><button></button></div
 const drawMessages = () => messages.querySelectorAll('.slot').forEach((slot, i) => {
   const n = visibleFrom(messages) + i;
   slot.style.transform = 'translateY(' + n * 40 + 'px)';
-  slot.firstElementChild.textContent = 'Message ' + n;
+  slot.firstElementChild.textContent = 'Message ' + words(n);
 });
 messages.addEventListener('scroll', drawMessages);
 drawMessages();
 const posts = byId('posts');
-const addPosts = () => { for (let i = 0; i < 6; i++) posts.insertAdjacentHTML('beforeend', '<div class="post"><button>Post ' + posts.children.length + '</button></div>'); };
+const addPosts = () => { for (let i = 0; i < 6; i++) posts.insertAdjacentHTML('beforeend', '<div class="post"><button>Post ' + words(posts.children.length) + '</button></div>'); };
 posts.addEventListener('scroll', () => { if (posts.children.length < 12) addPosts(); });
 addPosts();
 let page = 0;
-const drawResults = () => { byId('results').innerHTML = [1, 2, 3].map((n) => '<div class="result"><button>Result ' + (page * 3 + n) + '</button></div>').join(''); };
+const drawResults = () => { byId('results').innerHTML = [1, 2, 3].map((n) => '<div class="result"><button>Result ' + words(page * 3 + n) + '</button></div>').join(''); };
 byId('next').addEventListener('click', () => { page++; drawResults(); });
 drawResults();
 </script>
