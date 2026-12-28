@@ -442,7 +442,8 @@ test('only passing tests count; a record with no status still counts', () => {
   assert.equal(s.testsExcluded, 2);
 });
 
-const orderRow = (name: string, row: string): ElementInfo => ({ key: `button|${name}|`, tag: 'button', role: 'button', name, path: 'div > button', row });
+// Each at its own position, as on a page: names at one shared position would group as per-test names.
+const orderRow = (name: string, row: string): ElementInfo => ({ key: `button|${name}|`, tag: 'button', role: 'button', name, path: 'div > button', position: `div:${name}`, row });
 const LIST = 'div#orders > div.row > button';
 const onOrders = (testId: string, view: string, names: string[], more: Partial<TestCoverageRecord> = {}): TestCoverageRecord =>
   ({ testId, title: testId, file: 'f', line: 1, views: [view], inventory: { [view]: names.map((n) => orderRow(n, LIST)) }, interactions: {}, ...more });
