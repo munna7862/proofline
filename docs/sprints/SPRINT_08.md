@@ -12,7 +12,7 @@
 | Task | Decision | Recommendation |
 |---|---|---|
 | S8-T1 | Unscoped `proofline` on npm belongs to an unrelated package (`README.md`). Founder picked **`proofline-pw`** (2026-12-05). | Done: `package.json`, exports, `src/cli.ts`, `demo/`, `README.md`, and docs updated to `proofline-pw` before `npm publish`. |
-| S8-T3 | Which public Playwright repository to feature in the launch write-up, and maintainer sign-off before publishing. | Start from the verified trial findings (shared privately with maintainers first per `docs/GO_TO_MARKET.md`), never mocking the project. |
+| S8-T3 | Which public Playwright repository to feature in the launch write-up, and maintainer sign-off before publishing. | Start from the verified trial findings (shared privately with maintainers first), never mocking the project. |
 
 ## Tasks
 
@@ -31,7 +31,7 @@
 - [ ] **S8-T3 Public suite findings write-up (2.5 h)** — drafted outside this repository from the logged trial results: Epic Stack for what a strong suite catches (19 of 19, nothing slipped), and our own Buggy Books for the gaps. Buggy Books re-run on 2026-12-26 with 0.1.1 from npm, slipped faults replayed (see `STATUS.md`). **Left (founder):** show the Epic Stack part to its maintainers, then publish.
   Accept:
   - Findings write-up drafted from a public Playwright suite run (leading with what the suite already catches, then real gaps with `replay` verification).
-  - Shared privately with the repo maintainers before publication (`docs/GO_TO_MARKET.md`).
+  - Shared privately with the repo maintainers before publication.
 
 - [ ] **S8-T4 Launch posts & suite-check outreach (1.5 h)** — posts drafted. **Left (founder):** publish them and log the first feedback.
   Accept:

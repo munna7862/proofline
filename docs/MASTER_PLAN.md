@@ -20,14 +20,13 @@
 | 2. Fault check, real world | 3–5 | `proofline scan` gives trustworthy results on real suites | Scan finishes under 20 min on a 100-test suite with defaults; "no visible effect" triage cuts noise; replay works |
 | 3. Launch 0.1 | 6 | Public, installable, findable | npm package published; README + docs site on GitHub Pages; launch post with real findings from a public repo |
 | 4. VS Code Lens | 7–8 | Findings show up where people write tests | Extension on VS Code Marketplace and Open VSX; lens shows "caught X of Y faults" with replay |
-| 5. First revenue | 9–12 | Paying teams | Pro features shipped behind offline license keys; payments live; 3 paying teams; 1 case study |
+| 5. First revenue | 9–12 | Paying teams | Pro features shipped behind offline license keys; payments live; 1 case study |
 | 6. Expand | Month 4+ | Grow the engine into more products | Resilience score, WebdriverIO adapter, "migration with proof" service, TestPulse dashboard integration |
 
 ## Phase details
 
 ### Phase 0: Foundations and validation (week 1)
 - Verify the starter on your machine (Sprint 1, tasks 1–3).
-- Validation: send the demo report screenshot to 15–20 QA leads. Ask one question: "Would you run this on your suite, and what would you pay for it on CI?"
 - Decide the name after checking npm, GitHub and a trademark search. "Proofline" is a working name.
 
 ### Phase 1: UI coverage, real world (weeks 1–3)
@@ -59,7 +58,7 @@
 ### Phase 6: Expand (month 4+)
 - Resilience score: same injection engine, different question: does the app show a useful error, a retry, no blank screens?
 - WebdriverIO adapter (engine stays unchanged; adapter attaches via CDP).
-- "Migration with proof": fixed-price Selenium-to-Playwright migrations where the fault check proves the new suite catches what the old one did. Needs written employer approval while employed.
+- "Migration with proof": fixed-price Selenium-to-Playwright migrations where the fault check proves the new suite catches what the old one did.
 - Hosted dashboard in TestPulse for teams.
 
 ## Success metrics
@@ -68,4 +67,3 @@
 |---|---|
 | Week 2 | 10 validation conversations, 3 "I'd try this on my suite" |
 | Week 6 | Published; 100 GitHub stars or 300 weekly npm downloads |
-| Week 12 | 3 paying teams |

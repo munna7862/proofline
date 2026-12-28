@@ -59,7 +59,7 @@ Drafted in [SPRINT_10.md](SPRINT_10.md).
 - After it, a week or two after the launch posts (S8-T4): a post about the extension on its own (founder)
 
 ## Sprints 11–14: First revenue
-- PR baseline gate, history, offline license keys, payments, onboarding call script, first 3 paying teams
+- PR baseline gate, history, offline license keys, payments, onboarding call script
 
 ## Backlog (Phase 2+)
 - Lens: a scan in a folder beside the tests (`npx proofline scan` run from a sibling folder) or in a custom `PROOFLINE_DIR` is not found; add when a user reports it
