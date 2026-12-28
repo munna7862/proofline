@@ -30,7 +30,7 @@ jobs:
           }
           (cd proofline && npm ci --no-audit --no-fund --silent)
           pack old 77240dc
-          pack new 4bb0cdbccee997bf809e181c2a060f78280aaa37
+          pack new c5436d1e67835c667831aa2b0cf12c976ae9e84e
           cp -r engines/new engines/paired
           node proofline/scripts/make-paired.mjs engines/paired/dist/playwright/index.js
       - if: matrix.suite == 'buggy-books'
