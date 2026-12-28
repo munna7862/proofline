@@ -7,7 +7,7 @@ Proofline checks whether your Playwright tests would actually catch a broken app
 - **UI coverage**: which buttons, links and inputs your tests interact with, page by page. Only passing tests count.
 - **Fault check**: Proofline breaks each API call your tests depend on (server error, network failure, empty result, wrong numbers, missing text), re-runs only the tests that make that call, and lists the tests that stay green while the app is broken.
 
-Everything runs locally. Nothing is sent anywhere.
+Everything runs on your machine or CI runner, and Proofline makes no network calls of its own. In GitHub Actions, it also adds its results to the job summary, which anyone who can open the run can read. That includes page paths and names of untouched controls and, after a fault check, API paths and test names.
 
 Watch it: [60 seconds](https://munna7862.github.io/proofline/#demo) or [every step in two minutes](https://munna7862.github.io/proofline/quickstart.html#demo).
 

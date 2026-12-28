@@ -25,8 +25,8 @@ Signal to proceed: 3 of 10 say "I'd run it on my suite this week".
 | Plan | Price | For | Includes |
 |---|---|---|---|
 | Community | Free, MIT | Individuals | Coverage, fault check, HTML report, CLI gate, VS Code lens |
-| Pro | $29 / ₹1,999 per repo per month | Teams starting out | PR gate vs main baseline, trend history, shard merge, AI fix suggestions |
-| Team | $199 / ₹14,999 per month | Several repos | Hosted dashboard (TestPulse), Slack/Teams alerts, 10 repos |
+| Pro | Not decided | Teams starting out | PR gate vs main baseline, trend history, shard merge, AI fix suggestions |
+| Team | Not decided | Several repos | Hosted dashboard (TestPulse), Slack/Teams alerts, 10 repos |
 | Enterprise | Custom | Regulated orgs | Self-hosted, audit export, SSO, support SLA |
 
 ## Launch (week 6)

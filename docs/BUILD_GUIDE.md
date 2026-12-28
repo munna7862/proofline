@@ -327,8 +327,8 @@ Run `/plan-sprint` at the end of each week; the Product Owner persona cuts scope
 | Plan | Price | Includes |
 |---|---|---|
 | Community | Free, MIT | Coverage, fault check, HTML report, CLI gate, VS Code lens |
-| Pro | $29 / ₹1,999 per repo per month | PR gate vs main baseline, history, shard merge, AI fix suggestions |
-| Team | $199 / ₹14,999 per month | Hosted dashboard (TestPulse), alerts, 10 repos |
+| Pro | Not decided | PR gate vs main baseline, history, shard merge, AI fix suggestions |
+| Team | Not decided | Hosted dashboard (TestPulse), alerts, 10 repos |
 | Enterprise | Custom | Self-hosted, audit export, SSO, support SLA |
 
 Open-core boundary: anything one developer needs on a laptop is free; anything a team needs to govern quality over time is paid.
