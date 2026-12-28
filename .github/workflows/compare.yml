@@ -1,0 +1,69 @@
+# Temporary, only on this branch: scores and time with the current end-of-test wait and with PR #56.
+name: compare-engines
+on:
+  push:
+    branches: [tmp/compare-speed-up]
+permissions:
+  contents: read
+jobs:
+  compare:
+    name: ${{ matrix.suite }} ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [buggy-books, epic-stack]
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: proofline, persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build both engines
+        run: |
+          pack() { # name, commit
+            git -C proofline worktree add -q "$PWD/src-$1" "$2"
+            ln -s "$PWD/proofline/node_modules" "src-$1/node_modules"
+            (cd "src-$1" && npm run build --silent)
+            mkdir -p "engines/$1" && cp -r "src-$1/dist" "src-$1/package.json" "engines/$1/"
+          }
+          (cd proofline && npm ci --no-audit --no-fund --silent)
+          pack old 77240dc
+          pack new bc81551
+          cp -r engines/new engines/paired
+          node proofline/scripts/make-paired.mjs engines/paired/dist/playwright/index.js
+      - if: matrix.suite == 'buggy-books'
+        uses: actions/checkout@v4
+        with: { repository: munna7862/buggy-books, ref: 82e76312c0a001e8ba85ff2edbe1ffe077701dd9, path: suite, persist-credentials: false }
+      - if: matrix.suite == 'epic-stack'
+        uses: actions/checkout@v4
+        with: { repository: epicweb-dev/epic-stack, ref: 8473afd804b66dba6a23f317908dc35d1535e90d, path: suite, persist-credentials: false }
+      - name: Buggy Books
+        if: matrix.suite == 'buggy-books'
+        env: { JWT_SECRET: ci-test-secret-do-not-use-in-production, VITE_API_URL: 'http://127.0.0.1:4000/api', TZ: Australia/Adelaide, ENVIRONMENT: LOCAL }
+        run: |
+          cd suite
+          npm ci --no-audit --no-fund --silent
+          npm run build --workspace=buggy-books-backend && npm run build --workspace=frontend
+          sed -i "s#import { test as base, expect, APIRequestContext } from '@playwright/test';#import { test as base, expect } from 'proofline-pw/playwright';\nimport type { APIRequestContext } from '@playwright/test';#" playwright-e2e/src/core/base/base.fixture.ts
+          sed -i "s#'@playwright/test'#'proofline-pw/playwright'#" playwright-e2e/src/tests/auth.setup.ts
+          git -c user.name=ci -c user.email=ci@localhost commit -qam "Proofline integration" && git show --stat | tail -4
+          npx playwright install --with-deps chromium
+          node ../proofline/scripts/compare-engines.ts --suite "$PWD" --cwd "$PWD/playwright-e2e" --engines "$PWD/../engines" --out "$PWD/../out" --rounds 4 --reset "git checkout -q -- ." -- --config=src/config/playwright.config.ts --project=chromium
+      - name: Epic Stack
+        if: matrix.suite == 'epic-stack'
+        run: |
+          cd suite
+          cp .env.example .env
+          npm ci --no-audit --no-fund --silent
+          npx prisma migrate deploy && npx prisma generate --sql && npx prisma migrate reset --force
+          npm run build
+          sed -i "s#import { test as base, type Response } from '@playwright/test'#import { test as base } from 'proofline-pw/playwright'\nimport { type Response } from '@playwright/test'#" tests/playwright-utils.ts
+          git -c user.name=ci -c user.email=ci@localhost commit -qam "Proofline integration" && git show --stat | tail -4
+          npx playwright install --with-deps chromium
+          cp prisma/data.db /tmp/seeded.db
+          node ../proofline/scripts/compare-engines.ts --suite "$PWD" --cwd "$PWD" --engines "$PWD/../engines" --out "$PWD/../out" --rounds 4 --reset "cp /tmp/seeded.db prisma/data.db; rm -f prisma/data.db-journal other/cache.db*; git checkout -q -- ." -- --workers=1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'raw-${{ matrix.suite }}-${{ matrix.part }}', path: out, retention-days: 14 }
