@@ -517,6 +517,8 @@ export function proofAgent(opts: AgentOptions): void {
   // value `list` would have if they were list items, and whether they are a virtualized list.
   // The outermost such siblings within reach name it, so that several alike buttons in a row do not.
   const MIN_ROWS = 3;
+  /** Rows can carry generated ids (row-17). Boxes with ids of their own (orders, messages) are not rows of each other. */
+  const kindOf = (el: Element) => `${shapeOf(el)}#${(el.getAttribute('id') ?? '').replace(/[0-9a-f]{8,}|\d+/gi, '#')}`;
   const rowsInSnapshot = () => {
     const shapes = new Map<Element, Map<string, { rows: Element[]; virtual?: boolean }>>();
     const alike = (item: Element, parent: Element) => {
@@ -524,13 +526,14 @@ export function proofAgent(opts: AgentOptions): void {
       if (!byShape) {
         byShape = new Map();
         for (const child of parent.children) {
-          const group = byShape.get(shapeOf(child));
+          const kind = kindOf(child);
+          const group = byShape.get(kind);
           if (group) group.rows.push(child);
-          else byShape.set(shapeOf(child), { rows: [child] });
+          else byShape.set(kind, { rows: [child] });
         }
         shapes.set(parent, byShape);
       }
-      return byShape.get(shapeOf(item))!;
+      return byShape.get(kindOf(item))!;
     };
     return (el: Element): { row: string; virtual: boolean } | undefined => {
       try {
