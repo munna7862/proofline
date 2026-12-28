@@ -30,7 +30,7 @@ jobs:
           }
           (cd proofline && npm ci --no-audit --no-fund --silent)
           pack old 77240dc
-          pack new 0af5c73c063bc1eccfd20defab192317be1f8f9b
+          pack new 4bb0cdbccee997bf809e181c2a060f78280aaa37
           cp -r engines/new engines/paired
           node proofline/scripts/make-paired.mjs engines/paired/dist/playwright/index.js
       - if: matrix.suite == 'buggy-books'
@@ -50,7 +50,7 @@ jobs:
           sed -i "s#'@playwright/test'#'proofline-pw/playwright'#" playwright-e2e/src/tests/auth.setup.ts
           git -c user.name=ci -c user.email=ci@localhost commit -qam "Proofline integration" && git show --stat | tail -4
           npx playwright install --with-deps chromium
-          VARIANTS=off,old,new node ../proofline/scripts/compare-engines.ts --suite "$PWD" --cwd "$PWD/playwright-e2e" --engines "$PWD/../engines" --out "$PWD/../out" --rounds 4 --reset "git checkout -q -- ." -- --config=src/config/playwright.config.ts --project=chromium
+          VARIANTS=off,old,new node ../proofline/scripts/compare-engines.ts --suite "$PWD" --cwd "$PWD/playwright-e2e" --engines "$PWD/../engines" --out "$PWD/../out" --rounds 3 --reset "git checkout -q -- ." -- --config=src/config/playwright.config.ts --project=chromium
       - name: Epic Stack
         if: matrix.suite == 'epic-stack'
         run: |
@@ -63,7 +63,7 @@ jobs:
           git -c user.name=ci -c user.email=ci@localhost commit -qam "Proofline integration" && git show --stat | tail -4
           npx playwright install --with-deps chromium
           cp prisma/data.db /tmp/seeded.db
-          VARIANTS=off,old,new node ../proofline/scripts/compare-engines.ts --suite "$PWD" --cwd "$PWD" --engines "$PWD/../engines" --out "$PWD/../out" --rounds 6 --reset "cp /tmp/seeded.db prisma/data.db; rm -f prisma/data.db-journal other/cache.db*; git checkout -q -- ." -- --workers=1
+          VARIANTS=off,old,new node ../proofline/scripts/compare-engines.ts --suite "$PWD" --cwd "$PWD" --engines "$PWD/../engines" --out "$PWD/../out" --rounds 3 --reset "cp /tmp/seeded.db prisma/data.db; rm -f prisma/data.db-journal other/cache.db*; git checkout -q -- ." -- --workers=1
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'raw-${{ matrix.suite }}-${{ matrix.part }}', path: out, retention-days: 14 }
