@@ -14,7 +14,7 @@
 | Task | Decision | Recommendation |
 |---|---|---|
 | S10-T2 | The publisher id. It is part of the extension's address and cannot be changed after it is created. | `munna7862`, the same name as on GitHub, unless you want a product name such as `proofline` and it is free in both stores. |
-| S10-T1 | Whether 0.1.2 goes out before the extension. | Yes. It is small (`startedAt` only) and closes that gap. |
+| S10-T1 | Whether 0.1.2 goes out before the extension. | Yes. It is small (`startedAt` and the shorter wait after each test) and closes that gap. |
 
 ## Tasks
 

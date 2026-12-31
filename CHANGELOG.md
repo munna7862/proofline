@@ -2,9 +2,10 @@
 
 Versions follow [semver](https://semver.org/). While Proofline is 0.x, a minor version may change options or the report layout.
 
-## Unreleased
+## 0.1.2
 
-- UI coverage adds about 0.1 seconds to a test instead of 0.3 to 0.4: Proofline no longer waits a fixed time after each test. Controls and pages that appear only after a test's last step may no longer be listed. On apps that draw late, the total can fall and the score rise.
+- UI coverage adds about 0.1 seconds to a test instead of 0.3 to 0.4 (100 short tests on a GitHub runner; more on larger apps, or when a test ends right after a route change): Proofline no longer waits a fixed time after each test. Controls and pages that appear only after a test's last step may no longer be listed. On apps that draw late, the total can fall and the score rise.
+- When a test ends while its page is still loading or changing route, Proofline now waits for it, up to 1.2 seconds, so the controls there are counted.
 - `proofline scan` records when it started (`startedAt` in `proof-summary.json`), so the VS Code extension can tell that a test file changed since.
 
 ## 0.1.1
