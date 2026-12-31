@@ -87,6 +87,21 @@ test('renamed fields retain position ambiguity and prior interactions', () => {
   assert.deepEqual(record.interactions['/'], ['textbox|Password|']);
 });
 
+test('a virtualized list is recorded once per view, and a record without one stays as it was', () => {
+  const r = new CoverageRecorder();
+  assert.equal('virtualLists' in r.toRecord(ref), false);
+  for (const view of ['/a', '/a', '/b']) r.handle({ type: 'virtual-list', view, list: 'div > div.row > button' });
+  assert.deepEqual(r.toRecord(ref).virtualLists, { '/a': ['div > div.row > button'], '/b': ['div > div.row > button'] });
+});
+
+test('a row first seen without its siblings keeps the value it gets later', () => {
+  const r = new CoverageRecorder();
+  const row = 'div > div.row > button';
+  r.handle({ type: 'inventory', view: '/', elements: [btn()] });
+  r.handle({ type: 'inventory', view: '/', elements: [{ ...btn(), rows: [row] }] });
+  assert.deepEqual(r.toRecord(ref).inventory['/']![0]!.rows, [row]);
+});
+
 /** A context with one page whose functions run here, against `win` in place of the browser's window. */
 async function flushPage(win: Record<string, unknown>, evaluate = (fn: (arg: unknown) => unknown, arg: unknown): Promise<unknown> => Promise.resolve(fn(arg))): Promise<void> {
   const before = (globalThis as any).window;

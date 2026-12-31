@@ -114,7 +114,11 @@ function remapViews(rec: TestCoverageRecord, to: (view: string) => string): Test
   for (const [view, keys] of Object.entries(rec.interactions)) {
     interactions[to(view)] = [...new Set([...(interactions[to(view)] ?? []), ...keys])];
   }
-  return { ...rec, views: [...new Set(rec.views.map(to))], inventory, interactions };
+  const virtualLists: NonNullable<TestCoverageRecord['virtualLists']> = Object.create(null);
+  for (const [view, lists] of Object.entries(rec.virtualLists ?? {})) {
+    virtualLists[to(view)] = [...new Set([...(virtualLists[to(view)] ?? []), ...lists])];
+  }
+  return { ...rec, views: [...new Set(rec.views.map(to))], inventory, interactions, ...(rec.virtualLists ? { virtualLists } : {}) };
 }
 
 /** Minimum number of distinct items before siblings in one list become one element. */
@@ -246,6 +250,8 @@ export interface AggregateOptions {
  *    Seen enabled once, or interacted with, it is scored like any other element.
  *  - Per-test path segments are merged into one view first (see learnViewParams).
  *  - 3+ sibling items of one list count as one element, "N seen" (see groupListItems).
+ *  - Plain sibling rows (no `li`, `tr` or role) count the same way once a passing test saw
+ *    that they are a virtualized list, one that keeps only the rows near the screen in the page.
  *  - Names unique to individual tests can count as one element at a shared location.
  */
 /** A record with no status (written by an older Proofline) still counts. */
@@ -265,6 +271,13 @@ export function aggregateCoverage(all: TestCoverageRecord[], opts: AggregateOpti
   const visitedViews = new Map<string, Set<string>>();
   const elements = new Map<string, Map<string, ElementCoverage>>();
   const observedByView = new Map<string, NameObservations>();
+  const virtualLists = new Map<string, Set<string>>();
+  const virtualListOf = new Map<ElementCoverage, string>();
+  for (const rec of records) {
+    for (const [view, lists] of Object.entries(rec.virtualLists ?? {})) {
+      virtualLists.set(view, new Set([...(virtualLists.get(view) ?? []), ...lists]));
+    }
+  }
 
   for (const rec of records) {
     for (const view of rec.views) {
@@ -285,7 +298,8 @@ export function aggregateCoverage(all: TestCoverageRecord[], opts: AggregateOpti
       const observed = observedByView.get(view) ?? {
         locationsByKey: new Map(), testsByLocation: new Map(), pathsWithPositions: new Set<string>(),
       };
-      for (const el of els) {
+      for (const { rows, ...el } of els) {
+        const virtual = el.list ? undefined : rows?.filter((row) => virtualLists.get(view)?.has(row)).sort()[0];
         if (ignored(el.key)) continue;
         if (el.position !== undefined) observed.pathsWithPositions.add(displayLocation(el));
         const location = elementLocation(el);
@@ -298,7 +312,12 @@ export function aggregateCoverage(all: TestCoverageRecord[], opts: AggregateOpti
         testsByName.set(el.name, tests);
         observed.testsByLocation.set(location, testsByName);
         const prev = map.get(el.key);
-        if (!prev || (prev.disabled && !el.disabled)) map.set(el.key, { ...el, tested: false, testedBy: [] });
+        const kept: ElementCoverage = !prev || (prev.disabled && !el.disabled) ? { ...el, tested: false, testedBy: [] } : prev;
+        // Of two virtualized lists a row takes the first by name, whichever record comes first. A
+        // test that saw fewer than three rows could not tell, so one record is enough.
+        const name = [virtual, prev && virtualListOf.get(prev)].filter((list) => list !== undefined).sort()[0];
+        if (name) virtualListOf.set(kept, name);
+        map.set(el.key, kept);
       }
       elements.set(view, map);
       observedByView.set(view, observed);
@@ -336,7 +355,7 @@ export function aggregateCoverage(all: TestCoverageRecord[], opts: AggregateOpti
 
   const views: ViewCoverage[] = [...elements.entries()]
     .map(([view, map]) => {
-      const all = [...map.values()];
+      const all = [...map.values()].map((e) => e.list || !virtualListOf.has(e) ? e : { ...e, list: virtualListOf.get(e)! });
       const els = groupPerTestNames(groupListItems(all.filter((e) => !e.disabled)), observedByView.get(view)!)
         .sort((a, b) => Number(a.tested) - Number(b.tested) || a.key.localeCompare(b.key));
       const neverEnabled: ElementInfo[] = all

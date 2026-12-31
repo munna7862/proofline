@@ -10,6 +10,12 @@ interface Observation {
   order: number;
 }
 
+function retain(preferred: ElementInfo, other: ElementInfo): ElementInfo {
+  const kept = retainPosition(preferred, other);
+  // The first look can come before a row has its siblings.
+  return other.rows ? { ...kept, rows: [...new Set([...(kept.rows ?? []), ...other.rows])].sort() } : kept;
+}
+
 function retainPosition(preferred: ElementInfo, other: ElementInfo): ElementInfo {
   if (other.position === undefined || preferred.position === other.position) return preferred;
   return { ...preferred, position: preferred.position === undefined ? other.position : null };
@@ -24,6 +30,7 @@ export class CoverageRecorder {
   private views = new Set<string>();
   private inventory = new Map<string, Map<string, Observation>>();
   private interactions = new Map<string, Set<string>>();
+  private virtualLists = new Map<string, Set<string>>();
   private nextObservation = 0;
 
   handle = (msg: AgentMessage): void => {
@@ -37,9 +44,9 @@ export class CoverageRecorder {
         const prev = map.get(id);
         // An element seen enabled once is enabled for this test.
         if (!prev || (prev.element.disabled && !el.disabled)) {
-          map.set(id, { element: prev ? retainPosition(el, prev.element) : el, order: this.nextObservation++ });
+          map.set(id, { element: prev ? retain(el, prev.element) : el, order: this.nextObservation++ });
         } else {
-          prev.element = retainPosition(prev.element, el);
+          prev.element = retain(prev.element, el);
         }
       }
       this.inventory.set(msg.view, map);
@@ -49,8 +56,10 @@ export class CoverageRecorder {
       const id = identity(element.key, msg.nodeId);
       const prev = map.get(id);
       if (prev && !prev.element.disabled) delete element.disabled;
-      map.set(id, { element: prev ? retainPosition(element, prev.element) : element, order: this.nextObservation++ });
+      map.set(id, { element: prev ? retain(element, prev.element) : element, order: this.nextObservation++ });
       this.inventory.set(msg.view, map);
+    } else if (msg.type === 'virtual-list') {
+      this.virtualLists.set(msg.view, (this.virtualLists.get(msg.view) ?? new Set()).add(msg.list));
     } else if (msg.type === 'interaction') {
       const set = this.interactions.get(msg.view) ?? new Set<string>();
       set.add(identity(msg.key, msg.nodeId));
@@ -67,9 +76,9 @@ export class CoverageRecorder {
         const prev = byKey.get(element.key);
         if (!prev || (prev.element.disabled && !element.disabled) ||
             (!!prev.element.disabled === !!element.disabled && order < prev.order)) {
-          byKey.set(element.key, { element: prev ? retainPosition(element, prev.element) : element, order });
+          byKey.set(element.key, { element: prev ? retain(element, prev.element) : element, order });
         } else {
-          prev.element = retainPosition(prev.element, element);
+          prev.element = retain(prev.element, element);
         }
       }
       inventory[view] = [...byKey.values()].map(({ element }) => element);
@@ -87,7 +96,8 @@ export class CoverageRecorder {
       }
       interactions[view] = [...keys];
     }
-    return { ...test, views: [...this.views], inventory, interactions };
+    const virtualLists = Object.fromEntries([...this.virtualLists].map(([view, lists]) => [view, [...lists]]));
+    return { ...test, views: [...this.views], inventory, interactions, ...(this.virtualLists.size ? { virtualLists } : {}) };
   }
 }
 

@@ -20,6 +20,34 @@
       "elements": ["button|Open FAQ|", "button|Was this helpful?|", "link|Help home|"]
     }
   },
+  "virtualLists": {
+    "lists": [
+      "button|in list|div#orders > div.tall > div.row > button @ div:0",
+      "button|in list|div#messages > div.tall > div.slot > button @ div:0",
+      "button|in list|div#history > div.wrapper > div.line > button @ div:0",
+      "button|in list|div#parts@self > div#list > div > div.row > button @ div:0"
+    ],
+    "separate": [
+      "button|Buy kurta|", "button|Buy tiffin box|", "button|Buy water bottle|", "button|Dentist|", "button|Lunch|", "button|Call|",
+      "button|Post zero|", "button|Post one|", "button|Post two|", "button|Post three|", "button|Post four|", "button|Post five|", "button|Post six|", "button|Post seven|", "button|Post eight|", "button|Post nine|", "button|Post one zero|", "button|Post one one|", "button|Post one two|", "button|Post one three|", "button|Post one four|", "button|Post one five|", "button|Post one six|", "button|Post one seven|",
+      "button|Result one|", "button|Result two|", "button|Result three|", "button|Result four|", "button|Result five|", "button|Result six|",
+      "button|Summer shirts|", "button|Summer shoes|", "button|Summer hats|", "button|Winter shirts|", "button|Winter shoes|", "button|Winter hats|", "button|Next page|"
+    ],
+    "tested": ["button|Next page|"],
+    "feed": ["button|in list|html > body > main > div.row > button @ html:0/body:0/main:0", "button|Write a post|", "link|Back to shop|"],
+    "layout": [
+      "button|Save profile|", "button|Change password|", "button|Delete account|",
+      "link|Buy Apples|", "link|Buy Bread|", "link|Buy Coffee|", "link|Buy Dates|", "link|Buy Eggs|", "link|Buy Flour|", "link|Buy Ghee|", "link|Buy Honey|", "link|Buy Ink|", "link|Buy Jam|", "link|Buy Kettles|", "link|Buy Lamps|", "link|Buy Mugs|", "link|Buy Nuts|", "link|Buy Oats|", "link|Buy Paper|", "link|Buy Quilts|", "link|Buy Rice|", "link|Buy Salt|", "link|Buy Tea|", "link|Buy Umbrellas|", "link|Buy Vases|", "link|Buy Wool|", "link|Buy Yarn|",
+      "link|About Apples|", "link|About Bread|", "link|About Coffee|", "link|About Dates|", "link|About Eggs|", "link|About Flour|", "link|About Ghee|", "link|About Honey|", "link|About Ink|", "link|About Jam|", "link|About Kettles|", "link|About Lamps|", "link|About Mugs|", "link|About Nuts|", "link|About Oats|", "link|About Paper|", "link|About Quilts|", "link|About Rice|", "link|About Salt|", "link|About Tea|", "link|About Umbrellas|", "link|About Vases|", "link|About Wool|", "link|About Yarn|"
+    ],
+    "inline": [
+      "button|in list|body > div > div > div > div > button @ html:0/body:0/div:0/div:0/div:0",
+      "button|Filter Apples|", "button|Filter Bread|", "button|Filter Coffee|",
+      "button|Tile Apples|", "button|Tile Bread|", "button|Tile Coffee|", "button|Tile Dates|", "button|Tile Eggs|", "button|Tile Flour|", "button|Tile Ghee|", "button|Tile Honey|", "button|Tile Ink|", "button|Tile Jam|", "button|Tile Kettles|", "button|Tile Lamps|", "button|Tile Mugs|", "button|Tile Nuts|", "button|Tile Oats|", "button|Tile Paper|", "button|Tile Quilts|", "button|Tile Rice|", "button|Tile Salt|", "button|Tile Tea|", "button|Tile Umbrellas|", "button|Tile Vases|", "button|Tile Wool|", "button|Tile Yarn|",
+      "button|Panel Apples|", "button|Panel Bread|", "button|Panel Coffee|", "button|Panel Dates|", "button|Panel Eggs|",
+      "button|Loaded Apples|", "button|Loaded Bread|", "button|Loaded Coffee|", "button|Loaded Dates|", "button|Loaded Eggs|", "button|Loaded Flour|", "button|Loaded Ghee|", "button|Loaded Honey|"
+    ]
+  },
   "reachedByUrl": ["link|Back to shop|"],
   "views": [
     "/", "/users/:param", "/users/:param/notes", "/users/:param/notes/new", "/users/links", "/notes/:id",

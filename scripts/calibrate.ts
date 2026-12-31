@@ -18,7 +18,7 @@ import { renderReport } from '../src/report/html.ts';
 import { renderMarkdown } from '../src/report/markdown.ts';
 import { startShop } from '../demo/shop/server.ts';
 import { ensureDir } from '../src/util/store.ts';
-import { checkArtifactPrivacy, compareWithGroundTruth, loadGroundTruth } from './ground-truth.ts';
+import { checkArtifactPrivacy, compareWithGroundTruth, loadGroundTruth, type GroundTruth } from './ground-truth.ts';
 import { writeFileSync } from 'node:fs';
 import type { MutantHitRecord, MutantResult, TestCoverageRecord, TestNetworkRecord, TestRef } from '../src/types.ts';
 
@@ -441,6 +441,109 @@ const tests: DemoTest[] = [
   },
 ];
 
+/**
+ * Lists that keep only the rows near the screen in the page, built from plain divs (/archive). Whether and
+ * however the tests scroll, each such list is one control, and the look-alikes beside them keep their own rows.
+ */
+async function checkVirtualLists(browser: Browser, expected: NonNullable<GroundTruth['virtualLists']>): Promise<string[]> {
+  type Body = (page: Page) => Promise<void>;
+  const words = (n: number) => String(n).split('').map((d) => 'zero one two three four five six seven eight nine'.split(' ')[Number(d)]).join(' ');
+  const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click({ timeout: 2000 });
+  const LISTS = { '#orders': 'Order', '#messages': 'Message', '#history': 'Visit', '#list': 'Part' };
+  const scrollTo = (page: Page, id: string, top: number) => page.locator(id).evaluate((el, y) => { el.scrollTop = y; }, top);
+  const lookAlikes: Body = async (page) => {
+    await scrollTo(page, '#posts', 200);
+    await press(page, 'Next page');
+    await page.getByRole('button', { name: 'Result six' }).waitFor({ timeout: 2000 });
+  };
+  const jump = (n: number): Body => async (page) => {
+    for (const [id, name] of Object.entries(LISTS)) {
+      await scrollTo(page, id, n * 40);
+      await press(page, `${name} ${words(n)}`);
+    }
+    await lookAlikes(page);
+  };
+  const stay: Body = async (page) => {
+    for (const name of Object.values(LISTS)) await press(page, `${name} two`);
+  };
+  const { lists, separate, tested, feed, layout, inline } = expected;
+  const whole = { controls: [...lists, ...separate], tested: [...lists, ...tested] };
+  const ways: Record<string, { path: string; bodies: Body[]; controls: string[]; tested: string[] }> = {
+    'one jump': { path: '/archive', bodies: [jump(500)], ...whole },
+    'two tests that jump': { path: '/archive', bodies: [jump(300), jump(700)], ...whole },
+    'five steps': { path: '/archive', bodies: [async (page) => {
+      for (let step = 1; step <= 5; step++) {
+        for (const id of Object.keys(LISTS)) await scrollTo(page, id, step * 4000);
+        await page.waitForTimeout(300);
+      }
+      for (const name of Object.values(LISTS)) await press(page, `${name} five zero zero`);
+      await lookAlikes(page);
+    }], ...whole },
+    'the mouse wheel': { path: '/archive', bodies: [async (page) => {
+      for (const id of Object.keys(LISTS)) {
+        await page.locator(id).hover();
+        for (let turn = 0; turn < 4; turn++) await page.mouse.wheel(0, 700);
+        await page.waitForTimeout(400);
+        await page.locator(`${id} button`).nth(6).click({ timeout: 2000 });
+      }
+      await lookAlikes(page);
+    }], ...whole },
+    'one test that scrolls, one that does not': { path: '/archive', bodies: [jump(500), stay], ...whole },
+    'one test that does not scroll, one that does': { path: '/archive', bodies: [stay, jump(500)], ...whole },
+    // Nothing is clicked away or added here, so fewer look-alikes are seen.
+    'no scrolling': { path: '/archive', bodies: [stay], tested: lists,
+      controls: [...lists, ...separate.filter((key) => !/Winter|Result (four|five|six)|Post (nine|one [a-z]+)/.test(key))] },
+    'the window, no scrolling': { path: '/archive/feed', bodies: [(page) => press(page, 'Story two')], controls: feed, tested: feed.slice(0, 1) },
+    'the window, one jump': { path: '/archive/feed', bodies: [async (page) => {
+      await page.evaluate(() => window.scrollTo(0, 20_000));
+      await press(page, 'Story five zero two');
+    }], controls: feed, tested: feed.slice(0, 1) },
+    'tall boxes that are no lists': { path: '/archive/layout', bodies: [async (page) => {
+      await page.evaluate(() => {
+        window.scrollTo(0, 900);
+        document.body.append('.');
+      });
+      await page.waitForTimeout(300);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await press(page, 'Save profile');
+    }], controls: layout, tested: layout.slice(0, 1) },
+    'inline sizes that reserve nothing': { path: '/archive/inline', bodies: [async (page) => {
+      await press(page, 'Entry two');
+      for (const id of ['tiles', 'panels', 'loading']) {
+        await page.locator(`#${id}`).evaluate((el) => {
+          el.scrollIntoView();
+          // Anything the page adds makes Proofline look again.
+          el.append(' block');
+        });
+        await page.waitForTimeout(300);
+      }
+    }], controls: inline, tested: inline.slice(0, 1) },
+  };
+  const failures: string[] = [];
+  for (const [way, { path, bodies, ...wanted }] of Object.entries(ways)) {
+    const records: TestCoverageRecord[] = [];
+    for (const [i, body] of bodies.entries()) {
+      const ctx = await browser.newContext();
+      const cov = new CoverageRecorder();
+      await attachCoverage(ctx, cov);
+      const page = await ctx.newPage();
+      await page.goto(`${BASE}${path}`);
+      await body(page);
+      await flushCoverage(ctx);
+      await ctx.close();
+      records.push(cov.toRecord({ testId: `${way} ${i}`, title: `${way} ${i}`, file: 'archive', line: 1, status: 'passed' }));
+    }
+    const elements = aggregateCoverage(records).views.find(({ view }) => view === path)?.elements ?? [];
+    for (const [what, keys, got] of [['controls', wanted.controls, elements], ['tested', wanted.tested, elements.filter((el) => el.tested)]] as const) {
+      const found = got.map(({ key }) => key);
+      const missing = keys.filter((key) => !found.includes(key));
+      const extra = found.filter((key) => !keys.includes(key));
+      if (missing.length || extra.length) failures.push(`virtual lists, ${way}: ${what} missing [${missing.join(', ')}], not expected [${extra.join(', ')}]`);
+    }
+  }
+  return failures;
+}
+
 async function runTest(ctx: BrowserContext, t: DemoTest): Promise<string> {
   await fetch(`${BASE}/api/reset`, { method: 'POST' });
   const page = await ctx.newPage();
@@ -579,6 +682,7 @@ async function main() {
     // ---- Compare with ground truth ----
     const expected = loadGroundTruth();
     failures.push(...compareWithGroundTruth(expected, coverage, proof));
+    if (expected.virtualLists) failures.push(...await checkVirtualLists(browser, expected.virtualLists));
     const configured = expected.configuredCoverage;
     if (configured) {
       const result = aggregateCoverage(coverageRecords, parseCoverageConfig(configured.options));

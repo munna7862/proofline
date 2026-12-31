@@ -29,6 +29,8 @@ export interface GroundTruth {
     excludedViews: string[];
     groupedView: { name: string; elements: string[] };
   };
+  /** The /archive pages, outside the demo's numbers: the same controls whether and however the tests scroll. */
+  virtualLists?: { lists: string[]; separate: string[]; tested: string[]; feed: string[]; layout: string[]; inline: string[] };
   /** Synthetic field values and URL parameters that may never appear in artifacts. */
   privateMarkers?: string[];
   /** Exact element path per view and key (paths are for humans; they must read right). */

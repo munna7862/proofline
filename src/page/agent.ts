@@ -426,24 +426,179 @@ export function proofAgent(opts: AgentOptions): void {
     return parts.join(' > ');
   };
 
+  // Tag and first class: what siblings of one list have in common.
+  const shapeOf = (el: Element) => {
+    const cls = (el.getAttribute('class') || '').trim().split(/\s+/).filter(Boolean)[0];
+    return el.tagName.toLowerCase() + (cls ? '.' + cls : '');
+  };
+  const ITEM_DEPTH = 6;
+  const pathInItem = (el: Element, item: Element) => {
+    const inner: string[] = [];
+    let cur: Element | null = el;
+    while (cur && inner.length < ITEM_DEPTH) {
+      inner.unshift(shapeOf(cur));
+      if (cur === item) break;
+      cur = cur.parentElement;
+    }
+    return cssPath(item.parentElement!) + ' > ' + inner.join(' > ');
+  };
+
   // Inside a list item: "<list path> > <path from item to element>" (tags and first class, no
   // ids: item ids are usually generated). Elements with the same value are siblings in one list.
   const listOf = (el: Element) => {
     try {
       const item = el.closest(opts.listItemSelector);
-      if (!item || !item.parentElement) return undefined;
-      const inner: string[] = [];
-      let cur: Element | null = el;
-      while (cur && inner.length < 6) {
-        const cls = (cur.getAttribute('class') || '').trim().split(/\s+/).filter(Boolean)[0];
-        inner.unshift(cur.tagName.toLowerCase() + (cls ? '.' + cls : ''));
-        if (cur === item) break;
-        cur = cur.parentElement;
-      }
-      return cssPath(item.parentElement) + ' > ' + inner.join(' > ');
+      return item?.parentElement ? pathInItem(el, item) : undefined;
     } catch {
       return undefined;
     }
+  };
+
+  // Virtualized lists keep only the rows near the screen in the page. Built from plain elements
+  // they look like any other siblings, so each row would count as a control, as many as the tests
+  // scroll past. What gives them away: to keep the scrollbar right, the library writes the size
+  // of the rows it leaves out into the page, as a height, minimum height or padding on the box
+  // around the rows, or as the height of an empty spacer beside them. A sidebar that is stretched
+  // to the height of an article has the same shape, but no such size.
+  const MIN_ROWS = 3;
+  const pixels = (value: string) => value.endsWith('px') ? parseFloat(value) || 0 : 0;
+  const inlineStyle = (el: Element) => (el as HTMLElement).style as CSSStyleDeclaration | undefined;
+  /** Empty plain elements with an inline height. A library needs one or two; more are placeholders for content on its way. */
+  const spacersIn = (box: Element) => {
+    const found: Element[] = [];
+    for (const child of box.children) {
+      if (/^(DIV|SPAN)$/.test(child.tagName) && !child.childElementCount && !child.shadowRoot &&
+          pixels(inlineStyle(child)?.height ?? '') > 0 && !child.textContent!.trim() && found.push(child) > 2) return [];
+    }
+    return found;
+  };
+  /** Pixels the box reserves beyond `span` pixels of rows. */
+  const reservedBeyond = (box: Element, span: number) => {
+    const style = inlineStyle(box);
+    if (!style) return 0;
+    const spacers = spacersIn(box).reduce((sum, spacer) => sum + pixels(inlineStyle(spacer)!.height), 0);
+    return Math.max(pixels(style.height) - span, pixels(style.minHeight) - span, spacers - span, pixels(style.paddingTop) + pixels(style.paddingBottom));
+  };
+  type Span = { top: number; bottom: number };
+  const unscaledSpan = (el: Element): Span | undefined => {
+    const { top, bottom } = el.getBoundingClientRect();
+    // Zoomed or animated with a transform: its pixels are not the ones it is styled in.
+    return Math.abs(bottom - top - (el as HTMLElement).offsetHeight) > 1 ? undefined : { top, bottom };
+  };
+  /** The box through which the rows are seen: the nearest one that scrolls or cuts them off, or else the window. */
+  const scrollBoxOf = (holder: Element) => {
+    for (let box: Element | null = holder; box && box !== document.body && box !== document.documentElement; box = composedParent(box)) {
+      if (box.scrollHeight > box.clientHeight + 1 && getComputedStyle(box).overflowY !== 'visible') return box;
+    }
+    return undefined;
+  };
+  /** How much of the edge of the visible part may stay empty: a margin or a border, not a missing row. */
+  const EDGE_PX = 24;
+  const isVirtualized = (rows: Element[], parent: Element, reservesAny: (box: Element) => boolean): boolean => {
+    // The rows sit in the box with the reserved size, or in a wrapper that moves inside it.
+    // Asked first because it needs no layout: an ordinary page ends here.
+    const boxes = [parent, parent.parentElement].filter((box): box is Element => !!box && reservesAny(box));
+    if (!boxes.length) return false;
+
+    const scrollBox = scrollBoxOf(parent);
+    const seen = scrollBox && unscaledSpan(scrollBox);
+    if (scrollBox && !seen) return false;
+    const screen = seen ? { top: seen.top + scrollBox.clientTop, bottom: seen.top + scrollBox.clientTop + scrollBox.clientHeight } : { top: 0, bottom: window.innerHeight };
+    const screenHeight = screen.bottom - screen.top;
+
+    const allSpans = rows.map((row) => row.getBoundingClientRect()).filter(({ top, bottom }) => bottom > top).sort((a, b) => a.top - b.top);
+    const isRow = new Set(rows);
+    return boxes.some((box) => {
+      // Outside the box that scrolls the rows, nothing is reserved for them.
+      if (scrollBox && scrollBox !== box && !containsInTree(scrollBox, box)) return false;
+      const outer = unscaledSpan(box);
+      if (!outer) return false;
+      const top = outer.top + box.clientTop - box.scrollTop;
+      const bottom = Math.max(outer.bottom, top + box.scrollHeight);
+      if (bottom <= screen.top || top >= screen.bottom) return false;
+      // A reused row can wait far outside the box until it is needed.
+      const spans = allSpans.filter((span) => span.bottom > top && span.top < bottom);
+      if (!spans.length) return false;
+      const first = spans[0]!.top;
+      let last = first;
+      let filled = 0;
+      let tallest = 0;
+      let lines = 0;
+      for (const span of spans) {
+        if (span.top >= last - 1) lines++;
+        filled += Math.max(0, span.bottom - Math.max(span.top, last));
+        last = Math.max(last, span.bottom);
+        tallest = Math.max(tallest, span.bottom - span.top);
+      }
+      // Rows follow each other. Panels side by side, or appointments scattered over a tall calendar, do not.
+      if (lines < MIN_ROWS || screenHeight < tallest || filled < (last - first) / 2) return false;
+      // They fill the part of the box that shows.
+      if (first > Math.max(screen.top, top) + EDGE_PX || last < Math.min(screen.bottom, bottom) - EDGE_PX) return false;
+      if (reservedBeyond(box, last - first) < screenHeight) return false;
+      // What else takes up the reserved size.
+      let others = 0;
+      const spacers = new Set(spacersIn(box));
+      for (const holder of box === parent ? [parent] : [parent, box]) {
+        for (const child of holder.children) {
+          if (child === parent || isRow.has(child) || spacers.has(child)) continue;
+          const { top: from, bottom: to } = child.getBoundingClientRect();
+          others += Math.max(0, Math.min(to, first) - from) + Math.max(0, to - Math.max(from, last));
+        }
+      }
+      return bottom - top - (last - first) - others >= screenHeight;
+    });
+  };
+
+  // For an element outside list markup inside one of three or more siblings of one shape: the
+  // value `list` would have if they were list items, for each level of such siblings, and
+  // which of these are a virtualized list.
+  /** Rows can carry generated ids (row-17). Boxes with ids of their own (orders, messages) are not rows of each other. */
+  const withoutNumbers = (id: string) => id.replace(/[0-9a-f]{8,}|\d+/gi, '#');
+  const kindOf = (el: Element) => `${shapeOf(el)}#${withoutNumbers(el.getAttribute('id') ?? '')}`;
+  const rowsInSnapshot = (positionOf: (el: Element) => string, quiet: boolean) => {
+    const reserving = new Map<Element, boolean>();
+    const reservesAny = (box: Element) => {
+      if (!reserving.has(box)) reserving.set(box, reservedBeyond(box, 0) > 0);
+      return reserving.get(box)!;
+    };
+    const shapes = new Map<Element, Map<string, { rows: Element[]; virtual?: boolean }>>();
+    const alike = (item: Element, parent: Element) => {
+      let byShape = shapes.get(parent);
+      if (!byShape) {
+        byShape = new Map();
+        for (const child of parent.children) {
+          const kind = kindOf(child);
+          const group = byShape.get(kind);
+          if (group) group.rows.push(child);
+          else byShape.set(kind, { rows: [child] });
+        }
+        shapes.set(parent, byShape);
+      }
+      return byShape.get(kindOf(item))!;
+    };
+    return (el: Element): { rows: string[]; virtual: string[] } => {
+      const found = { rows: [] as string[], virtual: [] as string[] };
+      try {
+        let item = el;
+        for (let depth = 0; depth < ITEM_DEPTH; depth++) {
+          const parent = item.parentElement;
+          if (!parent) break;
+          const group = alike(item, parent);
+          if (group.rows.length >= MIN_ROWS) {
+            // With the place of the box: without it, any three alike buttons in an app built from
+            // plain divs would share the name of its list, and disappear in it.
+            const row = `${withoutNumbers(pathInItem(el, item))} @ ${positionOf(parent)}`;
+            found.rows.unshift(row);
+            if (!quiet && (group.virtual ??= isVirtualized(group.rows, parent, reservesAny))) found.virtual.push(row);
+          }
+          item = parent;
+        }
+      } catch {
+        /* never break the app */
+      }
+      found.rows = [...new Set([...found.virtual, ...found.rows])];
+      return found;
+    };
   };
 
   // Disabled, or inside a region marked aria-busy="true": a transient state such as
@@ -563,13 +718,21 @@ export function proofAgent(opts: AgentOptions): void {
     return isVisible(frame) && frame.ownerDocument.defaultView?.getComputedStyle(frame).visibility === 'visible';
   });
 
-  type Seen = { enabled: boolean; location: string | null };
+  const MAX_ROW_NAMES = 4;
+  type Seen = { enabled: boolean; location: string | null; rows?: string[] };
   const seenPerView: Record<string, Record<string, Seen>> = {};
   type FieldState = Seen & { key: string };
   const fields = new WeakMap<Element, { id: string; views: Map<string, FieldState> }>();
   let nextField = 0;
 
-  type ObservedElement = ReturnType<typeof describe> & { position: string | null };
+  type ObservedElement = ReturnType<typeof describe> & { position: string | null; rows?: string[] };
+  // Both look at siblings and cache what they find, so one snapshot serves one scan or interaction.
+  // `quiet`: reports no lists, for controls that may not be what they were.
+  const takeSnapshot = (quiet = false) => {
+    const positionOf = positionsInSnapshot();
+    return { positionOf, rowOf: rowsInSnapshot(positionOf, quiet) };
+  };
+  type Snapshot = ReturnType<typeof takeSnapshot>;
   const assignedScopes = new WeakMap<Element, Map<string, string>>();
   const hostsByView = new Map<string, Map<string, WeakRef<Element>>>();
   const scopeOf = (host: Element, view: string, preferred: string) => {
@@ -591,14 +754,30 @@ export function proofAgent(opts: AgentOptions): void {
     scopes.set(view, scope);
     return scope;
   };
-  const measure = (el: Element, positionOf: (el: Element) => string, view: string): ObservedElement => {
-    const element = describe(el);
+  const reportedLists = new Set<string>();
+  const measure = (el: Element, { positionOf, rowOf }: Snapshot, view: string): ObservedElement => {
+    const described = describe(el);
+    const place = described.list ? { rows: [], virtual: [] } : rowOf(el);
+    const element = { ...described, ...(place.rows.length ? { rows: place.rows } : {}) };
+    // Once is enough: from then on its rows count as one list on this view, in every test.
+    const reportLists = (prefix = '') => {
+      for (const row of place.virtual) {
+        const list = prefix + row;
+        const id = `${view}\0${list}`;
+        if (reportedLists.has(id)) continue;
+        reportedLists.add(id);
+        emit({ type: 'virtual-list', view, list });
+      }
+    };
     const position = positionOf(el);
     const hosts: Element[] = [];
     for (let root = shadowRootOf(el); root; root = shadowRootOf(root.host)) {
       hosts.unshift(root.host);
     }
-    if (!hosts.length) return { ...element, position };
+    if (!hosts.length) {
+      reportLists();
+      return { ...element, position };
+    }
     const paths: string[] = [];
     let scope = '';
     for (const host of hosts) {
@@ -607,12 +786,14 @@ export function proofAgent(opts: AgentOptions): void {
       scope = scopeOf(host, view, scope ? `${scope} / ${location}` : location);
       paths.push(path);
     }
+    reportLists(`${scope} > `);
     return {
       ...element,
       key: `${element.key}|shadow:${scope}`,
       path: [...paths, element.path].join(' > #shadow-root > '),
       position: `${scope}/${position}`,
       ...(element.list ? { list: `${scope} > ${element.list}` } : {}),
+      ...(element.rows ? { rows: element.rows.map((row) => `${scope} > ${row}`) } : {}),
     };
   };
 
@@ -624,8 +805,11 @@ export function proofAgent(opts: AgentOptions): void {
     const update = (previous: Seen | undefined) => {
       const locationChanged = previous != null && previous.location !== null && previous.location !== location;
       if (locationChanged || previous?.location === null) element.position = null;
-      const state = { enabled: enabled || !!previous?.enabled, location: element.position === null ? null : location };
-      return { state, fresh: !previous || locationChanged || (!previous.enabled && enabled) };
+      // One name can stand in many rows (Delete): a few of their boxes are enough, outermost first.
+      const rows = [...new Set([...(previous?.rows ?? []), ...(element.rows ?? [])])].slice(0, MAX_ROW_NAMES);
+      const state = { enabled: enabled || !!previous?.enabled, location: element.position === null ? null : location, rows };
+      // Its siblings can arrive later: then it is sent again with its `rows`.
+      return { state, fresh: !previous || locationChanged || (!previous.enabled && enabled) || state.rows.length > (previous.rows?.length ?? 0) };
     };
     const nativeField = (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') && isField(el);
     if (fields.has(el) || nativeField || isEditingHost(el) || isTextbox(el)) {
@@ -773,12 +957,12 @@ export function proofAgent(opts: AgentOptions): void {
     const departures = pendingDepartures;
     pendingDepartures = [];
     window.removeEventListener('beforeunload', onBeforeUnload);
-    const positionOf = positionsInSnapshot();
+    const snapshot = takeSnapshot(true);
     for (const { view: departed, controls } of departures) {
       const restored = controls.flatMap(({ node, anchor, element }) => {
         if (!node.matches(opts.interactiveSelector) || visibleAnchor(node) !== anchor) return [];
         // A node the app reused for different content is no longer the control seen at departure.
-        if (measure(node, positionOf, departed).key !== element.key) return [];
+        if (measure(node, snapshot, departed).key !== element.key) return [];
         const entry = observe(node, departed, element);
         return entry.fresh ? [{ ...entry.element, nodeId: entry.nodeId }] : [];
       });
@@ -793,11 +977,11 @@ export function proofAgent(opts: AgentOptions): void {
     // The hold may have elapsed while a debounced scan is still waiting to run.
     confirmDeparture();
     const controls: Departure['controls'] = [];
-    const positionOf = positionsInSnapshot();
+    const snapshot = takeSnapshot();
     for (const node of queryControls(opts.interactiveSelector)) {
       if (!carried.has(node)) continue;
       const anchor = visibleAnchor(node);
-      if (anchor) controls.push({ node, anchor, element: measure(node, positionOf, currentView) });
+      if (anchor) controls.push({ node, anchor, element: measure(node, snapshot, currentView) });
     }
     if (controls.length) return { view: currentView, controls };
   };
@@ -841,7 +1025,7 @@ export function proofAgent(opts: AgentOptions): void {
     if (!inVisibleFrame()) return;
     const view = observedView();
     visitFrameView(view);
-    const positionOf = positionsInSnapshot();
+    const snapshot = takeSnapshot();
     const fresh: any[] = [];
     const settled = Date.now() - changedAt >= HOLD_MS;
     if (settled) awaitingSettleScan = false;
@@ -852,7 +1036,7 @@ export function proofAgent(opts: AgentOptions): void {
       if (departing?.(el)) return;
       if (isIgnored(el)) return;
       if (!isVisible(el)) return;
-      const measured = measure(el, positionOf, view);
+      const measured = measure(el, snapshot, view);
       // A field relabelled just before the app leaves the view is the next view's field.
       if (departing && fields.get(el)?.views.get(view)?.key !== undefined &&
           fields.get(el)!.views.get(view)!.key !== measured.key) return;
@@ -976,12 +1160,12 @@ export function proofAgent(opts: AgentOptions): void {
     return false;
   };
 
-  const credit = (el: Element, view: string, event: string, positionOf: (el: Element) => string) => {
+  const credit = (el: Element, view: string, event: string, snapshot: Snapshot) => {
     // The element the test just used is live in this view (even one held after a route change):
     // record it now, before the test can navigate away ahead of the next scan, so every
     // interaction has an inventory entry.
     carried.delete(el);
-    const { element, nodeId, fresh } = observe(el, view, measure(el, positionOf, view));
+    const { element, nodeId, fresh } = observe(el, view, measure(el, snapshot, view));
     if (fresh) emit({ type: 'inventory', view, elements: [{ ...element, nodeId }] });
     emit({ type: 'interaction', view, key: element.key, nodeId, event });
   };
@@ -1002,8 +1186,8 @@ export function proofAgent(opts: AgentOptions): void {
     if (ev.type === 'pointerdown' && !isPointerTrigger(el)) return;
     const view = observedView();
     visitFrameView(view);
-    const positionOf = positionsInSnapshot();
-    credit(el, view, ev.type, positionOf);
+    const snapshot = takeSnapshot();
+    credit(el, view, ev.type, snapshot);
     if (ev.isTrusted) {
       const wrapper = closestInTree(composedParent(el), opts.interactiveSelector);
       if (wrapper && (roleOf(wrapper) === 'link' || roleOf(wrapper) === 'button') &&
@@ -1012,7 +1196,7 @@ export function proofAgent(opts: AgentOptions): void {
             (descendant) => descendant !== el && containsInTree(wrapper, descendant) &&
               !isIgnored(descendant) && isVisible(descendant),
           )) {
-        credit(wrapper, view, ev.type, positionOf);
+        credit(wrapper, view, ev.type, snapshot);
       }
     }
     scheduleScan();
