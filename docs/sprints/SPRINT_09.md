@@ -21,7 +21,7 @@
 
 ## Tasks
 
-- [ ] **S9-T0 Launch feedback first (1 h)** — nothing to answer yet: the launch posts (S8-T4) are not out and no issue is open (2026-12-27). Moves to Sprint 10.
+- [x] ~~**S9-T0 Launch feedback first (1 h)**~~ Dropped 2027-01-02: there are no launch posts (personal project).
   Accept: every issue and reply from the 0.1 launch is answered or logged in `BACKLOG.md`; a wrong number in someone's report goes ahead of this sprint.
 
 - [x] **S9-T1 Compile and run (2 h)**

@@ -18,8 +18,7 @@
 
 ## Tasks
 
-- [ ] **S10-T0 Launch feedback first (1.5 h)**
-  Accept: every issue and reply is answered or logged in `BACKLOG.md`; a wrong number in someone's report goes ahead of this sprint. If the posts are still not out at the close, that is written down and the task moves on.
+- [x] ~~**S10-T0 Launch feedback first (1.5 h)**~~ Dropped 2027-01-02: there are no launch posts (personal project). Issues opened on GitHub are still answered.
 
 - [ ] **S10-T1 Release 0.1.2 (1 h)**
   Accept: version and changelog raised; `npm run verify` and the consumer smoke tests green; published to npm with a GitHub release `v0.1.2` (founder); a scan in the demo-video bookshop writes `startedAt`.
@@ -34,7 +33,7 @@
   Accept: README, landing page and quickstart name the extension with the screenshot and both store links; `proofline init` and the end of a scan stay as they are.
 
 - [ ] **S10-T5 Sprint close (1.5 h)**
-  Accept: `STATUS.md` records the Phase 4 exit; Sprint 11 (PR baseline gate, first revenue) drafted with the questions to answer in the calls first.
+  Accept: `STATUS.md` records the Phase 4 exit; Sprint 11 (PR baseline gate) drafted if I want to keep going.
 
 **Total: 8.5 h**
 

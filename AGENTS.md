@@ -49,7 +49,7 @@ docs/                       Master Plan, phase plans, sprints, architecture, dec
 1. **Engine and adapters stay separate.** Anything in `src/coverage`, `src/proof`, `src/report` takes a `BrowserContext` or plain data. Only `src/playwright/*` imports `@playwright/test`. A WebdriverIO adapter must be possible later without touching the engine.
 2. **Calibration first.** Every new operator, scoring rule or agent change gets a ground-truth entry in `demo/expected.json` before or with the code. `npm run calibrate` must pass. If the numbers change, explain why in the commit.
 3. **Never touch the user's app source.** Faults are injected at runtime only.
-4. **Local-first and private.** No telemetry, no network calls from Proofline itself, no response bodies or user data in reports. Reports open offline. This is a sales feature for enterprise buyers.
+4. **Local-first and private.** No telemetry, no network calls from Proofline itself, no response bodies or user data in reports. Reports open offline. Nothing about a user's app leaves their machine.
 5. **Zero runtime dependencies.** Use `node:` built-ins. Adding a dependency needs an ADR in `docs/DECISIONS.md`.
 6. **Deterministic.** No randomness in planning; retries are 0 for fault runs; tests that fail the baseline are excluded, never scored.
 7. **Honest numbers.** Always show the denominator ("11 of 12"). Keep "not reached" and "not applicable" out of the score and visible in the report.

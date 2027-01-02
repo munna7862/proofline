@@ -43,7 +43,7 @@ Planned in [SPRINT_08.md](SPRINT_08.md).
 - [x] Consumer smoke test in CI on Windows and Linux at the minimum versions
 - [x] Sample report, screenshots, quickstart page, changelog
 - [x] 0.1.1 on npm, GitHub releases `v0.1.0` and `v0.1.1`, GitHub Pages, 60-second and two-minute demo videos (2026-12-26)
-- [ ] Findings write-up from a public suite, shared privately with maintainers first, then the launch posts (founder; drafts ready)
+- [x] ~~Findings write-up from a public suite and the launch posts~~: dropped 2027-01-02, Proofline is a personal project with no outreach
 
 ## Sprint 9: VS Code Lens
 Planned and closed in [SPRINT_09.md](SPRINT_09.md) (2026-12-27).
@@ -56,10 +56,9 @@ Planned and closed in [SPRINT_09.md](SPRINT_09.md) (2026-12-27).
 ## Sprint 10: The lens in both stores
 Drafted in [SPRINT_10.md](SPRINT_10.md).
 - Release 0.1.2, publish to the VS Code Marketplace and Open VSX, then add the store links to the README and the website
-- After it, a week or two after the launch posts (S8-T4): a post about the extension on its own (founder)
 
-## Sprints 11–14: First revenue
-- PR baseline gate, history, offline license keys, payments, onboarding call script
+## Later ideas (no sprint)
+- PR baseline gate and run history, free like the rest. Paid features, licence keys and payments are dropped (2027-01-02): Proofline is a personal project
 
 ## Backlog (Phase 2+)
 - Lens: a scan in a folder beside the tests (`npx proofline scan` run from a sibling folder) or in a custom `PROOFLINE_DIR` is not found; add when a user reports it
@@ -70,4 +69,3 @@ Drafted in [SPRINT_10.md](SPRINT_10.md).
 - Learned `:param` for API endpoints (per-user endpoints reached) and stop-on-first-failure fault run option (unscheduled items from Sprint 6 draft)
 - [x] End each test faster (founder approved 2026-12-28, PR #56); old against new on Buggy Books and Epic Stack in `STATUS.md`
 - S3-9 never-enabled list flicker between runs: accepted as is (outside the score); revisit if a user reports it
-- 5 more validation conversations: follow S1-T5 replies, no fixed sprint

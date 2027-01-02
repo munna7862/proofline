@@ -2,7 +2,9 @@
 
 **Proof that your Playwright tests work.** Coverage tells you what your tests ran. Proofline tells you what they'd catch.
 
-This guide is the plan, the rules and the manual for building Proofline from the starter repo to first paying customers, at 2 hours a day, spending ₹0 on tools.
+This guide is the plan, the rules and the manual for building Proofline from the starter repo, at 2 hours a day, spending ₹0 on tools.
+
+**Status (January 2027):** Proofline is now a personal project, not a product for sale. The revenue phase, paid features and outreach that this guide first planned are dropped.
 
 What you have in this package:
 
@@ -28,7 +30,7 @@ Proofline gives two numbers and a to-do list.
 Then **"Fix these first"**: the weakest tests (with file and line) and the pages with the most untouched elements.
 
 ### Why it can win
-- Cypress sells UI Coverage as a separate paid add-on. No Playwright equivalent was found. E2E mutation testing exists only as research prototypes.
+- Cypress offers UI Coverage for its own runner. No Playwright equivalent was found. E2E mutation testing exists only as research prototypes.
 - One import change, no app changes, no account, runs offline. Enterprise security teams say yes faster.
 - The fault check is hard to fake. The numbers are reproducible: every finding has a replay command.
 - You are the ideal builder: 8 years of SDET work across Selenium, WebdriverIO and Playwright.
@@ -108,7 +110,7 @@ Fault check 92% · 11 of 12 injected faults caught
 test('search box accepts input', async ({ page }) => {
 ```
 
-**3.6 Landing page (Phase 3).** Headline "Your tests are green. Would they catch a bug?", the quick start in three lines, the real report screenshot, a waitlist/Get started button. Hosted free on GitHub Pages.
+**3.6 Landing page (Phase 3).** Headline "Your tests are green. Would they catch a bug?", the quick start in three lines, the real report screenshot, a Get started link. Hosted free on GitHub Pages.
 
 ---
 
@@ -156,13 +158,12 @@ Nothing here needs to be bought to build, test or launch.
 | Code hosting + CI | GitHub public repo + GitHub Actions | Free for public repos |
 | Package registry | npm (public packages) | Free |
 | Docs + landing page | GitHub Pages | Free |
-| Waitlist | Google Forms or Tally free plan | Free |
 | Diagrams, mockups | Excalidraw, Penpot | Free |
 | Screen recording | OBS Studio | Free |
 | VS Code extension publishing | VS Code Marketplace, Open VSX | Free accounts |
 | Local AI for later features | Ollama | Free |
 
-**Do not pay for, yet:** a domain (use `<you>.github.io/proofline`), hosting (no server needed until the Team plan), payment provider (merchant-of-record services charge per sale, nothing up front; set up only when a customer says yes). Watch out for free tiers that forbid commercial use (for example, check the terms before putting a paid product on a hobby hosting plan).
+**Do not pay for:** a domain (use `<you>.github.io/proofline`) or hosting (Proofline needs no server).
 
 ---
 
@@ -253,10 +254,9 @@ Antigravity reads `AGENTS.md` in recent versions. Some versions use `.agents/` i
 | 0. Foundations and validation | 1 | Starter runs on your machine; 10 QA leads saw a real report | `npm run verify` green; 10 DMs sent; waitlist live |
 | 1. UI coverage, real world | 1–3 | Correct on real suites | 2 public suites run; shadow DOM, iframes, hover menus handled; shard merge |
 | 2. Fault check, real world | 3–5 | Results a QA lead trusts | Under 20 min for a 100-test suite with defaults; "no visible effect" triage; replay works |
-| 3. Launch 0.1 | 6 | Public and findable | npm publish; docs on GitHub Pages; launch post with real findings |
+| 3. Launch 0.1 | 6 | Public and findable | npm publish; docs on GitHub Pages |
 | 4. VS Code lens | 7–8 | Findings next to the code | Extension on Marketplace and Open VSX |
-| 5. First revenue | 9–12 | Paying teams | Pro features behind offline license keys; 1 case study |
-| 6. Expand | Month 4+ | More products from the same engine | Resilience score, WebdriverIO adapter, "migration with proof" service, TestPulse dashboard |
+| 5. Later ideas | Month 4+ | More from the same engine, when I want it | PR baseline gate, resilience score, WebdriverIO adapter |
 
 Detailed phase plans: `docs/MASTER_PLAN.md`, `docs/phases/`.
 
@@ -290,7 +290,7 @@ Every task in `docs/sprints/SPRINT_01.md` has a ready-to-paste prompt. Example f
 | 5 | 5 | Polish: per-test strength table, GitHub Actions example, README with real screenshots |
 | 6 | 6 | Launch 0.1 |
 | 7–8 | 7–8 | VS Code lens |
-| 9–12 | 9–12 | PR baseline gate, history, license keys, payments |
+| 9–12 | 9–12 | PR baseline gate and run history |
 
 Run `/plan-sprint` at the end of each week; the Product Owner persona cuts scope to 14 hours.
 
@@ -313,7 +313,7 @@ Run `/plan-sprint` at the end of each week; the Product Owner persona cuts scope
 
 | Risk | Mitigation |
 |---|---|
-| A big player ships the same thing | Move fast, build an audience, focus on the fault check, stay local-first |
+| A big player ships the same thing | Fine for a personal project: keep the fault check and local-first design |
 | Noise from faults that change nothing visible | "No visible effect" triage (Sprint 4), replay for every item |
 | Long scans on big suites | Targeted reruns, `--max-mutants`, time budget, concurrency, shards |
 | Flaky tests distort scores | Zero retries in faults, baseline twice, flaky-in-baseline excluded |
@@ -338,14 +338,13 @@ These were written against Playwright's documented APIs; the sandbox used to bui
 
 ---
 
-## 15. After Proofline: a product family that helps both AI and humans
+## 15. After Proofline: more uses for the same engine
 
-The same engine (watch a real browser, inject faults, judge outcomes) powers several products:
+The same engine (watch a real browser, inject faults, judge outcomes) could do more:
 
-1. **Resilience score:** does the app show a helpful error and a retry, or a blank screen, when an API fails? Different buyer (engineering managers), same code.
+1. **Resilience score:** does the app show a helpful error and a retry, or a blank screen, when an API fails? Same code, different question.
 2. **Agent-written test verifier:** an MCP server so coding agents can call Proofline after writing tests and fix hollow ones before a human ever sees them. Helps AI do better work and humans trust it.
-3. **Migration with proof:** Selenium-to-Playwright migrations where the fault check proves the new suite catches what the old one did. A service first, product later.
-4. **TestPulse integration:** history, trends and team dashboards for paying teams.
+3. **Migration with proof:** when moving a suite from Selenium to Playwright, the fault check shows whether the new suite catches what the old one did.
 
 ---
 

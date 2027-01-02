@@ -1,5 +1,7 @@
 # Sprint 8: Launch 0.1
 
+> **Update 2027-01-02:** Proofline is a personal project, not a product for sale. The write-up for maintainers (S8-T3) and the launch posts and outreach (S8-T4) are dropped, not pending.
+
 **Goal:** Proofline 0.1 is public, installable from npm, documented on GitHub Pages, and backed by a real findings write-up from a public Playwright suite (Phase 3 exit, `docs/MASTER_PLAN.md`).
 - Anyone can install Proofline from npm without packing a local tarball.
 - The README and GitHub Pages site show the current report (UI coverage, fault check, no-visible-effect triage, test strength, replay) with real screenshots and a 60-second quickstart video.
@@ -28,17 +30,17 @@
   - Real report screenshots and a 60-second quickstart video added to `README.md`.
   - GitHub Pages docs live and linked from `README.md` and the repo description.
 
-- [ ] **S8-T3 Public suite findings write-up (2.5 h)** — drafted outside this repository from the logged trial results: Epic Stack for what a strong suite catches (19 of 19, nothing slipped), and our own Buggy Books for the gaps. Buggy Books re-run on 2026-12-26 with 0.1.1 from npm, slipped faults replayed (see `STATUS.md`). **Left (founder):** show the Epic Stack part to its maintainers, then publish.
+- [x] ~~**S8-T3 Public suite findings write-up (2.5 h)**~~ Dropped 2027-01-02 (personal project). — drafted outside this repository from the logged trial results: Epic Stack for what a strong suite catches (19 of 19, nothing slipped), and our own Buggy Books for the gaps. Buggy Books re-run on 2026-12-26 with 0.1.1 from npm, slipped faults replayed (see `STATUS.md`). **Left (founder):** show the Epic Stack part to its maintainers, then publish.
   Accept:
   - Findings write-up drafted from a public Playwright suite run (leading with what the suite already catches, then real gaps with `replay` verification).
   - Shared privately with the repo maintainers before publication.
 
-- [ ] **S8-T4 Launch posts & suite-check outreach (1.5 h)** — posts drafted. **Left (founder):** publish them and log the first feedback.
+- [x] ~~**S8-T4 Launch posts & suite-check outreach (1.5 h)**~~ Dropped 2027-01-02: no outreach (personal project).
   Accept:
   - Published on LinkedIn, dev.to, `r/QualityAssurance`, `r/softwaretesting`, and Playwright community channels.
   - Free 15-minute suite-check calls offered; first feedback logged.
 
-- [ ] **S8-T5 Sprint close & Sprint 9 plan (1 h)** — [SPRINT_09.md](SPRINT_09.md) drafted. **Left:** launch metrics in `STATUS.md` once the posts are out.
+- [x] **S8-T5 Sprint close & Sprint 9 plan (1 h)** — [SPRINT_09.md](SPRINT_09.md) drafted. Launch metrics are not needed: there are no launch posts.
   Accept:
   - `STATUS.md` records Phase 3 exit metrics (stars / downloads / outreach replies) and `SPRINT_09.md` (VS Code Lens) is drafted.
 
