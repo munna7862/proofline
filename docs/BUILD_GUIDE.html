@@ -207,7 +207,7 @@ footer.end{max-width:1180px;margin:0 auto;padding:0 24px 48px;color:var(--soft);
 <h3 id="why-it-can-win">Why it can win</h3>
 <ul>
 <li>Cypress offers UI Coverage for its own runner. No Playwright equivalent was found. E2E mutation testing exists only as research prototypes.</li>
-<li>One import change, no app changes, no account, runs offline. Enterprise security teams say yes faster.</li>
+<li>One import change, no app changes, no account, runs offline. Nothing about your app leaves your machine.</li>
 <li>The fault check is hard to fake. The numbers are reproducible: every finding has a replay command.</li>
 <li>You are the ideal builder: 8 years of SDET work across Selenium, WebdriverIO and Playwright.</li>
 </ul>
@@ -374,7 +374,7 @@ npx proofline scan</pre>
 - <strong>Runtime injection</strong> with <code>context.route</code>, never source mutation. Works on any web app.
 - <strong>File-based IPC</strong> through <code>.proofline/</code>. Survives parallel workers, crashes and CI sharding.
 - <strong>Engine never imports the test runner.</strong> A WebdriverIO adapter can be added later without touching the engine.
-- <strong>Zero runtime dependencies.</strong> Only <code>node:</code> built-ins. Enterprise reviews love this.
+- <strong>Zero runtime dependencies.</strong> Only <code>node:</code> built-ins. Less to install and less to trust.
 - <strong>Node 22.18+ runs TypeScript directly</strong> during development; <code>tsc</code> builds <code>dist/</code> for publishing.</p>
 
 <h2 id="5-zero-cost-stack">5. Zero-cost stack</h2>

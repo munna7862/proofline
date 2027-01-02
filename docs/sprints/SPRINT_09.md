@@ -7,7 +7,7 @@
 
 **Capacity:** 14 hours (7 days × 2 h). Planned: 12 h + 2 h buffer.
 
-**Closed 2026-12-27.** The extension runs, is tested in VS Code on Windows and Linux, and packs into a `.vsix`. Open: the install by hand on Windows 11 (S9-T4, founder) and launch feedback (S9-T0). What was built: `STATUS.md`.
+**Closed 2026-12-27.** The extension runs, is tested in VS Code on Windows and Linux, and packs into a `.vsix`. Open: the install by hand on Windows 11 (S9-T4, founder). What was built: `STATUS.md`.
 
 **Starting point (before the sprint):** the extension is a skeleton that has never been run. From reading the code: it does not check `schemaVersion` (ADR-007), it matches files by path ending (so `tests/shop.spec.ts` also matches `e2e/tests/shop.spec.ts`), it looks for `.proofline` only at the top of a workspace folder and opens the report of the first folder only, it runs `npx proofline`, which fetches the unrelated npm package where `proofline-pw` is not installed, it pastes the fault id from the summary file into a terminal unchecked, and `publisher` is a placeholder.
 

@@ -19,9 +19,11 @@ Decision: erasable TypeScript only; `tsc` builds dist/ for publishing because No
 
 ## ADR-005: Open core boundary
 Decision: anything one developer needs on a laptop is free (MIT). Anything a team needs to govern quality over time (PR baseline gate, history, hosted dashboard, SSO, support) is paid.
+Superseded 2027-01-02: there is no paid tier. Proofline is a personal project and everything in it is free (MIT).
 
 ## ADR-006: MIT license for the core
 Decision: MIT keeps adoption friction at zero. Pro code lives in a separate private package.
+Updated 2027-01-02: there is no Pro code; MIT covers everything.
 
 ## ADR-007: Versioned summary files
 Context: an S1 coverage-summary.json on disk crashed `scan` after every fault had run (S2-T5). Patching old shapes on load (`upgradeCoverage`) does not scale.

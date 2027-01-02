@@ -31,7 +31,7 @@ Then **"Fix these first"**: the weakest tests (with file and line) and the pages
 
 ### Why it can win
 - Cypress offers UI Coverage for its own runner. No Playwright equivalent was found. E2E mutation testing exists only as research prototypes.
-- One import change, no app changes, no account, runs offline. Enterprise security teams say yes faster.
+- One import change, no app changes, no account, runs offline. Nothing about your app leaves your machine.
 - The fault check is hard to fake. The numbers are reproducible: every finding has a replay command.
 - You are the ideal builder: 8 years of SDET work across Selenium, WebdriverIO and Playwright.
 
@@ -138,7 +138,7 @@ Key design decisions (full list in `docs/DECISIONS.md`):
 - **Runtime injection** with `context.route`, never source mutation. Works on any web app.
 - **File-based IPC** through `.proofline/`. Survives parallel workers, crashes and CI sharding.
 - **Engine never imports the test runner.** A WebdriverIO adapter can be added later without touching the engine.
-- **Zero runtime dependencies.** Only `node:` built-ins. Enterprise reviews love this.
+- **Zero runtime dependencies.** Only `node:` built-ins. Less to install and less to trust.
 - **Node 22.18+ runs TypeScript directly** during development; `tsc` builds `dist/` for publishing.
 
 ---

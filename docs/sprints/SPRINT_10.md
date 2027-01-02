@@ -5,7 +5,7 @@
 - `proofline-pw` 0.1.2 is on npm, so a scan says when it began.
 - The README and the website show the extension and how to install it.
 
-**Capacity:** 14 hours (7 days × 2 h). Planned: 8.5 h + 5.5 h buffer, because launch replies (S8-T4) come first when they arrive.
+**Capacity:** 14 hours (7 days × 2 h). Planned: 7 h + 7 h buffer.
 
 **Starting point:** `proofline-lens` 0.1.0 is built, tested and packed by CI (Sprint 9), not published. It reads the summaries of 0.1.1 from npm (checked with that package's own code, not yet in a full scan). With 0.1.1 it cannot see a file edited during the scan's two baseline runs; the `startedAt` field that closes this gap is on `main` and needs a release. Store steps: [PUBLISHING_LENS.md](../PUBLISHING_LENS.md).
 
@@ -35,7 +35,7 @@
 - [ ] **S10-T5 Sprint close (1.5 h)**
   Accept: `STATUS.md` records the Phase 4 exit; Sprint 11 (PR baseline gate) drafted if I want to keep going.
 
-**Total: 8.5 h**
+**Total: 7 h**
 
 ## Demo at the end
 Install the extension from the store on a clean Windows user, open the bookshop from the demo video, click "Replay one it missed".

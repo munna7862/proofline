@@ -5,7 +5,7 @@
 **Goal:** Proofline 0.1 is public, installable from npm, documented on GitHub Pages, and backed by a real findings write-up from a public Playwright suite (Phase 3 exit, `docs/MASTER_PLAN.md`).
 - Anyone can install Proofline from npm without packing a local tarball.
 - The README and GitHub Pages site show the current report (UI coverage, fault check, no-visible-effect triage, test strength, replay) with real screenshots and a 60-second quickstart video.
-- A respectful findings write-up from a public suite is shared with its maintainers first, then published alongside launch posts.
+- ~~A respectful findings write-up from a public suite is shared with its maintainers first, then published alongside launch posts.~~ Dropped 2027-01-02.
 
 **Capacity:** 14 hours (7 days × 2 h). Planned: 11 h + 3 h buffer.
 
@@ -30,7 +30,7 @@
   - Real report screenshots and a 60-second quickstart video added to `README.md`.
   - GitHub Pages docs live and linked from `README.md` and the repo description.
 
-- [x] ~~**S8-T3 Public suite findings write-up (2.5 h)**~~ Dropped 2027-01-02 (personal project). — drafted outside this repository from the logged trial results: Epic Stack for what a strong suite catches (19 of 19, nothing slipped), and our own Buggy Books for the gaps. Buggy Books re-run on 2026-12-26 with 0.1.1 from npm, slipped faults replayed (see `STATUS.md`). **Left (founder):** show the Epic Stack part to its maintainers, then publish.
+- [x] ~~**S8-T3 Public suite findings write-up (2.5 h)**~~ Dropped 2027-01-02 (personal project). — drafted outside this repository from the logged trial results: Epic Stack for what a strong suite catches (19 of 19, nothing slipped), and our own Buggy Books for the gaps. Buggy Books re-run on 2026-12-26 with 0.1.1 from npm, slipped faults replayed (see `STATUS.md`).
   Accept:
   - Findings write-up drafted from a public Playwright suite run (leading with what the suite already catches, then real gaps with `replay` verification).
   - Shared privately with the repo maintainers before publication.
@@ -42,7 +42,7 @@
 
 - [x] **S8-T5 Sprint close & Sprint 9 plan (1 h)** — [SPRINT_09.md](SPRINT_09.md) drafted. Launch metrics are not needed: there are no launch posts.
   Accept:
-  - `STATUS.md` records Phase 3 exit metrics (stars / downloads / outreach replies) and `SPRINT_09.md` (VS Code Lens) is drafted.
+  - `SPRINT_09.md` (VS Code Lens) is drafted.
 
 **Total: 11 h**
 

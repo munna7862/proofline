@@ -10,7 +10,6 @@ Each persona has a job, inputs, outputs and a rule of thumb. In Claude Code they
 | Engine Engineer | Agent, operators, injection, scan loop | Code + tests + calibration entries | Never touch the app under test |
 | SDET Reviewer | Before ticking a task done | Findings: blocker / should-fix / nit | Could this make a slipped fault look caught? |
 | Report Designer | Report, Markdown, CLI text, lens text | Updated screens + screenshots | Every finding says what to do next |
-| Growth Lead | Validation, launch, content | DMs, posts, landing copy | Show real findings, not features |
 
 ## Model choice
 
