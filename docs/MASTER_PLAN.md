@@ -2,13 +2,15 @@
 
 **One line:** Proofline proves your Playwright tests work. It shows which UI your tests touch, then breaks your APIs on purpose and lists the tests that stay green anyway.
 
+**Status (January 2027):** Proofline is a personal project, not a product for sale. There are no paid features, licence keys, payments, launch posts or outreach planned.
+
 **Capacity:** 2 hours a day, about 14 hours a week. Every estimate below assumes that.
 **Budget:** ₹0. Every tool in the build, test and launch path is free (see guide, "Zero-cost stack").
 
 ## Why this, why now
 
 - AI now writes a large share of tests. Teams can no longer tell a real test from one that only clicks around. Proofline answers that with evidence, not opinion.
-- Cypress sells UI Coverage as a paid add-on, which proves teams pay for "what did my tests touch". Playwright users have no equivalent.
+- Cypress offers UI Coverage, which shows that "what did my tests touch" is a real question. Playwright users have no equivalent.
 - E2E mutation testing exists only as research prototypes. There is no product a QA lead can run in one command.
 
 ## Phases
@@ -18,10 +20,9 @@
 | 0. Foundations and validation | 1 | Starter runs on your machine; 10+ QA leads have seen a sample report | `npm run verify` green locally; 10 DMs sent; waitlist live |
 | 1. UI coverage, real world | 1–3 | Coverage works on real suites, not just the demo | Runs on 2 public Playwright repos; SPA, iframes and repeated lists handled; shard merge works. **Met 2026-11-29** (STATUS.md, "Phase 1 exit") |
 | 2. Fault check, real world | 3–5 | `proofline scan` gives trustworthy results on real suites | Scan finishes under 20 min on a 100-test suite with defaults; "no visible effect" triage cuts noise; replay works |
-| 3. Launch 0.1 | 6 | Public, installable, findable | npm package published; README + docs site on GitHub Pages; launch post with real findings from a public repo |
+| 3. Launch 0.1 | 6 | Public, installable, findable | npm package published; README + docs site on GitHub Pages |
 | 4. VS Code Lens | 7–8 | Findings show up where people write tests | Extension on VS Code Marketplace and Open VSX; lens shows "caught X of Y faults" with replay |
-| 5. First revenue | 9–12 | Paying teams | Pro features shipped behind offline license keys; payments live; 1 case study |
-| 6. Expand | Month 4+ | Grow the engine into more products | Resilience score, WebdriverIO adapter, "migration with proof" service, TestPulse dashboard integration |
+| 5. Later ideas | Month 4+ | Grow the engine when I want to | PR gate against the main-branch baseline, resilience score, WebdriverIO adapter |
 
 ## Phase details
 
@@ -43,23 +44,15 @@
 
 ### Phase 3: Launch 0.1 (week 6)
 - `npm publish`, GitHub release, docs site on GitHub Pages.
-- Run Proofline on a well-known public Playwright suite and publish what it finds (with care and credit, never mocking the project).
-- Post on LinkedIn, the Playwright community channels, r/QualityAssurance, r/softwaretesting, dev.to.
 
 ### Phase 4: VS Code Lens (weeks 7–8)
 - Ship vscode-extension/ to VS Code Marketplace and Open VSX (both free to publish).
-- Lens text: "Caught 0 of 8 faults · replay one it missed". Free forever; it brings users to the CLI.
+- Lens text: "Caught 0 of 8 faults · replay one it missed". Free.
 
-### Phase 5: First revenue (weeks 9–12)
-- Pro features: PR gate against the main-branch baseline ("this PR added 3 untested buttons"), trend history, shard merge in CI, AI fix suggestions using the customer's own model key or local Ollama.
-- Offline license keys signed with Ed25519 (node:crypto). No license server.
-- Payments only when the first customer says yes (no cost before that).
-
-### Phase 6: Expand (month 4+)
+### Phase 5: Later ideas (month 4+)
+- PR gate against the main-branch baseline ("this PR added 3 untested buttons") and trend history, free like the rest.
 - Resilience score: same injection engine, different question: does the app show a useful error, a retry, no blank screens?
 - WebdriverIO adapter (engine stays unchanged; adapter attaches via CDP).
-- "Migration with proof": fixed-price Selenium-to-Playwright migrations where the fault check proves the new suite catches what the old one did.
-- Hosted dashboard in TestPulse for teams.
 
 ## Success metrics
 
